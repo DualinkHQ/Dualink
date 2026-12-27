@@ -54,28 +54,52 @@ void Receiver::disarm() {
     QMutexLocker lock(&guard);
     if (armed.exchange(false)) ++releases;
     held.clear();
+    pendingKeys.clear();
+    buttons = pointer = pendingButtons = 0;
     touch.reset();
+    pendingTouch.reset();
 }
 
 void Receiver::setArmed(bool on) {
     if (!on) disarm();
-    else if (isRunning() && !config.demo) {
+    else if (isRunning() && !config.demo && link == Live) {
         inputFailed = false;
         armed = true;
     }
 }
 
+void Receiver::setBindings(const Bindings &replacement) {
+    disarm();
+    QMutexLocker lock(&guard);
+    mapping = replacement;
+}
+
+void Receiver::control(int id, bool down) {
+    if (!validControl(id)) return;
+    QMutexLocker lock(&guard);
+    if (!armed) return;
+    if (down) {
+        pointer |= 1u << id;
+        pendingButtons |= 1u << id;
+    } else pointer &= ~(1u << id);
+}
+
 void Receiver::press(int key, bool down) {
     QMutexLocker lock(&guard);
     if (armed) {
-        if (down) held.insert(key);
-        else held.remove(key);
+        if (down) {
+            held.insert(key);
+            pendingKeys.insert(key);
+        } else held.remove(key);
     }
 }
 
 void Receiver::tap(QPointF pos, QSizeF size, bool down) {
     QMutexLocker lock(&guard);
-    if (armed) touch = down ? touchAt(pos, size) : std::nullopt;
+    if (armed) {
+        touch = down ? touchAt(pos, size) : std::nullopt;
+        if (touch) pendingTouch = touch;
+    }
 }
 
 Images Receiver::frames() const {
@@ -196,8 +220,15 @@ void Receiver::run() {
         wasConnected = gamepad;
         QMutexLocker lock(&guard);
         if (!armed) return;
-        Input in = mapInput(pad.value_or(Input{}), held, swapButtons);
-        in.touch = touch;
+        // Preserve taps shorter than one network tick. A focus change clears
+        // both held and pending commands, so none can cross a session boundary.
+        const auto keys = pendingKeys.isEmpty() ? held : (held | pendingKeys);
+        Input in = mapInput(pad.value_or(Input{}), keys, mapping, pointer | pendingButtons);
+        in.touch = touch ? touch : pendingTouch;
+        pendingKeys.clear();
+        pendingButtons = 0;
+        pendingTouch.reset();
+        buttons = activeButtons(in, config.modern);
         const auto data = controls(in, config.modern);
         if (luma.writeDatagram(data, config.peer, 4950) != data.size()) {
             inputFailed = true;

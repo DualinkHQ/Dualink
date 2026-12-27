@@ -7,7 +7,7 @@ namespace dl {
 using Byte = std::uint8_t;
 enum class Type : Byte {
     Hello=1, Welcome, Bye, Ping, Pong, Settings, Status, Label,
-    Input=10, Text, Action, Release, Profile, Mode,
+    Input=10, Text, Action, Release, Profile, Mode, Lid,
     Jpeg=20, H264, Audio, Fallback, Ack,
     List=30, Entry, EndList, Get, Begin, Ready, Data, Digest, Done, Cancel
 };
@@ -27,12 +27,12 @@ constexpr Header header(Type t, std::uint32_t seq, std::uint32_t len){
 constexpr bool valid(const Header& h, std::uint32_t sequence){
     auto t=h[3]; auto n=get32(h.data()+8);
     if(h[0]!='D'||h[1]!='L'||h[2]!=1||get32(h.data()+4)!=sequence||n>MaxPayload) return false;
-    if (!((t>=1&&t<=8)||(t>=10&&t<=15)||(t>=20&&t<=24)||(t>=30&&t<=39))) return false;
+    if (!((t>=1&&t<=8)||(t>=10&&t<=16)||(t>=20&&t<=24)||(t>=30&&t<=39))) return false;
     switch(Type(t)){
     case Type::Hello: return n>=2 && n<=64;
     case Type::Welcome: return n==32||n==0;
     case Type::Input: return n==24;
-    case Type::Profile: case Type::Action: case Type::Mode: return n==1;
+    case Type::Profile: case Type::Action: case Type::Mode: case Type::Lid: return n==1;
     case Type::Settings: return n==12;
     case Type::Ping: case Type::Pong: case Type::Ack: return n==4;
     case Type::Jpeg: case Type::H264: return n>4;

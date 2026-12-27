@@ -36,8 +36,16 @@ int main(int argc, char **argv) {
                     assert(pref.save());
                 }
                 assert(link.send(Type::Input,Bytes(24,0)));
+                assert(!link.send(Type::Lid,{}));
+                assert(!link.send(Type::Lid,{4}));
+                for (Byte event=0;event<=3;++event) assert(link.send(Type::Lid,{event}));
             } else if (packet.type==Type::Status) {
                 assert(packet.body==Bytes{42});
+                if (purpose=="saved") {
+                    link.suspendInput();
+                    assert(link.send(Type::Lid,{1}));
+                    assert(link.send(Type::Lid,{0}));
+                }
                 link.disconnect();
                 return 0;
             } else assert(sd.consume(packet.type,packet.body));

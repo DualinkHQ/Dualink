@@ -12,6 +12,7 @@
 #include <cstdio>
 
 int main(int argc,char **argv){
+    QQuickWindow::setDefaultAlphaBuffer(true);
     QGuiApplication app(argc,argv);
     app.setApplicationName("Dualink");
     app.setOrganizationName("DualinkHQ");
@@ -38,15 +39,17 @@ int main(int argc,char **argv){
         QDir().mkpath(folder);
         auto *timer=new QTimer(&app);
         timer->setInterval(850);
-        QObject::connect(timer,&QTimer::timeout,&app,[w,folder,timer]{
+        const bool allModels=args.contains("--models");
+        QObject::connect(timer,&QTimer::timeout,&app,[w,folder,timer,allModels]{
             static int step=-1;
             static const QStringList names={"connection","viewer","remote","controls","panel","files","settings"};
             if(step>=0){
-                const auto name=names[step%7]+(step<7?"-en":"-ja");
+                const auto name=step<14 ? names[step%7]+(step<7?"-en":"-ja") :
+                    step==14?QStringLiteral("appearance"):QString("model-%1").arg(step-15);
                 if(!w->grabWindow().save(folder+"/"+name+".png"))QCoreApplication::exit(4);
             }
-            if(++step>=14){timer->stop();QCoreApplication::quit();return;}
-            timer->setInterval(step%7==1 ? 3600 : 540);
+            if(++step>=(allModels?21:14)){timer->stop();QCoreApplication::quit();return;}
+            timer->setInterval(step>=14 ? (step==14?3600:1800) : step%7==1 ? 3600 : step%7==3 ? 2000 : 560);
             QMetaObject::invokeMethod(w,"review",Q_ARG(int,step));
         });
         timer->start();

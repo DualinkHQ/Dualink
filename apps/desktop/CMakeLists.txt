@@ -8,7 +8,7 @@ qt_add_qml_module(Dualink
     URI Dualink.Desktop
     SOURCES hub.h hub.cpp
     QML_FILES Main.qml Theme.qml Sidebar.qml CmdButton.qml PageBody.qml
-              Option.qml Section.qml Connection.qml Remote.qml Controls.qml Panel.qml Files.qml SettingsPage.qml
+              Option.qml Section.qml Connection.qml Remote.qml Controls.qml Panel.qml Files.qml SettingsPage.qml DeviceSettings.qml
     RESOURCES dualink.png ${icons}
     IMPORTS Dualink.Viewer)
 target_compile_features(Dualink PRIVATE cxx_std_20)

@@ -9,6 +9,7 @@ Alpha software. No physical console connected for these results. All hardware ro
 | PC remote | 400×240 JPEG decode on test endpoint. H.264 encoder emits SPS/PPS and IDR. Native screen/window sources, system audio and input paths in platform code | MVD, speaker output, keyboard regions and lid recovery need hardware |
 | Game viewer | NTR-HR 0.3.9.0, viewer format reference 0.3.9.1, Luma 13.5. Synthetic JPEG, reliable and delta paths and audio packets tested separately. MJPEG AVI opened with another decoder | No upstream hardware interoperability confirmed. No raw/lossless support. CSND capture depends on title/runtime |
 | Controls | Controller state, mappings, profiles, gyro, action IDs, release timer and opt-in target restriction | Driver, hotplug, game and IME behavior require target-specific tests. Luma cannot acknowledge release |
+| Console layout | Six projected models, texture mapping, hit IDs, angle changes and the fixed 2DS tested. On Windows verified transparency, rotate, zoom, restore, simultaneous on-screen and keyboard input, drag and neutral via loopback | Styling estimated from photographs. PTMU reports binary lid state only. Real hardware, wireless delivery at sleep, physical gamepad and OS differences remain unconfirmed |
 | Console | devkitARM C++17. New and Old code paths, 3DSX and CIA packaging | No install or on-device test |
 | Desktop OS | Windows x64 primary. Other targets use separate CI builds | macOS and Linux interactive operation unverified. Linux key file is protected by user file permissions. No virtual pad on macOS |
 

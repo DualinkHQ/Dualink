@@ -1,6 +1,7 @@
 #include "decoder.h"
 #include "demo.h"
 #include "gamepad.h"
+#include "shellitem.h"
 #include "viewer.h"
 
 #include <QBuffer>
@@ -45,7 +46,39 @@ class ViewerTests : public QObject {
     }
 
 private slots:
+    void physicalModels() {
+        for (int n=0;n<6;n++) {
+            dl::console::Spec spec;
+            spec.model=n; spec.width=640; spec.height=560; spec.preview=true;
+            spec.yaw=-24; spec.pitch=25; spec.angle=142;
+            auto scene=dl::console::render(spec);
+            QVERIFY(scene->visible[0]&&scene->visible[1]);
+            for (QPointF uv: {QPointF(.08,.1),QPointF(.5,.5),QPointF(.90,.90)}) {
+                auto p=scene->plane[1].map(uv);
+                QCOMPARE(scene->hit(p),24);
+                const auto t=scene->touch(p);
+                QVERIFY(qAbs(t.x()-uv.x()*320)<.1&&qAbs(t.y()-uv.y()*240)<.1);
+            }
+            spec.mapping=true;spec.yaw=0;spec.pitch=10;
+            auto mapped=dl::console::render(spec);
+            QSet<int> controls;
+            for(const auto &item:mapped->targets){
+                auto v=item.toMap();
+                QPointF p(v["x"].toDouble(),v["y"].toDouble());
+                const int id=v["id"].toInt();
+                QCOMPARE(mapped->hit(p),id);
+                controls.insert(id);
+            }
+            QCOMPARE(controls.size(),n<3?16:22);
+            QCOMPARE(controls.contains(15),n>=3);
+            spec.mapping=false;spec.angle=0;
+            auto shut=dl::console::render(spec);
+            QCOMPARE(shut->visible[0],n==2);
+            QCOMPARE(shut->hit(shut->plane[1].map(QPointF(.5,.5)))==24,n==2);
+        }
+    }
     void initTestCase() {
+        QQuickWindow::setDefaultAlphaBuffer(true);
         QVERIFY(tmp.isValid());
         QCoreApplication::setOrganizationName("DualinkTests");
         QCoreApplication::setApplicationName("ViewerTests");
@@ -60,8 +93,21 @@ private slots:
         state.stick = {1, 1};
         QCOMPARE(controls(state, false), controls({}, false));
         QCOMPARE(controls(state, true).mid(12, 2).toHex(), "8106");
-        QCOMPARE(mapInput({1}, {}, true).buttons, 2);
-        QCOMPARE(mapInput({}, {Qt::Key_X, Qt::Key_E}, false).buttons, 257);
+        Bindings map;
+        map.matchLetters(true);
+        QCOMPARE(mapInput({1}, {}, map, 0).buttons, 2);
+        QCOMPARE(mapInput({}, {Qt::Key_X, Qt::Key_E}, map, 0).buttons, 257);
+        map.pad[0] = 16;
+        map.pad[16] = 0;
+        Input thumb;
+        thumb.pad = {.7, .1};
+        auto combined = mapInput(thumb, {Qt::Key_Z}, map, (1u << 7) | (1u << 14) | (1u << 23));
+        QCOMPARE(combined.buttons, 131);
+        QCOMPARE(combined.stick, QPointF(0,-1));
+        QVERIFY(combined.zl);
+        QCOMPARE(activeButtons(combined, true), 131u | (1u << 14) | (1u << 23));
+        QCOMPARE(activeButtons(combined, false), 131u);
+        QCOMPARE(mapInput({1}, {}, map, 0).pad.x(), 1.);
         for (qreal scale : {1., 1.25, 1.5, 2., 3.5}) {
             QSizeF size(320 * scale, 240 * scale);
             QCOMPARE(*touchAt(QPointF(160,120)*scale,size), QPoint(160,120));
@@ -74,6 +120,28 @@ private slots:
         Options o;
         o.mode = Delta;
         QCOMPARE(request(1, &o, 8001).mid(32, 8).toHex(), "411f00c002000000");
+    }
+    void mapping() {
+        GameMonitor original;
+        original.resetBindings();
+        const auto keys = original.keyMap(), pad = original.padMap();
+        original.assign(0, false, keys[1]);
+        original.assign(8, true, pad[6]);
+        original.assign(12, true, 1);
+        original.assign(1, false, 10000);
+        original.assign(-1, false, 2);
+        QVERIFY(original.mappingSaved());
+        GameMonitor restored;
+        QCOMPARE(restored.keyMap()[0], keys[1]);
+        QCOMPARE(restored.keyMap()[1], keys[0]);
+        QCOMPARE(restored.padMap()[8], pad[6]);
+        QCOMPARE(restored.padMap()[6], pad[8]);
+        QCOMPARE(restored.padMap()[12], 0);
+        restored.matchLetters(true);
+        QCOMPARE(restored.padMap()[0], pad[1]);
+        restored.resetBindings();
+        QCOMPARE(restored.keyMap(), keys);
+        QCOMPARE(restored.padMap(), pad);
     }
     void packetLoss() {
         Packets p;
@@ -245,14 +313,34 @@ private slots:
         QCOMPARE(active.size(), 12);
         QCOMPARE(active.at(0) & 1, 0);
         QCOMPARE(active.at(7), char(1));
+        client.control(1, true);
+        client.control(17, true);
+        client.control(21, true);
+        client.control(31, true);
+        QTest::qWait(55);
+        active = take();
+        QCOMPARE(active.size(), 12);
+        QCOMPARE(active.at(0) & 3, 0);
+        QVERIFY((qFromLittleEndian<quint32>(active.data() + 8) & 4095u) < 2047);
+        client.control(1, false);
+        client.control(17, false);
         client.disarm();
         QTRY_VERIFY(luma.hasPendingDatagrams());
         QCOMPARE(take(), controls({}, false));
+        Bindings mapping;
+        std::swap(mapping.key[0], mapping.key[1]);
+        client.setBindings(mapping);
         client.setArmed(true);
         client.press(Qt::Key_Z, true);
         QTRY_VERIFY(luma.hasPendingDatagrams());
+        QTest::qWait(60);
+        active = take();
+        QCOMPARE(active.size(), 12);
+        QCOMPARE(active.at(0) & 1, 0);
+        QCOMPARE(client.buttons.load() & 1u, 1u);
         client.disconnectFromPeer();
         QCOMPARE(take(), controls({}, false));
+        QCOMPARE(client.buttons.load(), 0u);
     }
     void demo() {
         QQmlApplicationEngine engine;
@@ -303,6 +391,12 @@ ApplicationWindow {
         QTRY_VERIFY(options->property("visible").toBool());
         QTest::qWait(70);
         QVERIFY(window->grabWindow().save(artifact("settings.png")));
+        auto *tab = window->findChild<QQuickItem *>("inputTab");
+        QVERIFY(tab);
+        QTest::mouseClick(window, Qt::LeftButton, {}, tab->mapToScene(tab->boundingRect().center()).toPoint());
+        QTRY_VERIFY(tab->property("checked").toBool());
+        QTest::qWait(100);
+        QVERIFY(window->grabWindow().save(artifact("mapping.png")));
         QVERIFY(QMetaObject::invokeMethod(options, "close"));
         for (int n = 0; n < 5; ++n) {
             layout->setProperty("currentIndex", n);
@@ -316,6 +410,58 @@ ApplicationWindow {
         int shown = 0;
         for (auto *w : QGuiApplication::topLevelWindows()) shown += w->isVisible();
         QVERIFY(shown >= 3);
+        QVERIFY(QMetaObject::invokeMethod(page, "showDevice"));
+        QCOMPARE(layout->property("currentIndex").toInt(), 5);
+        QTRY_VERIFY(page->findChild<QQuickItem *>("viewerDevice"));
+        QVERIFY(QMetaObject::invokeMethod(page, "deviceOnly"));
+        auto *detached = page->findChild<QQuickWindow *>("deviceOnlyWindow");
+        QVERIFY(detached);
+        QTRY_VERIFY(detached->isVisible());
+        QVERIFY(!window->isVisible());
+        QCOMPARE(detached->color().alpha(), 0);
+        QVERIFY(detached->flags().testFlag(Qt::FramelessWindowHint));
+        QCOMPARE(detached->transientParent(), nullptr);
+        QTest::qWait(300);
+        if (qEnvironmentVariableIsSet("DUALINK_VIEWER_TEST_OUTPUT")) {
+            QTRY_VERIFY_WITH_TIMEOUT(page->property("deviceReady").toBool(), 15000);
+            QTest::qWait(200);
+            const auto transparent = detached->grabWindow();
+            QVERIFY(transparent.save(artifact("device.png")));
+            QVERIFY(transparent.hasAlphaChannel());
+            QCOMPARE(transparent.pixelColor(0,0).alpha(), 0);
+            auto *device = detached->findChild<QQuickItem *>("viewerDevice");
+            QVERIFY(device);
+            const double initial = device->property("yaw").toReal();
+            QTest::mousePress(detached, Qt::RightButton, {}, {125,145});
+            QTest::mouseMove(detached, {198,163}, 40);
+            QTest::mouseRelease(detached, Qt::RightButton, {}, {198,163});
+            QVERIFY(detached->isVisible());
+            QVERIFY(std::abs(initial - device->property("yaw").toReal()) > 10);
+            const int before = detached->width();
+            QTest::wheelEvent(detached, {125,145}, {0,-120}, {}, Qt::ControlModifier);
+            QTRY_VERIFY(detached->width() < before);
+            const auto zoom = device->property("zoom").toReal();
+            QTest::wheelEvent(detached, {125,145}, {0,120});
+            QTRY_VERIFY(device->property("zoom").toReal() > zoom);
+        }
+        if (detached->isActive()) QTest::keyClick(detached, Qt::Key_Escape);
+        else QVERIFY(QMetaObject::invokeMethod(page, "restoreViewer"));
+        QTRY_VERIFY(window->isVisible());
+        QVERIFY(!detached->isVisible());
+        QVERIFY(!monitor->armed());
+        QVERIFY(QMetaObject::invokeMethod(page, "deviceOnly"));
+        QTRY_VERIFY(detached->isVisible());
+        detached->close();
+        QTRY_VERIFY(window->isVisible());
+        QVERIFY(!detached->isVisible());
+        QVERIFY(QMetaObject::invokeMethod(page, "deviceOnly"));
+        QTRY_VERIFY(detached->isVisible());
+        QTRY_VERIFY(detached->findChild<QQuickItem *>("viewerDevice"));
+        QTest::qWait(60);
+        QTest::mouseClick(detached, Qt::RightButton, {}, {148,196});
+        QTRY_VERIFY(window->isVisible());
+        QVERIFY(!detached->isVisible());
+        layout->setProperty("currentIndex", 0);
         QVERIFY(QMetaObject::invokeMethod(page, "stopAll"));
         for (int i = 0; i < 4; ++i) {
             monitor->stop();
@@ -323,6 +469,101 @@ ApplicationWindow {
             QVERIFY(QMetaObject::invokeMethod(page, "startDemo"));
             QTRY_COMPARE(monitor->link(), int(Live));
         }
+        monitor->stop();
+    }
+    void deviceInput() {
+        if (QGuiApplication::platformName() == "offscreen")
+            QSKIP("Requires a window manager for active-window input");
+        QUdpSocket receiver, origin;
+        if (!receiver.bind(QHostAddress::LocalHost, 4950, QAbstractSocket::DontShareAddress))
+            QSKIP("The test input port is in use");
+        QVERIFY(origin.bind(QHostAddress::LocalHost, 0));
+        const quint16 port = origin.localPort();
+        origin.close();
+        QQmlApplicationEngine engine;
+        engine.loadData(R"(
+import QtQuick
+import QtQuick.Controls.Basic
+import Dualink.Viewer
+ApplicationWindow {
+    width: 880; height: 720; visible: true
+    ViewerPage { anchors.fill: parent; objectName: 'page'; deviceModel: 4; newModel: true }
+}
+)");
+        QVERIFY(!engine.rootObjects().isEmpty());
+        auto *host = qobject_cast<QQuickWindow *>(engine.rootObjects().front());
+        auto *page = host->findChild<QQuickItem *>("page");
+        auto *monitor = host->findChild<GameMonitor *>();
+        QVERIFY(page && monitor);
+        monitor->resetBindings();
+        monitor->start({{"local","127.0.0.1"},{"peer","127.0.0.1"},{"modern",true},
+                        {"port",port},{"request",false},{"source",0}});
+        int tick = 0;
+        QTimer feed;
+        connect(&feed, &QTimer::timeout, &feed, [&] {
+            simulate(origin, port, 0, tick);
+            simulate(origin, port, 1, tick++);
+        });
+        feed.start(65);
+        QTRY_COMPARE(monitor->link(), int(Live));
+        QVERIFY(QMetaObject::invokeMethod(page, "deviceOnly"));
+        auto *detached = page->findChild<QQuickWindow *>("deviceOnlyWindow");
+        QVERIFY(detached);
+        QTRY_VERIFY_WITH_TIMEOUT(page->property("deviceReady").toBool(), 15000);
+        QTRY_VERIFY(detached->isActive());
+        auto *mesh = detached->findChild<QQuickItem *>("viewerDevice");
+        QVERIFY(mesh);
+        QTest::qWait(300);
+        const auto hits = mesh->property("hits").toList();
+        QPoint click;
+        for (const auto &value : hits) {
+            const auto h = value.toMap();
+            if (h.value("id").toInt() == 0) {
+                click = mesh->mapToScene(QPointF(h.value("x").toReal() * mesh->width(),
+                                                h.value("y").toReal() * mesh->height())).toPoint();
+                break;
+            }
+        }
+        QVERIFY(!click.isNull());
+        QTest::keyClick(detached, Qt::Key_F8);
+        QTRY_VERIFY(monitor->armed());
+        QTest::mousePress(detached, Qt::LeftButton, {}, click);
+        QTest::keyPress(detached, Qt::Key_Z);
+        QTRY_COMPARE(monitor->buttons() & 3, 3);
+        auto latest = [&] {
+            QByteArray last;
+            while (receiver.hasPendingDatagrams()) last = receiver.receiveDatagram().data();
+            return last;
+        };
+        auto both = latest();
+        QCOMPARE(both.size(), 20);
+        QCOMPARE(both.at(0) & 3, 0);
+        QTest::mouseRelease(detached, Qt::LeftButton, {}, click);
+        QTest::keyRelease(detached, Qt::Key_Z);
+        QTRY_COMPARE(monitor->buttons() & 3, 0);
+        auto *shell = mesh->findChild<ShellItem *>();
+        QVERIFY(shell);
+        const QPoint track(detached->width() / 2, detached->height() * 7 / 10);
+        QCOMPARE(shell->hitAt(track.x(), track.y()), 24);
+        QTest::mousePress(detached, Qt::LeftButton, {}, track);
+        QTest::qWait(45);
+        auto point1 = latest();
+        QCOMPARE(point1.size(), 20);
+        QCOMPARE(point1.at(7), char(1));
+        QTest::mouseMove(detached, track + QPoint(35, 8), 30);
+        QTest::qWait(45);
+        auto point2 = latest();
+        QCOMPARE(point2.size(), 20);
+        QVERIFY(point2.mid(4, 3) != point1.mid(4, 3));
+        QTest::mouseRelease(detached, Qt::LeftButton, {}, track + QPoint(35, 8));
+        QTest::keyPress(detached, Qt::Key_X);
+        QTRY_VERIFY(monitor->buttons() & 1);
+        QTest::keyClick(detached, Qt::Key_Escape);
+        QTRY_VERIFY(host->isVisible());
+        QTRY_VERIFY(!monitor->armed());
+        QTest::qWait(80);
+        QCOMPARE(latest(), controls({}, true));
+        QTest::keyRelease(host, Qt::Key_X);
         monitor->stop();
     }
 };

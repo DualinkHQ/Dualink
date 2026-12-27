@@ -4,6 +4,7 @@ import QtQuick.Layouts
 PageBody {
     id: root
     signal navigate(int index)
+    signal configureDevice()
     heading: Theme.t("Connections","接続")
     subheading: Theme.t("Use the same trusted local network on both devices.","PC と 3DS を同じ信頼できる LAN に接続します。")
     readonly property string state: Hub.live.state ?? "idle"
@@ -102,5 +103,15 @@ PageBody {
         }
     }
     Option { label: Theme.t("Runtime version","ランタイムの版"); key: "runtime"; kind: "text"; hint: Theme.t("Unknown","不明") }
+    RowLayout {
+        Label { text: Theme.t("3D device","3D 本体"); color: Theme.dim }
+        Label { text: Theme.models[Theme.model]; font.bold: true }
+        Label {
+            Layout.fillWidth: true
+            text: Hub.cfg.deviceMode ? Theme.t("Manual","手動") : Theme.detected >= 0 ? Theme.t("Paired model","登録機種") : Theme.t("Preview","プレビュー")
+            color: Theme.dim
+        }
+        CmdButton { text: Theme.t("Model & finish","機種とカラー"); onClicked: root.configureDevice() }
+    }
 }
 

@@ -1,5 +1,6 @@
 #pragma once
 #include "audio.h"
+#include "gamepad.h"
 #include "recording.h"
 #include <QHostAddress>
 #include <QSet>
@@ -30,10 +31,13 @@ public:
     bool hasFrames() const;
     Images frames() const;
     Metrics stats() const;
+    void setBindings(const Bindings &replacement);
+    void control(int id, bool down);
     void press(int key, bool down);
     void tap(QPointF pos, QSizeF size, bool down);
     void setArmed(bool on);
-    std::atomic_bool gamepad{false}, armed{false}, inputFailed{false}, swapButtons{false};
+    std::atomic_bool gamepad{false}, armed{false}, inputFailed{false};
+    std::atomic_uint32_t buttons{0};
     std::atomic_int volume{65}, link{Offline}, sound{Disabled};
     std::atomic_uint64_t changed{0};
     Recording movie;
@@ -44,8 +48,10 @@ private:
     mutable QMutex guard;
     Images pictures;
     Metrics values;
-    QSet<int> held;
-    std::optional<QPoint> touch;
+    Bindings mapping;
+    QSet<int> held, pendingKeys;
+    quint32 pointer = 0, pendingButtons = 0;
+    std::optional<QPoint> touch, pendingTouch;
     std::atomic_uint64_t releases{0};
 };
 }

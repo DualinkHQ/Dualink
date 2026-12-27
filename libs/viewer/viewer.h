@@ -15,6 +15,11 @@ class GameMonitor : public QObject {
     Q_PROPERTY(bool ready READ ready NOTIFY stateChanged FINAL)
     Q_PROPERTY(bool gamepad READ gamepad NOTIFY stateChanged FINAL)
     Q_PROPERTY(bool inputFailed READ inputFailed NOTIFY stateChanged FINAL)
+    Q_PROPERTY(int buttons READ buttons NOTIFY buttonsChanged FINAL)
+    Q_PROPERTY(QStringList keyNames READ keyNames CONSTANT FINAL)
+    Q_PROPERTY(QList<int> keyMap READ keyMap NOTIFY bindingsChanged FINAL)
+    Q_PROPERTY(QList<int> padMap READ padMap NOTIFY bindingsChanged FINAL)
+    Q_PROPERTY(bool mappingSaved READ mappingSaved NOTIFY bindingsChanged FINAL)
     Q_PROPERTY(QVariantMap metrics READ metrics NOTIFY stateChanged FINAL)
     Q_PROPERTY(QStringList sources READ sources NOTIFY sourcesChanged FINAL)
     Q_PROPERTY(QString filename READ filename NOTIFY stateChanged FINAL)
@@ -29,6 +34,11 @@ public:
     bool ready() const { return receiver.hasFrames(); }
     bool gamepad() const { return receiver.gamepad; }
     bool inputFailed() const { return receiver.inputFailed; }
+    int buttons() const { return int(receiver.buttons.load()); }
+    bool mappingSaved() const { return saved; }
+    QStringList keyNames() const;
+    QList<int> keyMap() const;
+    QList<int> padMap() const;
     QString filename() const { return lastName; }
     QVariantMap metrics() const;
     QStringList sources() const;
@@ -40,6 +50,10 @@ public:
     Q_INVOKABLE void stop();
     Q_INVOKABLE void arm(bool enabled);
     Q_INVOKABLE void press(int key, bool down);
+    Q_INVOKABLE void control(int id, bool down);
+    Q_INVOKABLE void assign(int id, bool pad, int choice);
+    Q_INVOKABLE void matchLetters(bool letters);
+    Q_INVOKABLE void resetBindings();
     Q_INVOKABLE void setVolume(int percent);
     Q_INVOKABLE void tap(qreal x, qreal y, qreal w, qreal h, bool down);
     Q_INVOKABLE bool save(const QUrl &folder, bool movie);
@@ -48,9 +62,15 @@ signals:
     void frameChanged();
     void stateChanged();
     void sourcesChanged();
+    void buttonsChanged();
+    void bindingsChanged();
 
 private:
     dl::view::Receiver receiver;
+    dl::view::Bindings bindings;
+    int previousButtons = 0;
+    bool saved = true;
+    void applyBindings();
     QList<QAudioDevice> devices;
     QString lastName;
     QTimer poll;
