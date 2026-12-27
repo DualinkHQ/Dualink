@@ -6,7 +6,7 @@
 
 ## 使い始める
 
-1. Windows x64 版の ZIP 全体を展開し、`bin/Dualink.exe` を起動します。ビューアのデモは本体なしで試せます。
+1. [Windows セットアップ](docs/install.md)を使うか、x64 版の ZIP 全体を展開し、`bin/Dualink.exe` を起動します。ビューアのデモは本体なしで試せます。
 2. PC を操作するには、既存の homebrew 環境で `sdmc:/3ds/Dualink/Dualink.3dsx` を起動します。CIA は対応環境向けの別形式です。使用前にタイトル ID の衝突を確認してください。
 3. PC の「接続」で LAN と「端末をペアリング」を選びます。本体から PC を選ぶか IPv4 を手入力し、3 分以内に表示された 32 桁のキーを入力して PC で許可します。登録は 1 台までです。SD の設定ファイルは公開しないでください。
 4. 「PC リモート」で映像ソースを確認し、映像、操作、音声を個別に許可します。全停止は Ctrl+Shift+F12 です。共有フォルダには専用の空フォルダを選びます。共有先変更で切断します。
@@ -26,4 +26,4 @@ Windows の Visual Studio C++、Windows SDK、PowerShell 7、CMake 3.28 以降�
 ./scripts/package.ps1
 ```
 
-3DS は [apps/3ds](apps/3ds) で専用の devkitARM 環境を使います。ほかの OS の依存は [CI 定義](.github/workflows/desktop.yml) を参照してください。[通信仕様](docs/wire.md)と[ライセンス](licenses)を同梱します。独自部分は MIT です。
+セットアップは Inno Setup 6.3 以降で `./scripts/installer.ps1` を実行します。3DS は [専用の devkitARM 環境](docs/3ds.ja.md) で `./apps/3ds/build.ps1` を実行します。ほかの OS の依存は [CI 定義](.github/workflows/desktop.yml) を参照してください。[ゲームビューア](docs/viewer.ja.md)、[通信仕様](docs/wire.md)と[ライセンス](licenses)を同梱します。独自部分は MIT です。

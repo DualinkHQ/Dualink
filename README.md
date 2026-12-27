@@ -8,7 +8,7 @@ Dualink connects a PC and a Nintendo 3DS on a trusted LAN. The desktop app has a
 
 ## First session
 
-1. Extract the entire Windows x64 portable archive and launch `bin/Dualink.exe`. Keep the Qt libraries alongside it. Use the game viewer's demo to check drawing and recording without a console.
+1. Use [Windows setup](docs/install.md) or extract the entire Windows x64 portable archive and launch `bin/Dualink.exe`. Keep the Qt libraries alongside it. Use the game viewer's demo to check drawing and recording without a console.
 2. For PC remote, put `Dualink.3dsx` in `sdmc:/3ds/Dualink/` in your existing homebrew environment. CIA is an alternative for compatible systems, check the title ID before installing. Close the running game.
 3. Choose a private LAN adapter under Connections, select **Pair a device**, then select the PC on the handheld or enter its IPv4 address. Enter the displayed key and confirm on the PC within three minutes. The key is case-insensitive hex. Treat the console SD settings as private. Pairing a new console replaces the previous key.
 4. Under PC remote, choose the source before enabling sharing. Turn on input and audio separately. Ctrl+Shift+F12 stops the host. Keep sensitive windows out of the capture. Restrict control to a foreground executable when appropriate. Use a dedicated empty subfolder for Files. Changing the share disconnects the peer.
