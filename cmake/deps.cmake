@@ -13,7 +13,7 @@ FetchContent_MakeAvailable(mbedtls openh264)
 set(codec "${openh264_SOURCE_DIR}/codec")
 file(GLOB codec_sources CONFIGURE_DEPENDS
     "${codec}/common/src/*.cpp" "${codec}/encoder/core/src/*.cpp"
-    "${codec}/encoder/plus/src/*.cpp" "${codec}/processing/src/*/*.cpp"
+    "${codec}/encoder/plus/src/welsEncoderExt.cpp" "${codec}/processing/src/*/*.cpp"
     "${codec}/processing/src/*.cpp")
 add_library(avc STATIC ${codec_sources})
 target_include_directories(avc PUBLIC "${codec}/api"

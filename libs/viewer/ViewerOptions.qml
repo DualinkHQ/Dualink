@@ -29,6 +29,15 @@ Popup {
 
     modal: true
     focus: true
+    palette.window: box.dark ? "#20242e" : "#ffffff"
+    palette.base: box.dark ? "#181d27" : "#ffffff"
+    palette.text: box.dark ? "#eef2fa" : "#162132"
+    palette.windowText: palette.text
+    palette.button: box.dark ? "#323b4b" : "#f0f3f8"
+    palette.buttonText: palette.text
+    palette.highlight: "#295fdf"
+    palette.highlightedText: "white"
+    palette.mid: box.dark ? "#53617a" : "#cbd2e0"
     padding: 20
     anchors.centerIn: parent
     width: Math.min(540, parent.width - 30)
@@ -101,7 +110,15 @@ Popup {
                 RowLayout {
                     Label { text: box.label("Listen on UDP", "UDP 待受ポート") }
                     Item { Layout.fillWidth: true }
-                    SpinBox { id: port; editable: true; from: 1024; to: 65535; value: 8001 }
+                    SpinBox {
+                        id: port
+                        editable: true
+                        from: 1024
+                        to: 65535
+                        value: 8001
+                        textFromValue: value => value.toString()
+                        valueFromText: text => Number(text)
+                    }
                 }
                 GridLayout {
                     enabled: request.checked

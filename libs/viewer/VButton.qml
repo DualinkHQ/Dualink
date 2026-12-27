@@ -7,7 +7,7 @@ Button {
     property bool dark: false
     property bool primary: false
     property bool subtle: false
-    property color accent: "#3168ed"
+    property color accent: "#295fdf"
     property string hint: ""
 
     implicitWidth: Math.max(34, label.implicitWidth + 22)
@@ -20,6 +20,8 @@ Button {
     contentItem: Text {
         id: label
         text: control.text
+        textFormat: Text.PlainText
+        font.pixelSize: control.font.pixelSize
         color: control.primary ? "white" : control.dark ? "#e7ebf3" : "#253046"
         font.weight: Font.DemiBold
         horizontalAlignment: Text.AlignHCenter

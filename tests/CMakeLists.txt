@@ -1,4 +1,7 @@
 qt_add_executable(session_test test.cpp)
+set_target_properties(session_test PROPERTIES WIN32_EXECUTABLE OFF MACOSX_BUNDLE OFF)
 target_link_libraries(session_test PRIVATE dualink_session Qt6::Test)
 add_test(NAME authenticated-session COMMAND session_test)
 set_tests_properties(authenticated-session PROPERTIES TIMEOUT 80)
+qt_add_executable(native_probe EXCLUDE_FROM_ALL native_probe.cpp)
+target_link_libraries(native_probe PRIVATE dualink_session Qt6::Quick Qt6::Test)

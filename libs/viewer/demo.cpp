@@ -77,10 +77,17 @@ QImage pattern(int panel, int tick) {
         p.drawPolygon(QPolygon{{-10,-9},{12,0},{-10,9},{-5,0}});
         p.resetTransform();
     }
-    p.setFont(QFont(QStringLiteral("Arial"), 8, QFont::Bold));
-    p.fillRect(10, 10, 51, 18, QColor("#14294c"));
-    p.setPen(Qt::white);
-    p.drawText(QRect(10, 10, 51, 18), Qt::AlignCenter, QStringLiteral("DEMO"));
+    // Keep the demo watermark embedded in the frame, even on a fontless CI host.
+    constexpr unsigned letters[4][7] = {
+        {30,17,17,17,17,17,30}, {31,16,16,30,16,16,31},
+        {17,27,21,21,17,17,17}, {14,17,17,17,17,17,14}
+    };
+    p.fillRect(10, 10, 58, 24, QColor("#14294c"));
+    for (int i = 0; i < 4; ++i)
+        for (int y = 0; y < 7; ++y)
+            for (int x = 0; x < 5; ++x)
+                if (letters[i][y] & (16u >> x))
+                    p.fillRect(16 + i * 12 + x * 2, 15 + y * 2, 2, 2, Qt::white);
     return img;
 }
 

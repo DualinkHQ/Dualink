@@ -35,6 +35,7 @@ Item {
         session.start({demo: true})
     }
     function stopAll(): void {
+        options.close()
         topView.hide()
         bottomView.hide()
         session.stop()
@@ -88,6 +89,7 @@ Item {
     Timer { id: toast; interval: 4300; onTriggered: page.note = "" }
     ViewerOptions {
         id: options
+        objectName: "viewerOptions"
         japanese: page.japanese
         dark: page.dark
         peer: page.peer
@@ -166,6 +168,7 @@ Item {
                 elide: Text.ElideRight
             }
             VButton {
+                objectName: "viewerSettings"
                 dark: page.dark
                 text: page.label("Settings", "設定")
                 onClicked: {
@@ -263,8 +266,9 @@ Item {
             }
             Label {
                 visible: session.ready
-                text: page.label("Top ", "上 ") + session.metrics.top + "    " + page.label("Bottom ", "下 ")
-                    + session.metrics.bottom + " fps     " + session.metrics.mbps.toFixed(2) + " Mb/s"
+                text: session.metrics.mode < 0 ? "—"
+                    : page.label("Top ", "上 ") + session.metrics.top + "    " + page.label("Bottom ", "下 ")
+                      + session.metrics.bottom + " fps     " + session.metrics.mbps.toFixed(2) + " Mb/s"
                 color: page.muted
             }
             Label {
@@ -274,6 +278,7 @@ Item {
             }
             VButton {
                 visible: session.ready && !page.demo
+                focusPolicy: Qt.TabFocus
                 dark: page.dark
                 primary: session.armed
                 text: session.inputFailed ? page.label("Input error", "入力エラー")
@@ -286,10 +291,33 @@ Item {
             Layout.fillWidth: true
             ComboBox {
                 id: layout
+                objectName: "viewerLayout"
                 Layout.preferredWidth: page.large ? 180 : 138
                 model: page.japanese ? ["片方を大きく", "縦並び", "横並び", "上画面のみ", "下画面のみ"]
                     : ["Focus", "Stacked", "Side by side", "Top only", "Bottom only"]
                 onActivated: session.arm(false)
+                background: Rectangle {
+                    radius: 8
+                    color: page.dark ? "#292f3c" : "#f0f3f8"
+                    border.color: layout.visualFocus ? "#6094fb" : "transparent"
+                    border.width: 2
+                }
+                contentItem: Text {
+                    text: layout.displayText
+                    leftPadding: 5
+                    rightPadding: 24
+                    color: page.ink
+                    font: layout.font
+                    elide: Text.ElideRight
+                    verticalAlignment: Text.AlignVCenter
+                }
+                indicator: Label {
+                    x: layout.width - width - 12
+                    y: (layout.height - height) / 2
+                    color: page.muted
+                    text: "⌄"
+                }
+                implicitHeight: Math.max(34, contentItem.implicitHeight + 12)
             }
             Item { Layout.fillWidth: true }
             VButton {

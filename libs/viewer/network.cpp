@@ -19,6 +19,7 @@ void Receiver::connectTo(Config cfg) {
         cfg.peer = cfg.local = QHostAddress::LocalHost;
         cfg.port = 0;
         cfg.sendRequest = cfg.line = cfg.options.audio = false;
+        cfg.options.quality = 90;
     } else if (!lan(cfg.peer.toIPv4Address()) || !lan(cfg.local.toIPv4Address())
                || cfg.peer.protocol() != QAbstractSocket::IPv4Protocol ||
                cfg.local.protocol() != QAbstractSocket::IPv4Protocol ||

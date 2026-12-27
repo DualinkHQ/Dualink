@@ -18,7 +18,10 @@ set_target_properties(Dualink PROPERTIES MACOSX_BUNDLE_GUI_IDENTIFIER "io.github
     MACOSX_BUNDLE_BUNDLE_NAME "Dualink" MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/Info.plist.in")
 install(TARGETS Dualink RUNTIME DESTINATION bin BUNDLE DESTINATION .)
 if(APPLE OR WIN32)
-    qt_generate_deploy_qml_app_script(TARGET Dualink OUTPUT_SCRIPT app_deploy NO_UNSUPPORTED_PLATFORM_ERROR)
+    if(WIN32)
+        set(deployment DEPLOY_TOOL_OPTIONS --no-opengl-sw --no-system-d3d-compiler --no-system-dxc-compiler --no-translations)
+    endif()
+    qt_generate_deploy_qml_app_script(TARGET Dualink OUTPUT_SCRIPT app_deploy NO_UNSUPPORTED_PLATFORM_ERROR ${deployment})
     install(SCRIPT ${app_deploy})
 endif()
 

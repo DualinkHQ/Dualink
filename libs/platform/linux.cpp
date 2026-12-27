@@ -3,6 +3,8 @@
 #include <QMutex>
 #include <QHash>
 #include <thread>
+#include <utility>
+#include <cmath>
 #include <atomic>
 #include <fcntl.h>
 #include <linux/uinput.h>
@@ -49,7 +51,7 @@ void Native::move(int x,int y,int wheel){
 }
 bool Native::text(QStringView s){
     if(!screen())return false;
-    for(auto u:s.toUcs4()){
+    for(auto u:s.toString().toUcs4()){
         key("Ctrl",true);key("Shift",true);key("u",true);key("u",false);key("Shift",false);key("Ctrl",false);
         for(auto c:QString::number(u,16)){key(QString(c),true);key(QString(c),false);}
         key("Enter",true);key("Enter",false);

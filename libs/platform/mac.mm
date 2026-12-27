@@ -3,6 +3,7 @@
 #import <ApplicationServices/ApplicationServices.h>
 #import <Carbon/Carbon.h>
 #import <CoreMedia/CoreMedia.h>
+#import <IOKit/hidsystem/IOLLEvent.h>
 #import <IOKit/hidsystem/ev_keymap.h>
 #import <ScreenCaptureKit/ScreenCaptureKit.h>
 #import <Security/Security.h>
@@ -208,7 +209,7 @@ QByteArray Native::protect(QByteArray data, bool encode) {
             }
             if (data.size()!=32) return {};
             QByteArray token(16, '\0');
-            if (SecRandomCopyBytes(kSecRandomDefault,16,token.data())!=errSecSuccess) return {};
+            if (SecRandomCopyBytes(kSecRandomDefault,16,reinterpret_cast<unsigned char*>(token.data()))!=errSecSuccess) return {};
             const auto record=token+data;
             NSDictionary *attributes=@{
                 (__bridge id)kSecValueData:[NSData dataWithBytes:record.constData() length:48]

@@ -9,6 +9,10 @@
 #include <QQmlApplicationEngine>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTcpServer>
+#include <QTcpSocket>
+#include <QUdpSocket>
+#include <QNetworkDatagram>
 #include <QtEndian>
 
 using namespace dl::view;
@@ -197,6 +201,59 @@ private slots:
         QVERIFY(!other.open(filename));
         QVERIFY(!other.open(artifact("missing/file.avi")));
     }
+    void localServices() {
+        Receiver client;
+        Config config;
+        config.options.audio = false;
+        client.connectTo(config);
+        QCOMPARE(int(client.link), int(BadAddress));
+
+        const QHostAddress loopback(QHostAddress::LocalHost);
+        QTcpServer server;
+        QUdpSocket luma, sender;
+        if (!server.listen(loopback, 8000) || !luma.bind(loopback, 4950, QAbstractSocket::DontShareAddress))
+            QSKIP("The local test ports are already in use");
+        QVERIFY(sender.bind(loopback, 0));
+        config.local = config.peer = loopback;
+        config.port = sender.localPort();
+        client.connectTo(config);
+        QTRY_COMPARE(int(client.link), int(Busy));
+        sender.close();
+        client.connectTo(config);
+        QTRY_VERIFY(server.hasPendingConnections());
+        auto *connection = server.nextPendingConnection();
+        QVERIFY(connection);
+        QTRY_VERIFY(connection->bytesAvailable() >= 168);
+        const auto command = connection->read(168);
+        QCOMPARE(command.left(4).toHex(), "78563412");
+        QCOMPARE(command.mid(96, 4).toHex(), "85030000");
+        QCOMPARE(qFromLittleEndian<quint16>(command.data() + 116), config.port);
+
+        simulate(sender, config.port, 1, 0);
+        QTRY_COMPARE(int(client.link), int(Live));
+        client.setArmed(true);
+        client.press(Qt::Key_X, true);
+        client.tap({240,180}, {480,360}, true);
+        auto take = [&] {
+            QByteArray last;
+            while (luma.hasPendingDatagrams()) last = luma.receiveDatagram().data();
+            return last;
+        };
+        QTRY_VERIFY(luma.hasPendingDatagrams());
+        QTest::qWait(50);
+        auto active = take();
+        QCOMPARE(active.size(), 12);
+        QCOMPARE(active.at(0) & 1, 0);
+        QCOMPARE(active.at(7), char(1));
+        client.disarm();
+        QTRY_VERIFY(luma.hasPendingDatagrams());
+        QCOMPARE(take(), controls({}, false));
+        client.setArmed(true);
+        client.press(Qt::Key_Z, true);
+        QTRY_VERIFY(luma.hasPendingDatagrams());
+        client.disconnectFromPeer();
+        QCOMPARE(take(), controls({}, false));
+    }
     void demo() {
         QQmlApplicationEngine engine;
         engine.loadData(R"(
@@ -238,6 +295,28 @@ ApplicationWindow {
         window->setColor(QColor("#131923"));
         QTest::qWait(100);
         QVERIFY(window->grabWindow().save(artifact("compact.png")));
+        auto *settings = window->findChild<QQuickItem *>("viewerSettings");
+        auto *options = window->findChild<QObject *>("viewerOptions");
+        auto *layout = window->findChild<QObject *>("viewerLayout");
+        QVERIFY(settings && options && layout);
+        QTest::mouseClick(window, Qt::LeftButton, {}, settings->mapToScene(settings->boundingRect().center()).toPoint());
+        QTRY_VERIFY(options->property("visible").toBool());
+        QTest::qWait(70);
+        QVERIFY(window->grabWindow().save(artifact("settings.png")));
+        QVERIFY(QMetaObject::invokeMethod(options, "close"));
+        for (int n = 0; n < 5; ++n) {
+            layout->setProperty("currentIndex", n);
+            options->setProperty("swapped", n % 2);
+            options->setProperty("filterMode", n % 3);
+            QTest::qWait(40);
+            QVERIFY(!window->grabWindow().isNull());
+        }
+        QVERIFY(QMetaObject::invokeMethod(page, "separate"));
+        QTest::qWait(100);
+        int shown = 0;
+        for (auto *w : QGuiApplication::topLevelWindows()) shown += w->isVisible();
+        QVERIFY(shown >= 3);
+        QVERIFY(QMetaObject::invokeMethod(page, "stopAll"));
         for (int i = 0; i < 4; ++i) {
             monitor->stop();
             QVERIFY(!monitor->ready());
