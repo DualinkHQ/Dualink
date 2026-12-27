@@ -14,6 +14,8 @@ This experimental client lets you use the console as a PC remote, input device, 
 
 ## Pairing and controls
 
+After a failed connection, discovery restarts. If the list is empty, use Retry to try the previous address with a fresh PIN. TCP and TLS diagnostics identify the connection stage. Share only the error number, never the PIN. Switching to HOME stops the session. To quit from within the app, disconnect with START + SELECT and press START at the host menu.
+
 1. On a trusted local network, open Dualink on the PC. Choose a private IPv4 interface and start pairing. Do not forward any ports.
 2. Tap **Find PCs on LAN** to hear announcements on UDP 49381, then choose the correct host. Alternatively use **Enter IP**. Check the address before entering the displayed four-digit PIN. The desktop must approve the request. The console connects to TCP 49380 using TLS 1.2 with EC J-PAKE for pairing and a random 32-byte PSK on reconnect. It never falls back to plaintext.
 3. Enable only the requested input, capture, sound and folder permissions on the PC. To reconnect, press **Reconnect** with that PC listening. Pair again after a host address or key change.

@@ -8,6 +8,19 @@ int main(int argc, char **argv) {
     assert(argc==2);
     std::string purpose=argv[1];
     mkdir("sdmc:",0700);
+    if (purpose=="cancel-connect") {
+        Link link;
+        for (int i=0;i<5;++i) {
+            link.connectTo("127.0.0.1",Bytes(32,7),{0,4,'T'});
+            const u64 limit=osGetTime()+2000;
+            while(link.state==LinkState::Connecting && osGetTime()<limit) svcSleepThread(1000000);
+            assert(link.state==LinkState::Handshake);
+            link.requestStop();
+            link.disconnect();
+            assert(link.state==LinkState::Idle && osGetTime()<limit);
+        }
+        return 0;
+    }
     Preferences pref;
     const bool seed=purpose=="seed";
     const bool wrong=purpose=="wrong";

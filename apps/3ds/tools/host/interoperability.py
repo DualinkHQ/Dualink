@@ -111,6 +111,20 @@ with tempfile.TemporaryDirectory() as tmp, socket.socket() as server:
     server.bind(("127.0.0.1",49380))
     server.listen()
     server.settimeout(8)
+    # No TLS reply. Suspend must interrupt the handshake and allow a fresh dial.
+    with subprocess.Popen([client,"cancel-connect"],cwd=tmp) as proc:
+        try:
+            for _ in range(5):
+                raw,_=server.accept()
+                with raw:
+                    raw.settimeout(3)
+                    while raw.recv(4096):
+                        pass
+            assert proc.wait(timeout=3)==0
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+    print("Five interrupted handshakes and retries passed")
     for mode in ("wrong","seed","saved","replay"):
         with subprocess.Popen([client,mode],cwd=tmp,stdin=subprocess.PIPE) as proc:
             try:

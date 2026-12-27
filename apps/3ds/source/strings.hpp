@@ -42,6 +42,7 @@ constexpr Words listen{"Start listening in Dualink on your PC.","PCのDualinkで
 constexpr Words verify{"Use a trusted LAN. Check the PC address.","信頼できるLANでPCのIPを確認します。"};
 constexpr Words discover{"Find PCs on LAN","LAN内を検索"};
 constexpr Words discoveryOn{"Searching…","検索中…"};
+constexpr Words retryPC{"Retry","再試行"};
 constexpr Words choose{"Pair","ペア設定"};
 constexpr Words enterIP{"Enter IP","IP入力"};
 constexpr Words enterKey{"Enter the 4-digit PIN shown on the PC","PCに表示された4桁のPINを入力"};
