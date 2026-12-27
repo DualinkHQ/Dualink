@@ -54,7 +54,7 @@ void App::save() {
 }
 std::string App::keyboard(Words hint,int count,bool hide) {
     SwkbdState kb{};
-    swkbdInit(&kb,hide?SWKBD_TYPE_QWERTY:SWKBD_TYPE_NORMAL,2,count);
+    swkbdInit(&kb,hide?SWKBD_TYPE_NUMPAD:SWKBD_TYPE_NORMAL,2,count);
     swkbdSetValidation(&kb,hide?SWKBD_FIXEDLEN:SWKBD_NOTEMPTY,0,0);
     swkbdSetHintText(&kb,tr(hint));
     if (hide) swkbdSetPasswordMode(&kb,SWKBD_PASSWORD_HIDE_DELAY);
@@ -72,12 +72,12 @@ std::string App::keyboard(Words hint,int count,bool hide) {
 void App::pair(std::string ip, bool reconnect) {
     if (!canNetwork) { say(word::unavailable); return; }
     if (!usableIP(ip)) { say(word::privateIP); return; }
-    Bytes key(16);
+    Bytes key(4);
     if (reconnect) key=pref.key;
     else {
-        auto value=keyboard(word::enterKey,32,true);
+        auto value=keyboard(word::enterKey,4,true);
         if (value.empty()) return;
-        bool ok=decodeKey(value,key.data());
+        bool ok=decodePin(value,key.data());
         mbedtls_platform_zeroize(value.data(),value.size());
         if (!ok) {
             mbedtls_platform_zeroize(key.data(),key.size());

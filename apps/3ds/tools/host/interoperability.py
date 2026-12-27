@@ -10,12 +10,11 @@ import tempfile
 
 assert ssl.HAS_PSK
 client=Path("build/client-test").resolve()
-key=os.urandom(16)
 remember=os.urandom(32)
 context=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 context.minimum_version=context.maximum_version=ssl.TLSVersion.TLSv1_2
 context.set_ciphers("PSK-AES128-GCM-SHA256")
-context.set_psk_server_callback(lambda name: {"Dualink1":key,"Dualink2":remember}.get(name,b""))
+context.set_psk_server_callback(lambda name: {"Dualink2":remember}.get(name,b""))
 
 def packet(mode,sock):
     send_id=recv_id=0
@@ -56,13 +55,13 @@ def packet(mode,sock):
     if mode=="replay":
         send(2,seq=4)
         return
-    send(2, remember if mode=="pair" else b"")
+    send(2, b"")
     expect(10,bytes(24))
     for event in range(4):
         expect(16,bytes([event]))
     send(4,b"SYNC")
     expect(5,b"SYNC")
-    if mode=="pair":
+    if mode=="seed":
         body=os.urandom(16401)
         name="テスト.dat".encode()
         info=len(body).to_bytes(4)+name
@@ -112,10 +111,10 @@ with tempfile.TemporaryDirectory() as tmp, socket.socket() as server:
     server.bind(("127.0.0.1",49380))
     server.listen()
     server.settimeout(8)
-    for mode in ("wrong","pair","saved","replay"):
+    for mode in ("wrong","seed","saved","replay"):
         with subprocess.Popen([client,mode],cwd=tmp,stdin=subprocess.PIPE) as proc:
             try:
-                proc.stdin.write(os.urandom(16) if mode=="wrong" else key)
+                proc.stdin.write(os.urandom(32) if mode=="wrong" else remember)
                 proc.stdin.close()
                 raw,_=server.accept()
                 raw.settimeout(8)
@@ -136,4 +135,4 @@ with tempfile.TemporaryDirectory() as tmp, socket.socket() as server:
     assert not list(base.glob("*.part"))
     assert not (base/"bad").exists()
     assert len(list((base/"Files").iterdir()))==1
-print("TLS 1.2 PSK against OpenSSL, key rejection, pairing, resume, replay, lid reports, file send/receive and cancellation passed")
+print("TLS 1.2 PSK against OpenSSL, saved key rejection, resume, replay, lid reports, file send/receive and cancellation passed")

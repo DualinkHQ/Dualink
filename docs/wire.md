@@ -1,6 +1,6 @@
 # Dualink 1
 
-PC sends UDP IPv4 directed broadcast on port 49381 every two seconds while listening, ASCII `Dualink/1 NAME` (no NUL). Never trust discovery to authorize access. Handheld initiates TCP 49380 over TLS 1.2 PSK AES-128-GCM-SHA256. Identity ASCII Dualink1 uses a random 128-bit one-time PSK entered as 32 hex digits on the console. Confirm on PC before issuing a random 32-byte persistent key, identity Dualink2. Never use a key as an identity. A single PC permits one console at a time.
+PC sends UDP IPv4 directed broadcast on port 49381 every two seconds while listening, ASCII `Dualink/1 NAME` (no NUL). Never trust discovery to authorize access. Handheld initiates TCP 49380 over TLS 1.2. Pairing uses Mbed TLS EC J-PAKE with AES-128-CCM-8 and a one-time four-digit ASCII PIN (including leading zeros). The PIN expires after 180 seconds or five failed handshakes. Resume uses PSK AES-128-GCM-SHA256. Confirm on PC before issuing a random 32-byte persistent key, identity Dualink2. Never use a key as an identity. A single PC permits one console at a time.
 
 Each logical channel shares the authenticated ordered stream. Per direction start at zero. Header is ASCII DL, version 01, type u8, sequence u32, payload length u32, then payload. Integers big endian except raw audio. Unknown type, sequence or version closes the session. Limits in libs/protocol/wire.hpp. No compression of commands. Golden Input header for sequence 0x01020304 is `44 4c 01 0a 01 02 03 04 00 00 00 18`.
 

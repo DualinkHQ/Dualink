@@ -12,11 +12,11 @@ namespace word {
 constexpr Words state[] = {
     {"Choose your PC","接続先を選択"},
     {"Connecting…","接続中…"},
-    {"Checking pairing key…","認証中…"},
+    {"Checking PIN…","認証中…"},
     {"Approve on your PC","PCで接続を許可してください"},
     {"Connected","接続中"},
     {"Cannot reach the PC","PCに接続できません"},
-    {"Check or renew your key","キーを確認・再発行してください"},
+    {"Check or renew your PIN","PINを確認・再発行してください"},
     {"PC timed out","タイムアウトしました"},
     {"Connection closed","接続が終了しました"},
     {"Incompatible data","データの形式が違います"},
@@ -44,10 +44,10 @@ constexpr Words discover{"Find PCs on LAN","LAN内を検索"};
 constexpr Words discoveryOn{"Searching…","検索中…"};
 constexpr Words choose{"Pair","ペア設定"};
 constexpr Words enterIP{"Enter IP","IP入力"};
-constexpr Words enterKey{"Enter the 32 hex digits shown on the PC","PCに表示された32桁の16進数を入力"};
+constexpr Words enterKey{"Enter the 4-digit PIN shown on the PC","PCに表示された4桁のPINを入力"};
 constexpr Words privateIP{"Enter a private IPv4 address","LAN内のIPv4アドレスを入力"};
-constexpr Words wrongKey{"Use 32 digits, 0–9 and A–F","0～9とA～Fで32桁を入力"};
-constexpr Words waitKey{"Request a fresh pairing key on the PC.","PCでペアリングキーを発行します。"};
+constexpr Words wrongKey{"Enter exactly 4 digits","0～9の数字を4桁入力"};
+constexpr Words waitKey{"Request a fresh PIN on the PC.","PCでPINを発行します。"};
 constexpr Words notSaved{"Cannot save settings on the SD card","SDに設定を保存できません"};
 constexpr Words reconnect{"Reconnect","再接続"};
 constexpr Words retry{"Retry","再試行"};

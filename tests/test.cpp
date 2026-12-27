@@ -75,12 +75,12 @@ private slots:
     }
     void unauthorized(){
         host.command("pair");
-        QTRY_VERIFY(status["code"].toString().size()==32);
-        dial({randomKey(16),{}});
+        QTRY_VERIFY(status["code"].toString().size()==4);
+        dial({status["code"].toByteArray()=="0000"?QByteArray("0001"):QByteArray("0000"),{}});
         QTRY_VERIFY_WITH_TIMEOUT((remote->handshake(),!remote->ok()),3500);
         QVERIFY(!status["active"].toBool());
         QTRY_COMPARE(status["state"].toString(),QString("listening"));
-        dial({QByteArray::fromHex(status["code"].toByteArray()),{}});
+        dial({status["code"].toByteArray(),{}});
         hello();
         QTRY_COMPARE(status["state"].toString(),QString("confirm"));
         QVERIFY(remote->send(Type::Begin,number(1)+"blocked.txt"));
@@ -90,7 +90,7 @@ private slots:
     }
     void pairAndStream(){
         host.command("pair");QTest::qWait(180);
-        dial({QByteArray::fromHex(status["code"].toByteArray()),{}});
+        dial({status["code"].toByteArray(),{}});
         hello();
         QTRY_COMPARE(status["state"].toString(),QString("confirm"));
         host.command("yes");
