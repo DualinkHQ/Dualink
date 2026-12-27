@@ -54,6 +54,7 @@ public:
     Link(const Link &) = delete;
     void connectTo(const std::string &ip, const Bytes &key, const Bytes &greeting);
     void disconnect();
+    void suspendInput();
     bool send(Type type, const Bytes &body = {});
     bool pop(Message &message);
 };

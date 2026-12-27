@@ -43,6 +43,10 @@ def packet(mode,sock):
             if actual==4:
                 send(5,data)
                 continue
+            if kind==16 and actual==13 and mode=="saved":
+                continue
+            if kind==3 and actual==13 and mode=="saved":
+                continue
             assert actual==kind,(actual,kind)
             if body is not None:
                 assert body==data
@@ -54,6 +58,8 @@ def packet(mode,sock):
         return
     send(2, remember if mode=="pair" else b"")
     expect(10,bytes(24))
+    for event in range(4):
+        expect(16,bytes([event]))
     send(4,b"SYNC")
     expect(5,b"SYNC")
     if mode=="pair":
@@ -96,6 +102,9 @@ def packet(mode,sock):
         send(38)
     send(7,b"*")
     expect(13,b"")
+    if mode=="saved":
+        expect(16,b"\x01")
+        expect(16,b"\x00")
     expect(3,b"")
 
 with tempfile.TemporaryDirectory() as tmp, socket.socket() as server:
@@ -127,4 +136,4 @@ with tempfile.TemporaryDirectory() as tmp, socket.socket() as server:
     assert not list(base.glob("*.part"))
     assert not (base/"bad").exists()
     assert len(list((base/"Files").iterdir()))==1
-print("TLS 1.2 PSK against OpenSSL, key rejection, pairing, resume, replay, file send/receive and cancellation passed")
+print("TLS 1.2 PSK against OpenSSL, key rejection, pairing, resume, replay, lid reports, file send/receive and cancellation passed")

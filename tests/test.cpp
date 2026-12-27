@@ -106,6 +106,10 @@ private slots:
             remote->send(Type::Ack,m->body.left(4));
         }
         QTRY_VERIFY(status["active"].toBool());
+        for (int event:{0,1,2,3}) {
+            QVERIFY(remote->send(Type::Lid,QByteArray(1,char(event))));
+            QTRY_COMPARE(status["lid"].toInt(),event);
+        }
         QVERIFY(remote->send(Type::Input,QByteArray(24,1)));
         QTest::qWait(150);QCOMPARE(status["buttons"].toUInt(),0u);
     }

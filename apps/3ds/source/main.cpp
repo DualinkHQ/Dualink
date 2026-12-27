@@ -18,9 +18,9 @@ App::App(bool ready) : canNetwork(ready) {
     buttons.reserve(16);
     bool newer{};
     if (R_SUCCEEDED(APT_CheckNew3DS(&newer))) isNew = newer;
-    u8 hardware=255, language=CFG_LANGUAGE_EN;
+    u8 language=CFG_LANGUAGE_EN;
     if (R_SUCCEEDED(cfguInit())) {
-        CFGU_GetSystemModel(&hardware);
+        if (R_FAILED(CFGU_GetSystemModel(&hardware))) hardware=255;
         CFGU_GetSystemLanguage(&language);
         cfguExit();
     }
@@ -117,6 +117,16 @@ void App::resetInput() {
     lastMask=0;
     nextPoll=0;
 }
+void App::reportShell(LidSample event) {
+    if (!online) return;
+    int shell=-1;
+    u8 sample{};
+    if (batteryService && LidTracker::hinged(hardware) && R_SUCCEEDED(PTMU_GetShellState(&sample)))
+        shell=sample;
+    if (auto code=lid.update(hardware,shell,event))
+        link.send(Type::Lid,{*code});
+    lastShell=osGetTime();
+}
 bool App::read(Message &msg) {
     auto &b=msg.body;
     switch (msg.type) {
@@ -129,6 +139,8 @@ bool App::read(Message &msg) {
         }
         online=true;
         resetInput();
+        lid.reset();
+        reportShell(LidSample::Poll);
         link.send(Type::Mode,{Byte(pref.video)});
         link.send(Type::Profile,{Byte(pref.profile)});
         return true;
@@ -346,6 +358,7 @@ void App::tick() {
         if (observed!=LinkState::Idle) drop(word::disconnected);
     }
     sync();
+    if (online && now>=lastShell && now-lastShell>=100) reportShell(LidSample::Poll);
     compose();
     if (!buttons.empty()) {
         if (focus>=int(buttons.size())) focus=0;
@@ -374,8 +387,11 @@ void App::run() {
         auto &app=*static_cast<App *>(ctx);
         if (event==APTHOOK_ONSLEEP || (event==APTHOOK_ONSUSPEND && !app.keyboardOpen)) {
             app.suspend=true;
-            app.link.send(Type::Release);
+            app.link.suspendInput();
         }
+        // Never treat a HOME transition or network loss as physical closure.
+        if (event==APTHOOK_ONSLEEP) app.reportShell(LidSample::EnterSleep);
+        if (event==APTHOOK_ONWAKEUP) app.reportShell(LidSample::Wake);
     },this);
     while (aptMainLoop()) {
         hidScanInput();

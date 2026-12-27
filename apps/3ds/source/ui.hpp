@@ -2,6 +2,7 @@
 #include "media.hpp"
 #include "storage.hpp"
 #include "strings.hpp"
+#include "lid.hpp"
 
 namespace pad {
 enum class Action {
@@ -26,6 +27,7 @@ class App {
     Storage storage{link};
     Discovery discovery;
     Media media;
+    LidTracker lid;
     std::vector<Button> buttons;
     std::string labels[12], status, target, notice, model;
     bool isNew{}, gyro{}, extra{}, batteryService{}, online{}, searching{}, waitForget{}, fromSD{}, paused{};
@@ -33,8 +35,8 @@ class App {
     int focus{}, page{}, pcIndex{}, fileIndex{}, active{-1}, previousX{}, previousY{};
     int dx{}, dy{}, wheel{}, scrollTravel{}, travel{}, mouse{}, drag{};
     int centerX{}, centerY{};
-    u64 now{}, last{}, nextPoll{}, noticeUntil{}, heldAt{}, lastBattery{};
-    u8 battery{255};
+    u64 now{}, last{}, nextPoll{}, noticeUntil{}, heldAt{}, lastBattery{}, lastShell{};
+    u8 battery{255}, hardware{255};
     u32 held{}, down{}, lastMask{};
     bool touching{}, scrolling{}, pointing{}, gyroHeld{};
     Tab tab{Tab::Pad};
@@ -45,6 +47,7 @@ class App {
     void pair(std::string address, bool reconnect);
     void drop(Words why);
     void resetInput();
+    void reportShell(LidSample event);
     void padInput();
     void processTouch();
     void handle(Action act, int value=0);

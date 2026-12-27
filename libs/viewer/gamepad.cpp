@@ -99,20 +99,38 @@ std::optional<Input> Gamepad::read() {
     return in;
 }
 
-Input mapInput(Input in, const QSet<int> &keys, bool swapAB) {
-    if (swapAB) {
-        const int bits = in.buttons;
-        in.buttons = (bits & ~0xc03) | ((bits & 0x401) << 1) | ((bits & 0x802) >> 1);
-    }
-    constexpr int bindings[] = {Qt::Key_X,Qt::Key_Z,Qt::Key_Backspace,Qt::Key_Return,
-        Qt::Key_Right,Qt::Key_Left,Qt::Key_Up,Qt::Key_Down,Qt::Key_E,Qt::Key_Q,Qt::Key_S,Qt::Key_A};
-    for (int i = 0; i < 12; ++i) if (keys.contains(bindings[i])) in.buttons |= 1 << i;
-    in.zl |= keys.contains(Qt::Key_1);
-    in.zr |= keys.contains(Qt::Key_3);
-    in.pad += QPointF(keys.contains(Qt::Key_L) - keys.contains(Qt::Key_J),
-                      keys.contains(Qt::Key_I) - keys.contains(Qt::Key_K));
-    in.stick += QPointF(keys.contains(Qt::Key_H) - keys.contains(Qt::Key_F),
-                        keys.contains(Qt::Key_T) - keys.contains(Qt::Key_G));
-    return in;
+void Bindings::matchLetters(bool enabled) {
+    for (int id : {0, 1, 10, 11}) pad[id] = enabled ? id ^ 1 : id;
+}
+
+static double pressure(const Input &in, int id) {
+    if (!validControl(id)) return 0;
+    if (id < 12) return bool(in.buttons & (1 << id));
+    if (id == 14 || id == 15) return id == 14 ? in.zl : in.zr;
+    const auto &axis = id < 20 ? in.pad : in.stick;
+    const double value = (id & 2) ? axis.y() : axis.x();
+    return std::clamp(id & 1 ? -value : value, 0., 1.);
+}
+
+Input mapInput(const Input &pad, const QSet<int> &keys, const Bindings &mapping, quint32 pointer) {
+    Input out;
+    auto read = [&](int id) {
+        if ((pointer & (1u << id)) || (mapping.key[id] && keys.contains(mapping.key[id]))) return 1.;
+        return pressure(pad, mapping.pad[id]);
+    };
+    for (int i = 0; i < 12; ++i)
+        if (read(i) >= .5) out.buttons |= 1 << i;
+    out.zl = read(14) >= .5;
+    out.zr = read(15) >= .5;
+    out.pad = QPointF(read(16) - read(17), read(18) - read(19));
+    out.stick = QPointF(read(20) - read(21), read(22) - read(23));
+    return out;
+}
+
+quint32 activeButtons(const Input &input, bool modern) {
+    quint32 bits = 0;
+    for (int i = 0; i < 24; ++i)
+        if (pressure(input, i) > .1) bits |= (1u << i);
+    return bits & (modern ? 0xffcfffU : 0x0f0fffU);
 }
 }

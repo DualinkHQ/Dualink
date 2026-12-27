@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
@@ -16,13 +17,19 @@ Popup {
     property int filterMode: 1
     property bool swapped: false
     readonly property color ink: dark ? "#eef2fa" : "#162132"
+    readonly property var targetNames: ["A", "B", "Select", "Start", "D →", "D ←", "D ↑", "D ↓",
+                                        "R", "L", "X", "Y", "", "", "ZL", "ZR",
+                                        "◉ →", "◉ ←", "◉ ↑", "◉ ↓", "C →", "C ←", "C ↑", "C ↓"]
+    readonly property var padNames: ["—", "B (→)", "A (↓)", "Y (↑)", "X (←)", "RB", "LB", "LT", "RT",
+                                     "Back", "Menu", "D →", "D ←", "D ↑", "D ↓",
+                                     "LS →", "LS ←", "LS ↑", "LS ↓", "RS →", "RS ←", "RS ↑", "RS ↓"]
 
     function configuration(): var {
         return {
             peer: box.peer, local: box.localIp, modern: box.modern, port: port.value,
             request: request.checked, mode: codec.currentIndex, quality: Math.round(quality.value),
             mbps: bandwidth.value, priority: priority.currentIndex, wide: wide.checked, automatic: autoTune.checked,
-            source: audio.currentIndex, monitor: playback.checked, swapAB: face.checked
+            source: audio.currentIndex, monitor: playback.checked
         }
     }
     function label(en: string, ja: string): string { return japanese ? ja : en }
@@ -58,7 +65,6 @@ Popup {
         property alias bandwidth: bandwidth.value
         property alias priority: priority.currentIndex
         property alias port: port.value
-        property alias face: face.checked
         property alias automatic: autoTune.checked
         property alias wide: wide.checked
         property alias request: request.checked
@@ -87,7 +93,14 @@ Popup {
                 onClicked: box.close()
             }
         }
+        TabBar {
+            id: tabs
+            Layout.fillWidth: true
+            TabButton { text: box.label("Stream", "配信") }
+            TabButton { objectName: "inputTab"; text: box.label("Input mapping", "入力の割り当て") }
+        }
         ScrollView {
+            visible: tabs.currentIndex === 0
             Layout.fillWidth: true
             Layout.fillHeight: true
             contentWidth: availableWidth
@@ -105,8 +118,8 @@ Popup {
                 Label {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
-                    text: box.label("Changes to the stream, audio source and buttons apply on reconnect.",
-                                    "配信、音源、ボタンの変更は次の接続から有効です。")
+                    text: box.label("Stream and audio source settings apply on reconnect.",
+                                    "配信と音源の変更は次の接続から有効です。")
                 }
                 CheckBox { id: request; checked: true; text: box.label("Request stream over TCP 8000", "TCP 8000 で配信を要求") }
                 RowLayout {
@@ -162,14 +175,6 @@ Popup {
                         onMoved: box.monitor.setVolume(Math.round(value))
                     }
                 }
-                Label { text: "Luma InputRedirection"; font.bold: true }
-                CheckBox { id: face; text: box.label("Match gamepad letters instead of positions", "ゲームパッドの表記に合わせる") }
-                Label {
-                    Layout.fillWidth: true
-                    wrapMode: Text.Wrap
-                    text: box.label("Arrow keys · D-pad     X Z S A · A B X Y     Q E · L R\nEnter · START     Backspace · SELECT     IJKL · Circle Pad\nNew models only     TFGH · C-stick     1 3 · ZL ZR\nEsc releases controls. Delivery cannot be confirmed.",
-                                    "矢印 · 十字     X Z S A · A B X Y     Q E · L R\nEnter · START     Backspace · SELECT     IJKL · スライドパッド\nNew のみ     TFGH · C スティック     1 3 · ZL ZR\nEsc で入力解除。実機への到達は確認できません。")
-                }
                 Label { text: box.label("Display & capture", "表示と保存"); font.bold: true }
                 ComboBox {
                     Layout.fillWidth: true
@@ -205,6 +210,91 @@ Popup {
                         + box.label("Loss / invalid / queued RS packets", "欠落 / 不正 / RS 待機パケット") + "    "
                         + box.monitor.metrics.losses + "   /   " + box.monitor.metrics.invalid + "   /   " + box.monitor.metrics.depth
                 }
+            }
+        }
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: tabs.currentIndex === 1
+            spacing: 10
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: box.label("Choose a key and a gamepad input for each 3DS control. Reusing a binding swaps it. Changes save immediately. Enable Luma input again to play.",
+                                 "実機の各ボタンにキーとパッド入力を割り当てます。使用中の割り当ては交換され、変更はすぐに保存されます。操作の前に入力を有効にしてください。")
+            }
+            RowLayout {
+                Label { text: "ABXY"; font.bold: true }
+                VButton {
+                    text: box.label("By position", "位置で合わせる")
+                    dark: box.dark
+                    onClicked: box.monitor.matchLetters(false)
+                }
+                VButton {
+                    text: box.label("By label", "表記で合わせる")
+                    dark: box.dark
+                    onClicked: box.monitor.matchLetters(true)
+                }
+                Item { Layout.fillWidth: true }
+                VButton {
+                    text: box.label("Reset all", "初期化")
+                    dark: box.dark
+                    onClicked: box.monitor.resetBindings()
+                }
+            }
+            Label {
+                visible: !box.monitor.mappingSaved
+                text: box.label("Changes are active, but could not be saved.", "変更を反映しましたが、保存できませんでした。")
+                color: box.dark ? "#ff978f" : "#af392f"
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.rightMargin: 16
+                Label { Layout.preferredWidth: 82; text: "3DS"; font.bold: true }
+                Label { Layout.fillWidth: true; Layout.preferredWidth: 1; text: box.label("Keyboard", "キーボード"); font.bold: true }
+                Label { Layout.fillWidth: true; Layout.preferredWidth: 1; text: box.label("Gamepad", "ゲームパッド"); font.bold: true }
+            }
+            ListView {
+                id: controls
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                model: [0, 1, 10, 11, 8, 9, 14, 15, 2, 3, 4, 5, 6, 7, 16, 17, 18, 19, 20, 21, 22, 23]
+                ScrollBar.vertical: ScrollBar {}
+                delegate: RowLayout {
+                    id: row
+                    required property int modelData
+                    readonly property bool extra: row.modelData === 14 || row.modelData === 15 || row.modelData >= 20
+                    width: controls.width - 16
+                    height: Math.max(45, implicitHeight + 5)
+                    Label {
+                        Layout.preferredWidth: 82
+                        text: box.targetNames[row.modelData] + (row.extra ? " · New" : "")
+                        elide: Text.ElideRight
+                    }
+                    ComboBox {
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        Accessible.name: box.targetNames[row.modelData] + box.label(" key", " キー")
+                        model: box.monitor.keyNames
+                        currentIndex: box.monitor.keyMap[row.modelData]
+                        onActivated: index => box.monitor.assign(row.modelData, false, index)
+                    }
+                    ComboBox {
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        Accessible.name: box.targetNames[row.modelData] + box.label(" gamepad", " パッド")
+                        model: box.padNames
+                        currentIndex: box.monitor.padMap[row.modelData]
+                        onActivated: index => box.monitor.assign(row.modelData, true, index)
+                    }
+                }
+            }
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: box.label("◉ Circle Pad · C C-stick · New controls require a New model. Esc stops input. Delivery to Luma cannot be confirmed.",
+                                "◉ スライドパッド、C は C スティック。New 専用入力は対象機種でのみ送信します。Esc で解除。実機への到達は確認できません。")
             }
         }
     }

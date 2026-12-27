@@ -18,12 +18,27 @@ NTR and Luma use unencrypted, unauthenticated LAN traffic. Only a user-specified
 | NTR-HR JPEG RS | 12-bit packet IDs, two assembly lanes, one to three scan segments, ordered feedback and missing ranges, session reset, restart interval reconstruction | Synthetic data. Retransmissions recover missing originals. FEC repair symbols are ignored. |
 | NTR-HR JPEG RS Delta | Ranked canonical codes, differential coefficients, per-display and per-field references, inverse DCT, reference reset after malformed data or persistent loss | Generated constant-luma and changed-luma frames, out-of-order arrival, gap expiry and reset. No hardware stream captured. |
 | NTR-HR audio | Plain and v2 in-band stereo PCM, 32,728 Hz, 160 sample pairs per block. Sequence checks, silence insertion, bounded queue, startup buffering and resampling | Synthetic plain and in-band audio, quiet, signal, loss and re-prime. The receiver cannot infer the capture hardware from a mixed PCM packet. |
-| Luma InputRedirection | Independent UDP 4950 transmission using 12-byte or 20-byte reports. System buttons are never sent. | Byte fixtures and scaled touch-coordinate tests. Service delivery and real controllers unverified. |
+| Luma InputRedirection | Independent UDP 4950 transmission using 12-byte or 20-byte reports. System buttons are never sent. | Byte fixtures, remapped inputs, scaled touch and loopback UDP. Console delivery and real controllers unverified. |
 | Uncompressed and lossless | Not implemented. These formats require additional reconstruction and bandwidth. | No claim of full HR coverage. |
 
 Compatibility targets are NTR-HR **v0.3.9.0** and Luma3DS **v13.5**. The New-model CSND capture path remains experimental in the external runtime. DSP and CSND availability depends on the title and setup. Old-model game streaming, downsample and wide-image variants have not been hardware-tested. A requested quality, priority, wide mode or bandwidth cap can be ignored by a runtime. A compatibility fallback is reported by the received format. DS, DSiWare and GBA modes are outside this path.
 
 ## Input and windows
+
+Choose **3D device** in the layout list to see the stream on a console model. **3D setup** opens the model and appearance controls. The visual model is separate from the connected console's reported capabilities. The New-model setting in Connections controls which input fields may be sent. The demo always stays local.
+
+For a real stream, enable Luma InputRedirection on your console and press **F8** in the active viewer. The keyboard, connected pad, on-screen buttons and lower touchscreen are combined. Click and hold a model button to hold that control. Drag on the lower display to send a touch path. Drag empty space or drag with the right button to orbit, scroll to zoom and double-click empty space to reset the view. Switching windows, losing focus and changing modes disarm input. Press F8 again in the desired window.
+
+Choose **Device only** while viewing the 3D model to hide the main window and keep just the console in a transparent frameless window. The desktop compositor must support window transparency.
+
+| Action in Device only | Control |
+| --- | --- |
+| Move | Alt+left drag, or middle-button drag |
+| Resize the window | Ctrl+wheel, or drag an edge |
+| Enable or disable input | F8, with the real stream active |
+| Return to Dualink and release input | Escape, right-click without dragging, or close the window |
+
+**Settings → Input mapping** lets you set a keyboard key and gamepad source for each 3DS button or stick direction. The gamepad labels use the Xbox-style layout, with arrows indicating physical position. LS/RS are the left/right sticks. Assigning an in-use source swaps its destination. Select the dash to unbind it. Changes take effect immediately and persist across restarts. The ABXY presets select positions or labels. Reset all restores these defaults.
 
 | PC control | 3DS |
 | --- | --- |

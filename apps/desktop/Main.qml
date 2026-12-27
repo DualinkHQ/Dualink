@@ -43,14 +43,24 @@ ApplicationWindow {
     }
     function review(n: int): void {
         if (!Hub.info.review) return
+        if (n >= 14) {
+            root.width = 1120
+            root.height = 760
+            if (n === 14) { root.go(1); viewer.startDemo(); viewer.showDevice() }
+            if (n === 15) appearance.close()
+            Hub.set("deviceMode", n === 14 ? 5 : (n-15)%6 + 1)
+            if (n === 14) appearance.open()
+            return
+        }
         Hub.set("language", n < 7 ? 1 : 2)
         Hub.set("theme", n < 7 ? 1 : 2)
         root.width = n % 7 === 6 ? 790 : n % 7 === 5 ? 1520 : 1120
         root.height = n % 7 === 6 ? 570 : 740
         root.go(n % 7)
-        if (root.page === 1) viewer.startDemo()
+        if (root.page === 1) { viewer.startDemo(); viewer.showDevice() }
     }
-    Shortcut { sequence: "Ctrl+Shift+F12"; onActivated: root.stop() }
+    DeviceSettings { id: appearance; anchors.centerIn: parent }
+    Shortcut { sequence: "Ctrl+Shift+F12"; context: Qt.ApplicationShortcut; onActivated: root.stop() }
     Connections {
         target: Hub
         function onPanic(): void { root.stop() }
@@ -71,17 +81,22 @@ ApplicationWindow {
             currentIndex: root.page
             Layout.fillHeight: true
             Layout.fillWidth: true
-            Connection { onNavigate: index => root.go(index) }
+            Connection { onNavigate: index => root.go(index); onConfigureDevice: appearance.open() }
             ViewerPage {
                 id: viewer
                 dark: Theme.dark
                 japanese: Theme.ja
                 peer: Hub.cfg.ip
                 localIp: Hub.cfg.local
-                newModel: Hub.cfg.model === 1
+                newModel: Theme.model >= 3 && (Hub.cfg.model === 1 || (Hub.cfg.model === 0 && (Theme.detected >= 3 || Hub.cfg.deviceMode > 0)))
+                deviceModel: Theme.model
+                shellColor: Theme.shell
+                innerColor: Theme.inside
+                lidAngle: Theme.angle
+                onConfigureDevice: appearance.open()
             }
             Remote {}
-            Controls {}
+            Controls { onConfigureDevice: appearance.open() }
             Panel {}
             Files {}
             SettingsPage {}

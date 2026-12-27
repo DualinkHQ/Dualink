@@ -2,71 +2,57 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import Dualink.Viewer
 PageBody {
     id: controller
     heading: Theme.t("Controller","コントローラー")
     subheading: Theme.t("Select a control to change its assignment. Connected inputs light up in blue.",
         "ボタンを選んで割り当てを変更できます。入力したボタンは青く光ります。")
+    signal configureDevice()
     property int selected: 0
     readonly property var names: ["A","B","Select","Start","→","←","↑","↓","R","L","X","Y","","","ZL","ZR","◉ →","◉ ←","◉ ↑","◉ ↓","C →","C ←","C ↑","C ↓"]
     Option { label: Theme.t("Profile","プロファイル"); key: "profile"; kind: "choice"; choices: [Theme.t("Desktop","デスクトップ"),Theme.t("Game","ゲーム"),Theme.t("Media","メディア")] }
+    readonly property var inputs: Theme.model >= 3 ? [0,1,2,3,4,5,6,7,8,9,10,11,14,15,16,17,18,19,20,21,22,23]
+                                                     : [0,1,2,3,4,5,6,7,8,9,10,11,16,17,18,19]
+    onInputsChanged: if (!inputs.includes(selected)) selected=0
+    RowLayout {
+        Label { text: Theme.models[Theme.model]; font.weight: Font.DemiBold }
+        Label { Layout.fillWidth: true; text: Theme.t("Drag to rotate","ドラッグで回転"); color: Theme.dim }
+        CmdButton { text: Theme.t("Reset view","正面に戻す"); onClicked: { modelView.home(); modelView.yaw=0; modelView.pitch=0 } }
+        CmdButton { text: Theme.t("Model & finish","機種とカラー"); onClicked: controller.configureDevice() }
+    }
     Rectangle {
         Layout.fillWidth: true
-        implicitHeight: 302
+        implicitHeight: Theme.model === 2 ? 352 : 306
         radius: 14; color: Theme.side
-        Rectangle {
-            id: body
-            anchors.centerIn: parent
-            width: 538; height: 225; radius: 30
-            color: Theme.bg
-            border.color: Theme.rule; border.width: 2
-            Rectangle {
-                anchors.centerIn: parent
-                width: 218; height: 162; color: Theme.side; radius: 6
-                border.color: Theme.rule
-                Column {
-                    anchors.centerIn: parent
-                    spacing: 9
-                    Label { anchors.horizontalCenter: parent.horizontalCenter; text: controller.names[controller.selected]; color: Theme.blue; font.pixelSize: 24; font.bold: true }
-                    Label { anchors.horizontalCenter: parent.horizontalCenter; text: "↓"; color: Theme.dim }
-                    Label { anchors.horizontalCenter: parent.horizontalCenter; text: Hub.cfg["key" + controller.selected]; color: Theme.ink; font.pixelSize: 19 }
-                }
-            }
-            Repeater {
-                model: [[9,49,-3],[14,113,-6],[15,392,-6],[8,489,-3],
-                    [0,493,129],[1,454,167],[10,454,91],[11,415,129],
-                    [4,120,160],[5,54,160],[6,103,131],[7,87,193],
-                    [16,110,67],[17,44,67],[18,77,36],[19,77,100],
-                    [2,402,201],[3,473,201],[20,466,44],[21,400,44],[22,433,16],[23,424,73]]
-                delegate: Button {
-                    id: part
-                    required property var modelData
-                    readonly property int key: modelData[0]
-                    readonly property bool chosen: key === controller.selected
-                    readonly property bool active: (Hub.live.buttons & (1 << key)) !== 0
-                    x: modelData[1] - width / 2
-                    y: modelData[2] - height / 2
-                    width: key === 2 || key === 3 ? 62 : [8,9,14,15].includes(key) ? 48 : key >= 20 ? 26 : 33
-                    height: key === 2 || key === 3 ? 24 : key >= 20 ? 26 : 32
-                    text: controller.names[key]
-                    Accessible.name: text + " · " + Hub.cfg["key" + key]
-                    padding: 0
-                    contentItem: Text {
-                        text: part.text
-                        font.pixelSize: part.key >= 16 ? 10 : 13
-                        font.weight: Font.DemiBold
-                        color: part.active || part.chosen ? "white" : Theme.ink
-                        horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                    }
-                    background: Rectangle {
-                        color: part.active ? Theme.green : part.chosen ? Theme.main : part.hovered ? Theme.tint : Theme.side
-                        radius: part.key >= 4 && part.key <= 7 ? 6 : 18
-                        border.color: part.visualFocus ? Theme.blue : Theme.rule
-                    }
-                    onClicked: controller.selected = key
-                }
-            }
+        DeviceView {
+            id: modelView
+            anchors.fill: parent
+            anchors.margins: 6
+            monitor: null
+            deviceModel: Theme.model
+            shellColor: Theme.shell
+            innerColor: Theme.inside
+            lidAngle: 180
+            mapping: true
+            assignment: controller.names[controller.selected] + "\n" + Hub.cfg["key"+controller.selected]
+            interactive: false
+            japanese: Theme.ja
+            dark: Theme.dark
+            demo: false
+            held: Hub.live.buttons ?? 0
+            selected: controller.selected
+            pitch: 8
+            yaw: 0
+            onPicked: id => controller.selected = id
         }
+    }
+    Option {
+        label: Theme.t("Control","ボタン")
+        kind: "choice"
+        choices: controller.inputs.map(n => controller.names[n])
+        value: controller.inputs.indexOf(controller.selected)
+        onEdited: i => controller.selected = controller.inputs[i]
     }
     Option {
         label: controller.names[controller.selected] + Theme.t("  assignment","  の割り当て")

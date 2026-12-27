@@ -24,6 +24,12 @@ This experimental client lets you use the console as a PC remote, input device, 
 
 The PC stores the paired key separately. On the console, `sdmc:/3ds/Dualink/settings.bin` stores preferences and a 32-byte key without hardware-backed protection. Protect the SD card and never upload that file. Use **Forget PC** twice and revoke authorization on the desktop. Unreadable settings can be set aside and replaced by pairing again. Only files directly under `sdmc:/3ds/Dualink/Files/` are visible to the authorized PC. Use a dedicated folder. The FAT filesystem has no symlinks. Transfers reject reserved names, traversal, overwrites and files above 256 MiB. Each download uses temporary storage outside the shared folder, with a SHA-256 check before rename. A power loss may leave an unshared partial file.
 
+### Model and lid reports
+
+The authenticated client identifies the hardware family using the system model service. XL covers LL-region models. A failed query falls back to a family label. On folding models, Dualink checks the [binary shell state](https://github.com/devkitPro/libctru/blob/v2.7.0/libctru/include/3ds/services/ptmu.h) on connection, on sleep and wake, and approximately every 100 ms while active. It reports changes without estimating hinge angles or paint colors. A 3D model's displayed angle is illustrative.
+
+Sleep and wake notifications without a confirmed contact reading remain distinct. The [original 2DS uses a sleep switch](https://en-americas-support.nintendo.com/app/answers/detail/a_id/1026/p/50) and sends only those lifecycle events. HOME and network loss never imply a lid change. Wi-Fi may stop before the report reaches the PC. After wake, explicitly reconnect for a new reading.
+
 ## Build
 
 The console build is separate from CMake. Windows users can run `./apps/3ds/build.ps1` at the root of this checkout with PowerShell and WSL Ubuntu 24.04. Select another distro with `-Distro`. In Linux x86-64 use Python 3.12+, GNU make and either Docker or an installed devkitPro toolchain.
@@ -53,6 +59,7 @@ The build downloads pinned archives and verifies SHA-256 before use. The icon an
 | Old 3DS, 3DS XL, 2DS | 400×240 JPEG, 320×240 single-touch UI, physical controls, optional gyro and NDSP | Measure sustained frame rate, CPU, memory, audio underruns and battery. Check that MVD is never requested. |
 | New 3DS, New 3DS XL, New 2DS XL | Same features plus conditional C-stick, ZL/ZR, and a hardware AVC trial | Confirm MVD service access, RGB565 colors, orientation and fallback. Repeat under both launch formats. |
 | Keyboard and UI | UTF-8 with the shared system font and regional system keyboard | Check glyph coverage, English/Japanese, wake, HOME and reconnection. |
+| Lid | Binary PTM data on folding models, separate APT sleep / wake reports | Check real contact, sleep switch on original 2DS, and notification delivery before Wi-Fi stops. |
 | Audio | PCM16LE mono at 24 kHz, two packets to prime, bounded NDSP ring | Test silence, gaps, mute, latency and device changes. |
 | Files | SHA-256, one active transfer, 8 KiB chunks | Check free-space reporting, low space, same-name rejection, cancellation and retry on SD. |
 

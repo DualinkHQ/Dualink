@@ -42,7 +42,14 @@ Hub::Hub(QObject *parent):QObject(parent),host(new Host(&mailbox)){
         {"zoom",1.0},{"left",0},{"top",0},{"cw",800},{"ch",600},{"follow",false},{"source",0},{"speed",1.0},
         {"dead",25},{"input",false},{"gyro",false},{"invert",false},{"virtual",false},{"focus",""},{"local",""},
         {"ip",""},{"model",0},{"runtime",""},{"recent",QStringList{}},{"share",""},{"scale",100},{"motion",true},
-        {"app0",""},{"app1",""},{"app2",""}};
+        {"app0",""},{"app1",""},{"app2",""},{"deviceMode",0},{"knownDevices",QVariantMap{}},
+        {"lastDevice",-1},{"lidSync",true},{"openAngle",155}};
+    const QStringList outside={"#269ba9","#345d92","#227db6","#f1f0eb","#285385","#1db0c9"};
+    const QStringList inside={"#1e4f5e","#252629","#232632","#dfddd6","#203e62","#242935"};
+    for(int n=0;n<6;++n){
+        defaults["shell"+QString::number(n)]=outside[n];
+        defaults["inside"+QString::number(n)]=inside[n];
+    }
     const QStringList labels={"Play","Next","Mute","Vol-","Vol+","Prev","Copy","Paste","Undo","Desktop","Game","Media"};
     const QStringList values={"Play","Next","Mute","Vol-","Vol+","Prev","Ctrl,C","Ctrl,V","Ctrl,Z","1","2","3"};
     for(int i=0;i<12;i++){
@@ -57,7 +64,8 @@ Hub::Hub(QObject *parent):QObject(parent),host(new Host(&mailbox)){
     data["input"]=data["video"]=data["audio"]=false;
     data["source"]=0;data["output"]=0;
     for(auto bounds:QList<std::tuple<QString,int,int>>{{"language",0,2},{"theme",0,2},{"model",0,2},
-        {"quality",20,90},{"fps",1,30},{"volume",0,100},{"scale",85,145},{"dead",0,100}})
+        {"quality",20,90},{"fps",1,30},{"volume",0,100},{"scale",85,145},{"dead",0,100},
+        {"deviceMode",0,6},{"lastDevice",-1,5},{"openAngle",0,180}})
         data[std::get<0>(bounds)]=qBound(std::get<1>(bounds),data[std::get<0>(bounds)].toInt(),std::get<2>(bounds));
     loadProfile(prefs.value("profile",0).toInt());
     connect(&sink,&QVideoSink::videoFrameChanged,this,[this](const QVideoFrame &f){mailbox.put(f);},Qt::DirectConnection);
@@ -74,6 +82,19 @@ Hub::Hub(QObject *parent):QObject(parent),host(new Host(&mailbox)){
     connect(host,&Host::report,this,[this](QVariantMap v){
         bool reload=status.value("busy").toBool()&&!v["busy"].toBool();
         bool lost=status.value("active").toBool()&&!v["active"].toBool();
+        if(v.value("active").toBool()&&!status.value("active").toBool()){
+            const QStringList ids={"3DS","3DS XL","2DS","New 3DS","New 3DS XL","New 2DS XL"};
+            const int model=int(ids.indexOf(v["device"].toString()));
+            const auto peer=v["peer"].toString();
+            if(model>=0&&bool(v["flags"].toInt()&1)==(model>=3)){
+                QVariantMap known=data["knownDevices"].toMap();
+                if(known.size()>=24&&!known.contains(peer))known.erase(known.begin());
+                known[peer]=model;
+                data["lastDevice"]=model;data["knownDevices"]=known;
+                prefs.setValue("lastDevice",model);prefs.setValue("knownDevices",known);
+                emit changed();
+            }
+        }
         if(v!=status){status=std::move(v);emit updated();}
         if(reload)files();
         if(lost){data["input"]=false;data["video"]=false;data["audio"]=false;sync();}
@@ -175,6 +196,12 @@ void Hub::sync(){
 }
 void Hub::set(QString key,QVariant value){
     if(!data.contains(key)&&key!="windows")return;
+    if(key=="lastDevice"||key=="knownDevices")return;
+    if(key.startsWith("shell")||key.startsWith("inside")){
+        QColor c(value.toString());
+        if(!c.isValid())return;
+        value=c.name();
+    }
     if(key=="profile"){loadProfile(value.toInt());value=profile;}
     if(key=="source"||key=="windows"){
         capture(false);
@@ -199,6 +226,10 @@ void Hub::set(QString key,QVariant value){
     sync();
 }
 void Hub::run(QString op,QString arg){
+    if(op=="forget"){
+        data["lastDevice"]=-1;data["knownDevices"]=QVariantMap{};
+        prefs.remove("lastDevice");prefs.remove("knownDevices");emit changed();
+    }
     if(op=="licenses"){
         auto root=QCoreApplication::applicationDirPath();
         for(auto path:{root+"/licenses",root+"/../licenses",root+"/../../../licenses"}){

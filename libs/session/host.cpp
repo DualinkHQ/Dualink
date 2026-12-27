@@ -71,7 +71,7 @@ void Host::disconnectPeer(QString reason){
     if(socket){socket->disconnectFromHost();socket->deleteLater();socket=nullptr;}
     input.release();transfer.clear();transfer.remote.clear();transfer.status.clear();
     loopback.stop();encoder.reset();mailbox->clear();
-    active=pending=forceJpeg=sound=false;wantsVideo=true;
+    active=pending=forceJpeg=sound=false;wantsVideo=true;lid=-1;
     codec=flags=outstanding=fps=frames=skips=0;device.clear();ip.clear();battery=255;rtt=-1;
     bytes=kbps=0;encodeMs=0;
     state=server&&server->isListening()?"listening":"idle";detail=reason;
@@ -151,6 +151,11 @@ void Host::handle(Message m){
         }
         break;
     case Type::Mode:wantsVideo=b[0]==1;input.release();negotiate();break;
+    case Type::Lid:
+        if(uchar(b[0])>3){tls->fail();break;}
+        lid=uchar(b[0]);
+        if(lid==1||lid==2)input.release();
+        break;
     case Type::Ping:tls->send(Type::Pong,b);break;
     case Type::Pong:rtt=int(quint32(now)-unpack(b));break;
     case Type::Ack:outstanding=qMax(0,outstanding-1);break;
@@ -250,7 +255,7 @@ void Host::tick(){
 }
 void Host::stats(){
     emit report({{"state",state},{"detail",detail},{"peer",ip},{"device",device},{"flags",flags},{"battery",battery},
-        {"active",active},{"paired",keys.saved.size()==32},{"code",QString::fromLatin1(keys.temporary.toHex().toUpper())},
+        {"active",active},{"lid",lid},{"paired",keys.saved.size()==32},{"code",QString::fromLatin1(keys.temporary.toHex().toUpper())},
         {"ttl",int(qMax<qint64>(0,expires-now)/1000)},{"buttons",input.previous},{"pad",input.padActive},
         {"codec",codec},{"audio",sound},{"fps",fps},{"encode",encodeMs},{"rtt",rtt},{"kbps",kbps},{"skips",skips},
         {"quality",quality},{"queue",outstanding},{"stats",system},{"progress",transfer.percent()},

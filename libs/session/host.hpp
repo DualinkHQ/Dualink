@@ -49,6 +49,7 @@ private:
     int failures=0,flags=0,battery=255,codec=0,quality=60,outstanding=0,frames=0,fps=0,rtt=-1,skips=0;
     double encodeMs=0;
     bool active=false,pending=false,wantsVideo=true,forceJpeg=false,sound=false;
+    int lid=-1;
     qint64 bytes=0,kbps=0,lastTune=0;
 };
 }

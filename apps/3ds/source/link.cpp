@@ -195,10 +195,19 @@ void Link::connectTo(const std::string &ip, const Bytes &key, const Bytes &greet
 }
 bool Link::send(Type type, const Bytes &body) {
     if (state != LinkState::Online || !dl::valid(dl::header(type, 0, body.size()), 0)) return false;
+    if (type==Type::Lid && (body.size()!=1 || body[0]>3)) return false;
     Guard g(mutex);
     if (outgoing.size() >= 32) { state = LinkState::Busy; stop = true; return false; }
     outgoing.push_back({type,body});
     return true;
+}
+void Link::suspendInput() {
+    if (state!=LinkState::Online) return;
+    Guard g(mutex);
+    // APT may stop the worker before it can transmit. Discard stale actions.
+    outgoing.erase(std::remove_if(outgoing.begin(),outgoing.end(),
+                   [](const Message &m){ return m.type!=Type::Lid; }),outgoing.end());
+    outgoing.push_front({Type::Release,{}});
 }
 bool Link::next(Message &message) {
     Guard g(mutex);
@@ -288,8 +297,18 @@ void Link::run() {
         } else if (type == Type::Welcome) { state = LinkState::Invalid; return; }
         if (!deliver(std::move(incomingPacket))) { state = LinkState::Busy; return; }
     }
-    if (state == LinkState::Online && ch.write(Type::Release, {}, tx++, 100))
+    if (state == LinkState::Online && ch.write(Type::Release, {}, tx++, 100)) {
+        // If the TCP session survived, flush the final shell reports before
+        // teardown. Never replay input or transfer data on wake.
+        Message out;
+        unsigned reports=0;
+        while (reports<2 && next(out)) {
+            if (out.type!=Type::Lid) continue;
+            if (!ch.write(Type::Lid,out.body,tx++,40)) return;
+            ++reports;
+        }
         ch.write(Type::Bye, {}, tx++, 100);
+    }
     mbedtls_ssl_close_notify(&ch.tls);
 }
 }

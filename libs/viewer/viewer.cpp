@@ -4,16 +4,49 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QKeySequence>
 #include <QMediaDevices>
 #include <QQuickWindow>
 #include <QSGImageNode>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QStorageInfo>
 
 using namespace dl::view;
 
+namespace {
+const QList<int> &keyCodes() {
+    static const QList<int> codes = [] {
+        QList<int> result{0, Qt::Key_Left, Qt::Key_Up, Qt::Key_Right, Qt::Key_Down, Qt::Key_Return,
+            Qt::Key_Backspace, Qt::Key_Space, Qt::Key_Insert, Qt::Key_Delete, Qt::Key_Home,
+            Qt::Key_End, Qt::Key_PageUp, Qt::Key_PageDown};
+        for (int key = Qt::Key_A; key <= Qt::Key_Z; ++key) result.append(key);
+        for (int key = Qt::Key_0; key <= Qt::Key_9; ++key) result.append(key);
+        return result;
+    }();
+    return codes;
+}
+const QList<int> padCodes{-1,0,1,10,11,8,9,14,15,2,3,4,5,6,7,16,17,18,19,20,21,22,23};
+}
+
 GameMonitor::GameMonitor(QObject *parent) : QObject(parent) {
+    QSettings settings;
+    bindings.matchLetters(settings.value("viewer/face", false).toBool());
+    for (int id = 0; id < 24; ++id) {
+        if (!validControl(id)) continue;
+        const QString prefix = "viewer/input/" + QString::number(id);
+        bool ok = false;
+        const int key = settings.value(prefix + "/key").toInt(&ok);
+        if (ok && keyCodes().contains(key)) bindings.key[id] = key;
+        const int pad = settings.value(prefix + "/pad").toInt(&ok);
+        if (ok && padCodes.contains(pad)) bindings.pad[id] = pad;
+    }
+    receiver.setBindings(bindings);
     connect(&poll, &QTimer::timeout, this, [this] {
+        if (buttons() != previousButtons) {
+            previousButtons = buttons();
+            emit buttonsChanged();
+        }
         const auto seq = receiver.changed.load();
         if (generation != seq) {
             generation = seq;
@@ -27,6 +60,69 @@ GameMonitor::GameMonitor(QObject *parent) : QObject(parent) {
     connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState s) {
         if (s != Qt::ApplicationActive) arm(false);
     });
+}
+
+QStringList GameMonitor::keyNames() const {
+    QStringList result;
+    for (int key : keyCodes())
+        result.append(key ? QKeySequence(key).toString(QKeySequence::PortableText) : QStringLiteral("—"));
+    return result;
+}
+
+QList<int> GameMonitor::keyMap() const {
+    QList<int> result;
+    for (int code : bindings.key) result.append(int(keyCodes().indexOf(code)));
+    return result;
+}
+QList<int> GameMonitor::padMap() const {
+    QList<int> result;
+    for (int code : bindings.pad) result.append(int(padCodes.indexOf(code)));
+    return result;
+}
+
+void GameMonitor::applyBindings() {
+    receiver.setBindings(bindings);
+    QSettings settings;
+    for (int id = 0; id < 24; ++id) {
+        if (!validControl(id)) continue;
+        const QString prefix = "viewer/input/" + QString::number(id);
+        settings.setValue(prefix + "/key", bindings.key[id]);
+        settings.setValue(prefix + "/pad", bindings.pad[id]);
+    }
+    settings.sync();
+    saved = settings.status() == QSettings::NoError;
+    emit bindingsChanged();
+    emit stateChanged();
+    emit buttonsChanged();
+}
+
+void GameMonitor::assign(int id, bool pad, int choice) {
+    const auto &codes = pad ? padCodes : keyCodes();
+    if (!validControl(id) || choice < 0 || choice >= codes.size()) return;
+    auto &map = pad ? bindings.pad : bindings.key;
+    const int selected = codes.at(choice);
+    if (selected == map[id]) return;
+    if (choice != 0)
+        for (int i = 0; i < 24; ++i)
+            if (validControl(i) && map[i] == selected) map[i] = map[id];
+    map[id] = selected;
+    applyBindings();
+}
+
+void GameMonitor::matchLetters(bool letters) {
+    for (int id = 0; id < 24; ++id) {
+        if ((id >= 2 && id <= 9) || id >= 14) {
+            const int source = bindings.pad[id];
+            if (source == 0 || source == 1 || source == 10 || source == 11) bindings.pad[id] = -1;
+        }
+    }
+    bindings.matchLetters(letters);
+    applyBindings();
+}
+
+void GameMonitor::resetBindings() {
+    bindings = {};
+    applyBindings();
 }
 
 QVariantMap GameMonitor::metrics() const {
@@ -80,7 +176,6 @@ void GameMonitor::start(const QVariantMap &p) {
         for (const auto &d : QMediaDevices::audioInputs())
             if (!requested.isNull() && requested.id() == d.id()) cfg.audioDevice = d;
     }
-    receiver.swapButtons = p.value("swapAB").toBool();
     receiver.connectTo(cfg);
     renderNs = -1;
     poll.start(9);
@@ -92,14 +187,17 @@ void GameMonitor::stop() {
     poll.stop();
     renderNs = -1;
     emit frameChanged();
+    emit buttonsChanged();
     emit stateChanged();
 }
 
 void GameMonitor::arm(bool enabled) {
     receiver.setArmed(enabled);
+    emit buttonsChanged();
     emit stateChanged();
 }
 void GameMonitor::press(int key, bool down) { receiver.press(key, down); }
+void GameMonitor::control(int id, bool down) { receiver.control(id, down); }
 void GameMonitor::setVolume(int percent) { receiver.volume = std::clamp(percent, 0, 100); }
 void GameMonitor::tap(qreal x, qreal y, qreal w, qreal h, bool down) { receiver.tap({x, y}, {w, h}, down); }
 QImage GameMonitor::image(int panel) const { return receiver.frames()[panel == 1]; }

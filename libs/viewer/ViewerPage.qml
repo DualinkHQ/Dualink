@@ -10,6 +10,14 @@ Item {
     property bool japanese: false
     property bool dark: false
     property bool newModel: false
+    property int deviceModel: 0
+    property color shellColor: "#416cca"
+    property color innerColor: "#20252f"
+    property real lidAngle: 155
+    signal configureDevice()
+    readonly property bool deviceSelected: layout.currentIndex === 5
+    readonly property bool deviceReady: floating.visible ? standalone.deviceReady : stage.deviceReady
+    readonly property bool onlyDevice: floating.visible
     property string peer
     property string localIp
     property bool demo: false
@@ -35,6 +43,7 @@ Item {
         session.start({demo: true})
     }
     function stopAll(): void {
+        restoreViewer()
         options.close()
         topView.hide()
         bottomView.hide()
@@ -44,6 +53,47 @@ Item {
     function launch(): void {
         stopAll()
         session.start(options.configuration())
+    }
+    function showDevice(): void {
+        session.arm(false)
+        layout.currentIndex = 5
+    }
+    function deviceOnly(): void {
+        const host = page.Window.window
+        if (!host || !host.visible || floating.visible)
+            return
+        showDevice()
+        options.close()
+        topView.hide()
+        bottomView.hide()
+        floating.previousState = host.visibility
+        floating.width = Math.max(320, Math.min(geometry.deviceWidth, page.Screen.width - 32))
+        floating.height = Math.max(280, Math.min(geometry.deviceHeight, page.Screen.height - 68))
+        floating.x = host.x + (host.width - floating.width) / 2
+        floating.y = host.y + (host.height - floating.height) / 2
+        floating.showNormal()
+        host.hide()
+        floating.requestActivate()
+        standalone.forceActiveFocus()
+    }
+    function restoreViewer(): void {
+        if (!floating.visible)
+            return
+        session.arm(false)
+        geometry.deviceWidth = floating.width
+        geometry.deviceHeight = floating.height
+        const host = page.Window.window
+        if (host) {
+            if (floating.previousState === Window.Maximized)
+                host.showMaximized()
+            else if (floating.previousState === Window.FullScreen)
+                host.showFullScreen()
+            else
+                host.showNormal()
+            host.requestActivate()
+        }
+        floating.hide()
+        stage.forceActiveFocus()
     }
     function capture(record: bool): void {
         const done = session.save(options.directory, record)
@@ -74,6 +124,7 @@ Item {
     onPeerChanged: if (running && !demo) stopAll()
     onLocalIpChanged: if (running && !demo) stopAll()
     onNewModelChanged: if (running && !demo) stopAll()
+    onDeviceModelChanged: if (session.armed) session.arm(false)
     onVisibleChanged: if (!visible && session.armed) session.arm(false)
 
     GameMonitor {
@@ -98,12 +149,100 @@ Item {
         monitor: session
     }
     Settings {
+        id: geometry
         category: "viewer/layout"
+        property int deviceWidth: 680
+        property int deviceHeight: 720
         property alias mode: layout.currentIndex
         property alias topWidth: topView.width
         property alias topHeight: topView.height
         property alias lowerWidth: bottomView.width
         property alias lowerHeight: bottomView.height
+    }
+
+    Component {
+        id: consoleVisual
+        DeviceView {
+            objectName: "viewerDevice"
+            monitor: session
+            deviceModel: page.deviceModel
+            shellColor: page.shellColor
+            innerColor: page.innerColor
+            lidAngle: page.lidAngle
+            japanese: page.japanese
+            dark: page.dark
+            demo: page.demo
+            interactive: session.armed && Window.active && !page.demo
+            onContextRequested: {
+                if (Window.window === floating)
+                    Qt.callLater(page.restoreViewer)
+                else if (Window.window === topView)
+                    Qt.callLater(topView.hide)
+            }
+        }
+    }
+
+    Window {
+        id: floating
+        objectName: "deviceOnlyWindow"
+        property int previousState: Window.Windowed
+        transientParent: null
+        title: "Dualink · " + (page.demo ? "DEMO" : session.armed
+            ? page.label("Luma input enabled", "Luma 入力中") : page.label("Device only", "本体のみ"))
+        flags: Qt.Window | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint
+        color: "transparent"
+        minimumWidth: 320
+        minimumHeight: 280
+        onClosing: event => {
+            event.accepted = false
+            page.restoreViewer()
+        }
+        onActiveChanged: if (!active) session.arm(false)
+        ViewerStage {
+            id: standalone
+            anchors.fill: parent
+            monitor: session
+            visible: floating.visible
+            focus: true
+            filterMode: options.filterMode
+            swapped: false
+            layoutMode: 5
+            deviceVisual: consoleVisual
+        }
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.MiddleButton | Qt.LeftButton
+            onPressed: event => {
+                const edges = (event.x < 14 ? Qt.LeftEdge : event.x > width - 14 ? Qt.RightEdge : 0)
+                            | (event.y < 14 ? Qt.TopEdge : event.y > height - 14 ? Qt.BottomEdge : 0)
+                if (event.button === Qt.MiddleButton || (event.modifiers & Qt.AltModifier)) {
+                    session.arm(false)
+                    floating.startSystemMove()
+                } else if (edges) {
+                    session.arm(false)
+                    floating.startSystemResize(edges)
+                } else {
+                    event.accepted = false
+                }
+            }
+            onWheel: wheel => {
+                if (!(wheel.modifiers & Qt.ControlModifier)) {
+                    wheel.accepted = false
+                    return
+                }
+                session.arm(false)
+                const factor = Math.pow(1.1, wheel.angleDelta.y / 120)
+                floating.width = Math.max(320, Math.min(floating.Screen.width, floating.width * factor))
+                floating.height = Math.max(280, Math.min(floating.Screen.height, floating.height * factor))
+                wheel.accepted = true
+            }
+        }
+        Shortcut { sequence: "Escape"; enabled: floating.active; onActivated: page.restoreViewer() }
+        Shortcut {
+            sequence: "F8"
+            enabled: floating.active && !page.demo && session.link === 3
+            onActivated: { standalone.forceActiveFocus(); session.arm(!session.armed) }
+        }
     }
 
     component ScreenWindow: Window {
@@ -125,11 +264,13 @@ Item {
             swapped: options.swapped
             filterMode: options.filterMode
             layoutMode: screenWindow.combined ? layout.currentIndex : 3 + screenWindow.panel
+            deviceVisual: consoleVisual
+            visible: screenWindow.visible
             focus: true
         }
         MouseArea {
             anchors.fill: parent
-            acceptedButtons: Qt.RightButton | (session.armed ? Qt.NoButton : Qt.LeftButton)
+            acceptedButtons: detached.device ? Qt.NoButton : Qt.RightButton | (session.armed ? Qt.NoButton : Qt.LeftButton)
             onPressed: mouse => {
                 if (mouse.button === Qt.RightButton)
                     screenWindow.hide()
@@ -142,7 +283,7 @@ Item {
         Shortcut { sequence: "Escape"; enabled: screenWindow.active; onActivated: screenWindow.hide() }
         Shortcut {
             sequence: "F8"
-            enabled: screenWindow.active && !page.demo
+            enabled: screenWindow.active && !page.demo && session.link === 3
             onActivated: { detached.forceActiveFocus(); session.arm(!session.armed) }
         }
         onActiveChanged: if (!active && session.armed) session.arm(false)
@@ -150,8 +291,9 @@ Item {
 
     ScreenWindow { id: topView; panel: 0 }
     ScreenWindow { id: bottomView; panel: 1 }
-    Shortcut { sequence: "Escape"; enabled: page.visible && session.armed && !topView.active && !bottomView.active; onActivated: session.arm(false) }
-    Shortcut { sequence: "F11"; enabled: page.visible && session.ready; onActivated: page.full() }
+    Shortcut { sequence: "Escape"; enabled: page.visible && session.armed && !floating.visible && !topView.active && !bottomView.active; onActivated: session.arm(false) }
+    Shortcut { sequence: "F11"; enabled: page.visible && !floating.visible && (session.ready || page.deviceSelected); onActivated: page.full() }
+    Shortcut { sequence: "F8"; enabled: page.visible && !floating.visible && !options.opened && !page.demo && session.link === 3; onActivated: page.toggleInput() }
 
     ColumnLayout {
         anchors.fill: parent
@@ -166,6 +308,24 @@ Item {
                 font.weight: Font.DemiBold
                 Layout.fillWidth: true
                 elide: Text.ElideRight
+            }
+            VButton {
+                objectName: "configureConsole"
+                dark: page.dark
+                text: page.label("3D setup", "3D 設定")
+                onClicked: {
+                    page.showDevice()
+                    page.configureDevice()
+                }
+            }
+            VButton {
+                objectName: "onlyConsole"
+                dark: page.dark
+                visible: page.deviceSelected
+                text: page.label("Device only", "本体のみ")
+                hint: page.label("Alt+drag to move · Ctrl+wheel to resize · F8 for input · Esc or right-click to return",
+                                 "Alt＋ドラッグで移動 · Ctrl＋ホイールでサイズ変更 · F8 で入力 · Esc または右クリックで復帰")
+                onClicked: page.deviceOnly()
             }
             VButton {
                 objectName: "viewerSettings"
@@ -189,7 +349,7 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: 12
-            color: "#0e1523"
+            color: page.deviceSelected ? (page.dark ? "#0d1017" : "#eff3f8") : "#0e1523"
             ViewerStage {
                 id: stage
                 anchors.fill: parent
@@ -198,11 +358,12 @@ Item {
                 layoutMode: layout.currentIndex
                 swapped: options.swapped
                 filterMode: options.filterMode
-                visible: session.ready
+                deviceVisual: consoleVisual
+                visible: (session.ready || page.deviceSelected) && !floating.visible && !(topView.visible && topView.combined)
             }
             ColumnLayout {
                 anchors.centerIn: parent
-                visible: !session.ready
+                visible: !session.ready && !page.deviceSelected
                 width: Math.min(440, parent.width - 56)
                 spacing: 15
                 Label {
@@ -232,7 +393,7 @@ Item {
             }
             Label {
                 anchors.centerIn: parent
-                visible: session.ready && session.link !== 3
+                visible: session.ready && session.link !== 3 && !page.deviceSelected
                 text: page.stateText
                 color: "white"
                 padding: 8
@@ -277,7 +438,14 @@ Item {
                 color: page.muted
             }
             VButton {
+                visible: page.deviceSelected && !page.running
+                dark: page.dark
+                text: page.label("Try the demo", "デモを試す")
+                onClicked: page.startDemo()
+            }
+            VButton {
                 visible: session.ready && !page.demo
+                enabled: session.link === 3
                 focusPolicy: Qt.TabFocus
                 dark: page.dark
                 primary: session.armed
@@ -293,8 +461,8 @@ Item {
                 id: layout
                 objectName: "viewerLayout"
                 Layout.preferredWidth: page.large ? 180 : 138
-                model: page.japanese ? ["片方を大きく", "縦並び", "横並び", "上画面のみ", "下画面のみ"]
-                    : ["Focus", "Stacked", "Side by side", "Top only", "Bottom only"]
+                model: page.japanese ? ["片方を大きく", "縦並び", "横並び", "上画面のみ", "下画面のみ", "3D 本体"]
+                    : ["Focus", "Stacked", "Side by side", "Top only", "Bottom only", "3D device"]
                 onActivated: session.arm(false)
                 background: Rectangle {
                     radius: 8
@@ -343,7 +511,7 @@ Item {
             }
             VButton {
                 dark: page.dark
-                enabled: session.ready
+                enabled: session.ready || page.deviceSelected
                 text: page.large ? page.label("Full screen", "全画面") : "F11"
                 hint: page.label("Esc to exit · F8 for Luma", "Esc で戻る · F8 で Luma 入力")
                 onClicked: page.full()
