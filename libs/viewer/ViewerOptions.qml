@@ -15,6 +15,7 @@ Popup {
     property url directory: monitor.defaultFolder
     property int filterMode: 1
     property bool swapped: false
+    readonly property color ink: dark ? "#eef2fa" : "#162132"
 
     function configuration(): var {
         return {
@@ -31,10 +32,10 @@ Popup {
     focus: true
     palette.window: box.dark ? "#20242e" : "#ffffff"
     palette.base: box.dark ? "#181d27" : "#ffffff"
-    palette.text: box.dark ? "#eef2fa" : "#162132"
-    palette.windowText: palette.text
+    palette.text: box.ink
+    palette.windowText: box.ink
     palette.button: box.dark ? "#323b4b" : "#f0f3f8"
-    palette.buttonText: palette.text
+    palette.buttonText: box.ink
     palette.highlight: "#295fdf"
     palette.highlightedText: "white"
     palette.mid: box.dark ? "#53617a" : "#cbd2e0"
@@ -98,6 +99,7 @@ Popup {
                 Label {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
+                    textFormat: Text.PlainText
                     text: box.label("3DS", "3DS") + "  " + (box.peer || "—") + "     PC  " + (box.localIp || "—")
                 }
                 Label {
@@ -190,7 +192,8 @@ Popup {
                     Label {
                         Layout.fillWidth: true
                         elide: Text.ElideMiddle
-                        text: decodeURIComponent(box.directory.toString())
+                        textFormat: Text.PlainText
+                        text: box.directory.toString()
                     }
                 }
                 Label {

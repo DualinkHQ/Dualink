@@ -139,6 +139,9 @@ void Hub::capture(bool on){
 }
 void Hub::refresh(){
     capture(false);
+    data["video"]=false;
+    data["audio"]=false;
+    data["output"]=0;
     QStringList names,ips,src;
     for(auto nic:QNetworkInterface::allInterfaces()){
         if(!nic.flags().testFlag(QNetworkInterface::IsUp))continue;
@@ -173,7 +176,11 @@ void Hub::sync(){
 void Hub::set(QString key,QVariant value){
     if(!data.contains(key)&&key!="windows")return;
     if(key=="profile"){loadProfile(value.toInt());value=profile;}
-    if(key=="source"||key=="windows")capture(false);
+    if(key=="source"||key=="windows"){
+        capture(false);
+        data["video"]=false;
+        data["audio"]=false;
+    }
     if(key=="windows"){data[key]=value;refresh();return;}
     if(key=="local"||key=="share")run("stop");
     if(key=="ip"){

@@ -8,6 +8,7 @@
 #include <QMediaCaptureSession>
 #include <QVideoSink>
 #include <QTest>
+#include <QTimer>
 #include <QFile>
 #include <QTemporaryDir>
 #include "session/input.hpp"
@@ -46,7 +47,8 @@ class Probe : public QObject {
 private slots:
     void initTestCase(){
         w.setTitle("Dualink local test surface");
-        w.resize(520,320);w.setColor(QColor("#3168ed"));w.show();w.raise();w.requestActivate();
+        w.setFlags(Qt::Window|Qt::WindowStaysOnTopHint);
+        w.resize(520,320);w.setColor(QColor("#3168ed"));w.showNormal();w.raise();w.requestActivate();
         QVERIFY(QTest::qWaitForWindowExposed(&w,8000));
         session.setVideoSink(&sink);
         connect(&sink,&QVideoSink::videoFrameChanged,this,[this](const QVideoFrame &frame){
@@ -69,7 +71,10 @@ private slots:
             if(s.description()==w.title()){win.setWindow(s);found=true;break;}
         }
         QVERIFY(found);
-        session.setWindowCapture(&win);win.start();w.setColor(Qt::green);
+        session.setWindowCapture(&win);win.start();
+        QTimer redraw;
+        connect(&redraw,&QTimer::timeout,&w,[this]{w.update();});
+        redraw.start(60);w.setColor(Qt::green);
         QTRY_VERIFY_WITH_TIMEOUT(!cropped.isNull()&&cropped.pixelColor(200,120).green()>150,8000);
         w.setColor(Qt::red);
         QTRY_VERIFY_WITH_TIMEOUT(cropped.pixelColor(200,120).red()>150,8000);
@@ -84,17 +89,22 @@ private slots:
         auto target=reinterpret_cast<HWND>(w.winId());
         auto here=[&]{return GetForegroundWindow()==target;};
         auto center=w.mapToGlobal(QPoint(260,160));auto old=QCursor::pos();QCursor::setPos(center);
+        struct CursorRestore { QPoint pos; ~CursorRestore(){ QCursor::setPos(pos); } } restore{old};
         QTest::qWait(100);
         dl::Input input;
         input.cfg={{"focus","native_probe.exe"},{"input",true},{"key0","A"}};
-        QVERIFY(here());
+        auto underCursor=[&]{POINT pt{};GetCursorPos(&pt);return WindowFromPoint(pt)==target;};
+        if(!here()&&underCursor()){
+            dl::Native::key("Mouse1",true);dl::Native::key("Mouse1",false);
+        }
+        QTRY_VERIFY_WITH_TIMEOUT(here(),3000);
         QVERIFY(input.permitted());
         QByteArray b(24,0);b[3]=1;
         input.frame(b,false,1);QTest::qWait(100);
         input.release();QTest::qWait(100);
         QVERIFY(w.letter&&w.ups>=1);
         QVERIFY(here());input.text(QStringLiteral("あ"));QTest::qWait(120);
-        QVERIFY(here()&&WindowFromPoint(POINT{center.x(),center.y()})==target);
+        QVERIFY(here()&&underCursor());
         b[3]=0;b[22]=1;b[17]=10;
         input.frame(b,false,200);QTest::qWait(80);
         b[21]=1;

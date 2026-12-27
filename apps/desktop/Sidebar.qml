@@ -85,6 +85,16 @@ Rectangle {
         }
         Item { Layout.fillHeight: true }
         Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.rule }
+        Label {
+            visible: !!Hub.cfg.input
+            Layout.fillWidth: true
+            Layout.leftMargin: 10
+            Layout.topMargin: 4
+            text: root.shortRail ? "IN" : Theme.t("PC control enabled","PC 操作を許可中")
+            font.weight: Font.DemiBold
+            color: Theme.blue
+            font.pixelSize: 13
+        }
         RowLayout {
             Layout.topMargin: 10
             Layout.leftMargin: 10

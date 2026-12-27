@@ -6,6 +6,13 @@ PageBody {
     subheading: Theme.t("Send a 400 × 240 picture to the upper screen. Use the lower screen as a touchpad or keyboard.",
         "上画面には 400 × 240 の映像を送信。下画面はタッチパッドやキーボードとして使えます。")
     Option { key: "video"; label: Theme.t("Share picture","映像を共有") }
+    Label {
+        Layout.fillWidth: true
+        wrapMode: Text.Wrap
+        text: Theme.t("Selecting a different source stops sharing. Turn it on again after you check the source.",
+                      "映像ソースを変更すると共有が止まります。選択先を確認してから再度オンにしてください。")
+        color: Theme.dim
+    }
     Option { key: "input"; label: Theme.t("Allow PC control","PC 操作を許可") }
     Section { text: Theme.t("Capture","キャプチャ") }
     RowLayout {

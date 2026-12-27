@@ -26,9 +26,16 @@ void Host::configure(QVariantMap options){
     }
     bool restart=changed("video")||changed("audio")||changed("avc")||changed("output");
     if(changed("quality"))quality=options["quality"].toInt();
+    bool refreshLabels=false;
+    for(int i=0;i<12;++i){
+        auto n=QString::number(i);
+        for(QString stem:{"label","icon"}){
+            if(cfg.value(stem+n)!=options.value(stem+n))refreshLabels=true;
+        }
+    }
     if(input.cfg!=options)input.release();
     cfg=std::move(options);input.cfg=cfg;
-    if(active){if(restart)negotiate();labels();}
+    if(active){if(restart)negotiate();if(refreshLabels)labels();}
 }
 void Host::command(const QString &op,const QString &arg){
     if(op=="stop"){stop();return;}
@@ -97,9 +104,11 @@ void Host::approve(){
     if(!cfg["share"].toString().isEmpty())transfer.command(*tls,"list","");
 }
 void Host::labels(){
+    const QStringList symbols={"","♪ ","◆ ","▶ ","→ ","★ "};
     for(int i=0;i<12;++i){
         auto k=QString::number(i);
         QString label=cfg["label"+k].toString().left(14);
+        if(!label.isEmpty())label.prepend(symbols.value(cfg["icon"+k].toInt()));
         tls->send(Type::Label,QByteArray(1,char(i))+label.toUtf8());
     }
 }

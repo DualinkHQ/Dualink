@@ -12,6 +12,14 @@ Alpha software. No physical console connected for these results. All hardware ro
 | Console | devkitARM C++17. New and Old code paths, 3DSX and CIA packaging | No install or on-device test |
 | Desktop OS | Windows x64 primary. Other targets use separate CI builds | macOS and Linux interactive operation unverified. Linux key file is protected by user file permissions. No virtual pad on macOS |
 
+## Local integration evidence
+
+* Windows 11 x64, MSVC 19.51, Ninja 1.13.2, CMake 4.4.2 and the Qt 6.8.3 MSVC x64 SDK. Run `./scripts/check.ps1` after building. See [viewer results](viewer.md) and [3DS results](3ds-verification.md) for the separate transports.
+* Optional interactive check from the developer shell: `cmake --build --preset desktop --target native_probe`, then `./out/pc/native_probe.exe input screenFrames windowFrames loopback -o probe.txt,txt`. This raises a test window, moves the pointer, and only sends the test input after checking the foreground target. Leave it focused until the test exits. No screen or audio is stored.
+* The native probe passed all six Qt Test phases. It captured a 3440×1440 desktop and followed green-to-red changes in a 522×328 test window with a 400×240 crop. SendInput produced A, Japanese あ, drag, button release and wheel events. WASAPI returned 32,640 bytes from silent loopback. This validates the PC side. It is not a speaker, HDMI, line-in or Wi-Fi test.
+* With the desktop app open, `Dualink.exe --review review` uses isolated settings, local demo frames and anonymized source names. The native window saves seven English light and seven Japanese dark views including narrow and wide layouts. The viewer demo contains two visible DEMO labels.
+* CI evidence: [desktop matrix](https://github.com/DualinkHQ/App/actions/workflows/desktop.yml) and [handheld](https://github.com/DualinkHQ/App/actions/workflows/handheld.yml). A CI build is not an interactive test on the target hardware.
+
 ## Recheck on hardware
 
 1. Record model, runtime, title, LAN and versions. Start 3DSX, pair and reconnect. Confirm revocation blocks the saved key.

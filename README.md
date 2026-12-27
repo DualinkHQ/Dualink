@@ -38,4 +38,6 @@ Windows x64, PowerShell 7, Visual Studio Desktop C++, Windows SDK, Python 3.10+,
 
 For other desktop systems set `CMAKE_PREFIX_PATH` to the Qt prefix and run `cmake --preset desktop`, `cmake --build --preset desktop`, `ctest --preset desktop`, `cmake --install out/pc`. Linux needs X11, Xtst, PulseAudio development packages. [CI](.github/workflows/desktop.yml) lists exact dependencies. The shared protocol uses C++17 and desktop targets use C++20. DevkitARM is a separate build in [apps/3ds](apps/3ds). Build from there with `make` in the documented devkitPro environment.
 
-MIT for original code. Third-party licenses and corresponding source information are in [licenses](licenses), the console notices and the distribution. No telemetry, external game runtimes, system software, keys or game data are bundled.
+More details: [Viewer](docs/viewer.md), [handheld](apps/3ds/README.md), [handheld validation](docs/3ds-verification.md). Use `./apps/3ds/build.ps1` for the WSL build or follow the pinned container instructions.
+
+MIT for original code. Third-party licenses and corresponding source information are in [licenses](licenses), the console notices and the distribution. No telemetry, external game runtimes, keys or game data are bundled.

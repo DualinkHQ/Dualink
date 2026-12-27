@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import QtQuick.Dialogs
 
@@ -11,7 +10,7 @@ PageBody {
         "2 ページに 12 個の操作を登録できます。3DS から実行できるのは PC で設定した操作だけです。")
     property int selected: 0
     readonly property int page: Math.floor(selected / 6)
-    readonly property var icons: ["","♫","⌘","▶","↗","✦"]
+    readonly property var icons: ["","♪","◆","▶","→","★"]
     RowLayout {
         Repeater {
             model: 2
