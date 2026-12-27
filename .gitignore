@@ -1,0 +1,11 @@
+.work/
+out/
+build*/
+dist/
+*.user
+.vs/
+.DS_Store
+.vscode/
+*.log
+__pycache__/
+CMakeUserPresets.json

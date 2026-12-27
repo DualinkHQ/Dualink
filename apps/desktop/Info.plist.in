@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleName</key><string>Dualink</string>
+<key>CFBundleExecutable</key><string>Dualink</string>
+<key>CFBundleIdentifier</key><string>io.github.dualinkhq.Dualink</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleVersion</key><string>0.1.0</string>
+<key>NSMicrophoneUsageDescription</key><string>Monitor the audio input selected for the 3DS viewer.</string>
+<key>NSLocalNetworkUsageDescription</key><string>Connect to a handheld on your local network.</string>
+<key>NSHighResolutionCapable</key><true/>
+</dict></plist>

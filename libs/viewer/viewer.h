@@ -1,0 +1,85 @@
+#pragma once
+#include "network.h"
+#include <QQmlEngine>
+#include <QQuickItem>
+#include <QPointer>
+#include <QTimer>
+
+class GameMonitor : public QObject {
+    Q_OBJECT
+    QML_ELEMENT
+    Q_PROPERTY(int link READ link NOTIFY stateChanged FINAL)
+    Q_PROPERTY(int audio READ audio NOTIFY stateChanged FINAL)
+    Q_PROPERTY(int movie READ movie NOTIFY stateChanged FINAL)
+    Q_PROPERTY(bool armed READ armed NOTIFY stateChanged FINAL)
+    Q_PROPERTY(bool ready READ ready NOTIFY stateChanged FINAL)
+    Q_PROPERTY(bool gamepad READ gamepad NOTIFY stateChanged FINAL)
+    Q_PROPERTY(bool inputFailed READ inputFailed NOTIFY stateChanged FINAL)
+    Q_PROPERTY(QVariantMap metrics READ metrics NOTIFY stateChanged FINAL)
+    Q_PROPERTY(QStringList sources READ sources NOTIFY sourcesChanged FINAL)
+    Q_PROPERTY(QString filename READ filename NOTIFY stateChanged FINAL)
+    Q_PROPERTY(QUrl defaultFolder READ defaultFolder CONSTANT FINAL)
+
+public:
+    explicit GameMonitor(QObject *parent = nullptr);
+    int link() const { return receiver.link; }
+    int audio() const { return receiver.sound; }
+    int movie() const { return receiver.movie.status; }
+    bool armed() const { return receiver.armed; }
+    bool ready() const { return receiver.hasFrames(); }
+    bool gamepad() const { return receiver.gamepad; }
+    bool inputFailed() const { return receiver.inputFailed; }
+    QString filename() const { return lastName; }
+    QVariantMap metrics() const;
+    QStringList sources() const;
+    QUrl defaultFolder() const;
+    QImage image(int panel) const;
+    void timed(qint64 duration);
+    Q_INVOKABLE void refreshDevices();
+    Q_INVOKABLE void start(const QVariantMap &options);
+    Q_INVOKABLE void stop();
+    Q_INVOKABLE void arm(bool enabled);
+    Q_INVOKABLE void press(int key, bool down);
+    Q_INVOKABLE void setVolume(int percent);
+    Q_INVOKABLE void tap(qreal x, qreal y, qreal w, qreal h, bool down);
+    Q_INVOKABLE bool save(const QUrl &folder, bool movie);
+
+signals:
+    void frameChanged();
+    void stateChanged();
+    void sourcesChanged();
+
+private:
+    dl::view::Receiver receiver;
+    QList<QAudioDevice> devices;
+    QString lastName;
+    QTimer poll;
+    quint64 generation = 0;
+    int ticks = 0;
+    std::atomic_int64_t renderNs{-1};
+};
+
+class GameSurface : public QQuickItem {
+    Q_OBJECT
+    QML_ELEMENT
+    Q_PROPERTY(GameMonitor *monitor READ monitor WRITE setMonitor NOTIFY monitorChanged FINAL)
+    Q_PROPERTY(int panel READ panel WRITE setPanel NOTIFY panelChanged FINAL)
+
+public:
+    explicit GameSurface(QQuickItem *parent = nullptr);
+    GameMonitor *monitor() const { return owner; }
+    void setMonitor(GameMonitor *value);
+    int panel() const { return index; }
+    void setPanel(int value);
+
+signals:
+    void monitorChanged();
+    void panelChanged();
+
+protected:
+    QSGNode *updatePaintNode(QSGNode *old, UpdatePaintNodeData *) override;
+
+private:
+    QPointer<GameMonitor> owner;
+    int index = 0;
+};

@@ -1,0 +1,214 @@
+#include "hub.h"
+#include <QGuiApplication>
+#include <QNetworkInterface>
+#include <QStandardPaths>
+#include <QSaveFile>
+#include <QDesktopServices>
+#include <QCursor>
+#include <QStyleHints>
+#include <QLocale>
+#include <QFileInfo>
+#include <QRegularExpression>
+using namespace dl;
+
+static QStringList outputs(){
+    QStringList options{"-","Mouse1","Mouse2","Mouse3","Enter","Esc","Space","Tab","Backspace",
+        "Ctrl","Shift","Alt","Left","Right","Up","Down","Play","Next","Prev","Mute","Vol+","Vol-"};
+    for(auto c:QString("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"))options<<QString(c);
+    return options;
+}
+void Hub::loadProfile(int i){
+    profile=qBound(0,i,2);data["profile"]=profile;
+    QStringList defaults={"Enter","Esc","Tab","Space","Right","Left","Up","Down","Mouse2","Mouse1","X","Y",
+        "-","-","Vol-","Vol+","D","A","W","S","Right","Left","Up","Down"};
+    if(i==1){defaults[0]="Space";defaults[1]="Shift";defaults[10]="R";defaults[11]="E";}
+    if(i==2){defaults[0]="Play";defaults[1]="Mute";defaults[4]="Next";defaults[5]="Prev";}
+    auto prefix=QString("profiles/%1/").arg(profile);
+    for(int j=0;j<defaults.size();++j){
+        auto n=QString::number(j);
+        auto code=prefs.value(prefix+"key"+n,defaults[j]).toString();
+        data["key"+n]=outputs().contains(code)?code:"-";
+        data["mode"+n]=qBound(0,prefs.value(prefix+"mode"+n,0).toInt(),2);
+    }
+}
+Hub::Hub(QObject *parent):QObject(parent),host(new Host(&mailbox)){
+    const bool ja=QLocale::system().language()==QLocale::Japanese;
+    resources={{"systemJa",ja},{"platform",Native::capability()},{"keys",outputs()},
+        {"dark",QGuiApplication::styleHints()->colorScheme()==Qt::ColorScheme::Dark},
+        {"review",qApp->arguments().contains("--review")}};
+    connect(QGuiApplication::styleHints(),&QStyleHints::colorSchemeChanged,this,[this](Qt::ColorScheme s){resources["dark"]=s==Qt::ColorScheme::Dark;emit changed();});
+    QVariantMap defaults{{"language",0},{"theme",0},{"quality",62},{"fps",20},{"auto",true},{"avc",true},
+        {"output",0},{"volume",80},{"audio",false},{"video",false},{"cursor",true},{"region",false},{"panX",50},{"panY",50},
+        {"zoom",1.0},{"left",0},{"top",0},{"cw",800},{"ch",600},{"follow",false},{"source",0},{"speed",1.0},
+        {"dead",25},{"input",false},{"gyro",false},{"invert",false},{"virtual",false},{"focus",""},{"local",""},
+        {"ip",""},{"model",0},{"runtime",""},{"recent",QStringList{}},{"share",""},{"scale",100},{"motion",true},
+        {"app0",""},{"app1",""},{"app2",""}};
+    const QStringList labels={"Play","Next","Mute","Vol-","Vol+","Prev","Copy","Paste","Undo","Desktop","Game","Media"};
+    const QStringList values={"Play","Next","Mute","Vol-","Vol+","Prev","Ctrl,C","Ctrl,V","Ctrl,Z","1","2","3"};
+    for(int i=0;i<12;i++){
+        auto n=QString::number(i);
+        defaults["label"+n]=labels[i];defaults["kind"+n]=i>=9?3:0;defaults["value"+n]=values[i];
+        defaults["icon"+n]=i<6?1:0;
+    }
+    for(auto it=defaults.begin();it!=defaults.end();++it){
+        auto v=prefs.value(it.key(),it.value());
+        data[it.key()]=v.convert(it.value().metaType())?v:it.value();
+    }
+    data["input"]=data["video"]=data["audio"]=false;
+    data["source"]=0;data["output"]=0;
+    for(auto bounds:QList<std::tuple<QString,int,int>>{{"language",0,2},{"theme",0,2},{"model",0,2},
+        {"quality",20,90},{"fps",1,30},{"volume",0,100},{"scale",85,145},{"dead",0,100}})
+        data[std::get<0>(bounds)]=qBound(std::get<1>(bounds),data[std::get<0>(bounds)].toInt(),std::get<2>(bounds));
+    loadProfile(prefs.value("profile",0).toInt());
+    connect(&sink,&QVideoSink::videoFrameChanged,this,[this](const QVideoFrame &f){mailbox.put(f);},Qt::DirectConnection);
+    auto error=[this](){resources["captureError"]=true;emit changed();};
+    connect(&screen,&QScreenCapture::errorOccurred,this,error);
+    connect(&window,&QWindowCapture::errorOccurred,this,error);
+    session.setVideoSink(&sink);
+    host->moveToThread(&thread);
+    connect(&thread,&QThread::started,host,&Host::init);
+    connect(&thread,&QThread::finished,host,&QObject::deleteLater);
+    connect(host,&Host::keyChanged,this,&Hub::saveKey);
+    connect(host,&Host::profile,this,[this](int i){set("profile",i);});
+    connect(host,&Host::emergency,this,[this]{set("input",false);emit panic();});
+    connect(host,&Host::report,this,[this](QVariantMap v){
+        bool reload=status.value("busy").toBool()&&!v["busy"].toBool();
+        bool lost=status.value("active").toBool()&&!v["active"].toBool();
+        if(v!=status){status=std::move(v);emit updated();}
+        if(reload)files();
+        if(lost){data["input"]=false;data["video"]=false;data["audio"]=false;sync();}
+        capture(status["active"].toBool()&&status["codec"].toInt()!=0&&data["video"].toBool());
+    });
+    thread.start();
+    auto dir=QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+    QDir().mkpath(dir);keyFile=dir+"/device.bin";
+    QFile f(keyFile);
+    if(f.open(QFile::ReadOnly)&&f.size()<4096){
+        auto key=Native::protect(f.readAll(),false);
+        if(key.size()==32)run("restore",QString::fromLatin1(key.toBase64()));
+    }
+    refresh();
+    auto timer=new QTimer(this);
+    connect(timer,&QTimer::timeout,this,[this]{
+        if(!status["active"].toBool())return;
+        if(data["input"].toBool()){
+            auto app=Native::foreground();
+            for(int i=0;i<3;++i){
+                if(!app.isEmpty()&&i!=profile&&app.compare(data["app"+QString::number(i)].toString(),Qt::CaseInsensitive)==0){set("profile",i);break;}
+            }
+        }
+        if(sharing){
+            QPointF rel(-1,-1);
+            int index=data["source"].toInt();
+            if(index>=0&&index<screens.size()&&screens[index]){
+                auto rect=screens[index]->geometry();auto pos=QCursor::pos()-rect.topLeft();
+                rel=QPointF(double(pos.x())/rect.width(),double(pos.y())/rect.height());
+            }
+            QMetaObject::invokeMethod(host,[h=host,rel]{h->cursor(rel);});
+        }
+    });timer->start(55);
+}
+Hub::~Hub(){
+    capture(false);
+    QMetaObject::invokeMethod(host,&Host::stop,Qt::BlockingQueuedConnection);
+    thread.quit();thread.wait();
+}
+void Hub::saveKey(const QByteArray &key){
+    if(key.isEmpty()){Native::protect({},true);QFile::remove(keyFile);return;}
+    QSaveFile file(keyFile);auto blob=Native::protect(key,true);
+    if(!blob.isEmpty()&&file.open(QFile::WriteOnly)){
+        file.setPermissions(QFile::ReadOwner|QFile::WriteOwner);
+        if(file.write(blob)==blob.size()&&file.commit())return;
+    }
+    resources["saveFailed"]=true;emit changed();
+}
+void Hub::capture(bool on){
+    if(on==sharing)return;
+    sharing=on;
+    if(!on){
+        screen.stop();window.stop();session.setScreenCapture(nullptr);session.setWindowCapture(nullptr);mailbox.clear();return;
+    }
+    resources["captureError"]=false;
+    int i=data["source"].toInt();
+    if(i>=0&&i<screens.size()&&screens[i]){
+        session.setScreenCapture(&screen);screen.setScreen(screens[i]);screen.start();
+    }else if(i>=screens.size()&&i-screens.size()<windows.size()){
+        session.setWindowCapture(&window);window.setWindow(windows[i-screens.size()]);window.start();
+    }else resources["captureError"]=true;
+    emit changed();
+}
+void Hub::refresh(){
+    capture(false);
+    QStringList names,ips,src;
+    for(auto nic:QNetworkInterface::allInterfaces()){
+        if(!nic.flags().testFlag(QNetworkInterface::IsUp))continue;
+        for(auto e:nic.addressEntries())if(e.ip().protocol()==QAbstractSocket::IPv4Protocol&&e.ip().isPrivateUse()){
+            ips<<e.ip().toString();names<<nic.humanReadableName()+"   "+ips.back();
+        }
+    }
+    ips<<"127.0.0.1";names<<"Loopback   127.0.0.1";
+    if(!ips.contains(data["local"].toString()))data["local"]=ips.first();
+    screens.clear();
+    for(auto s:QGuiApplication::screens()){
+        screens<<s;src<<QString("%1   %2 × %3").arg(s->name()).arg(s->size().width()).arg(s->size().height());
+    }
+    windows.clear();
+    if(!resources["review"].toBool()&&data["windows"].toBool()){
+        windows=QWindowCapture::capturableWindows();
+        for(auto w:windows)src<<w.description();
+    }
+    if(resources["review"].toBool()){names={"LAN"};src={"Display 1"};}
+    data["source"]=0;
+    resources["sources"]=src;resources["names"]=names;resources["ips"]=ips;
+    resources["outputs"]=Loopback::devices();resources["outputs"]=resources["review"].toBool()?QStringList{"Default"}:resources["outputs"];
+    files();sync();
+}
+void Hub::files(){
+    Transfer t;t.setRoot(data["share"].toString());resources["files"]=t.inventory();emit changed();
+}
+void Hub::sync(){
+    emit changed();
+    QMetaObject::invokeMethod(host,[h=host,options=data]{h->configure(options);});
+}
+void Hub::set(QString key,QVariant value){
+    if(!data.contains(key)&&key!="windows")return;
+    if(key=="profile"){loadProfile(value.toInt());value=profile;}
+    if(key=="source"||key=="windows")capture(false);
+    if(key=="windows"){data[key]=value;refresh();return;}
+    if(key=="local"||key=="share")run("stop");
+    if(key=="ip"){
+        QHostAddress ip(value.toString());
+        if(!ip.isPrivateUse()&&!ip.isLoopback())value="";
+        if(!value.toString().isEmpty()){
+            auto recent=data["recent"].toStringList();recent.removeAll(value.toString());recent.prepend(value.toString());
+            data["recent"]=recent.mid(0,6);prefs.setValue("recent",data["recent"]);
+        }
+    }
+    data[key]=value;
+    auto path=key;
+    if((key.startsWith("mode")&&key!="model")||key.startsWith("key"))path=QString("profiles/%1/").arg(profile)+key;
+    if(key!="video"&&key!="audio"&&key!="input"&&key!="source")prefs.setValue(path,value);
+    if(key=="share")files();
+    sync();
+}
+void Hub::run(QString op,QString arg){
+    if(op=="licenses"){
+        auto root=QCoreApplication::applicationDirPath();
+        for(auto path:{root+"/licenses",root+"/../licenses",root+"/../../../licenses"}){
+            if(QDir(path).exists()){QDesktopServices::openUrl(QUrl::fromLocalFile(path));return;}
+        }
+        QDesktopServices::openUrl(QUrl("https://github.com/DualinkHQ/App/tree/main/licenses"));return;
+    }
+    if(op=="list")files();
+    QMetaObject::invokeMethod(host,[h=host,op,arg]{h->command(op,arg);});
+}
+void Hub::choose(QString k,QUrl url){if(url.isLocalFile())set(k,url.toLocalFile());}
+void Hub::swapSlots(int a,int b){
+    if(a<0||a>11||b<0||b>11)return;
+    for(auto key:QStringList{"label","kind","value","icon"}){
+        auto x=key+QString::number(a),y=key+QString::number(b);
+        data[x].swap(data[y]);prefs.setValue(x,data[x]);prefs.setValue(y,data[y]);
+    }
+    sync();
+}
+

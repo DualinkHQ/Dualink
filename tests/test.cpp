@@ -1,0 +1,155 @@
+#include "session/host.hpp"
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QTest>
+#include <QVideoFrame>
+#include <QPainter>
+#include <QFile>
+using namespace dl;
+class Suite : public QObject {
+    Q_OBJECT
+    Mailbox box;
+    Host host{&box};
+    QVariantMap status;
+    QByteArray token;
+    QTemporaryDir home;
+    QVariantMap cfg;
+    QTcpSocket socket;
+    std::unique_ptr<Transport> remote;
+    void dial(Keys key){
+        remote.reset();socket.abort();
+        socket.connectToHost(QHostAddress::LocalHost,Port);
+        QVERIFY(socket.waitForConnected(1000));
+        remote=std::make_unique<Transport>(socket,key,true);
+    }
+    void hello(){
+        QTRY_VERIFY_WITH_TIMEOUT(remote->handshake(),3000);
+        QVERIFY(remote->send(Type::Hello,QByteArray::fromHex("0d04")+"test"));
+    }
+    std::optional<Message> wait(Type t,int timeout=4000){
+        QElapsedTimer timer;timer.start();
+        while(timer.elapsed()<timeout&&remote->ok()){
+            QTest::qWait(8);
+            while(auto m=remote->read()){
+                if(m->type==t)return m;
+                if(m->type==Type::Ping)remote->send(Type::Pong,m->body);
+            }
+        }
+        return {};
+    }
+private slots:
+    void initTestCase(){
+        QVERIFY(home.isValid());
+        host.init();connect(&host,&Host::report,this,[this](QVariantMap v){status=v;});
+        connect(&host,&Host::keyChanged,this,[this](QByteArray k){token=k;});
+        cfg={{"local","127.0.0.1"},{"share",home.path()},{"video",true},{"fps",20},{"quality",65}};
+        host.configure(cfg);
+    }
+    void wire(){
+        QVERIFY(vectorTest());
+        auto bad=header(Type::Hello,0,2);bad[2]=2;QVERIFY(!valid(bad,0));
+        QVERIFY(!valid(header(Type::Input,1,23),1));
+        QVERIFY(!valid(header(Type(52),1,23),1));
+        QVERIFY(!valid(header(Type::Jpeg,1,65537),1));
+        QVERIFY(!valid(header(Type::Data,1,8193),1));
+        for(auto name:{"..","../x","c:evil","aux.txt","NUL","con .txt",".temp","a\\b","a ","x.","x/y","LPT3","CONIN$","bad?"})
+            QVERIFY(!Transfer::safeName(name));
+        QVERIFY(Transfer::safeName(QStringLiteral("写真.txt").toUtf8()));
+    }
+    void compression(){
+        QImage image(880,360,QImage::Format_RGB32);image.fill(Qt::red);
+        auto frame=Encoder::compose(image,{},QPointF(-1,-1));
+        QCOMPARE(frame.size(),QSize(400,240));QCOMPARE(frame.pixelColor(200,120),QColor(Qt::red));
+        QVERIFY(frame.pixelColor(200,0)!=QColor(Qt::red));
+        Encoder e;
+        auto jpg=e.encode(frame,false,60);
+        QCOMPARE(QImage::fromData(jpg).size(),frame.size());
+        for(int i=0;i<3;++i){
+            auto avc=e.encode(frame,true,60);
+            QVERIFY(avc.startsWith(QByteArray::fromHex("0000000167")));
+            QVERIFY(avc.contains(QByteArray::fromHex("00000168")));
+            QVERIFY(avc.contains(QByteArray::fromHex("00000165")));
+        }
+        for(int i=0;i<100;i++)box.put(QVideoFrame(frame));
+        QVERIFY(box.take().isValid());QVERIFY(!box.take().isValid());
+    }
+    void unauthorized(){
+        host.command("pair");
+        QTRY_VERIFY(status["code"].toString().size()==32);
+        dial({randomKey(16),{}});
+        QTRY_VERIFY_WITH_TIMEOUT((remote->handshake(),!remote->ok()),3500);
+        QVERIFY(!status["active"].toBool());
+        QTRY_COMPARE(status["state"].toString(),QString("listening"));
+        dial({QByteArray::fromHex(status["code"].toByteArray()),{}});
+        hello();
+        QTRY_COMPARE(status["state"].toString(),QString("confirm"));
+        QVERIFY(remote->send(Type::Begin,number(1)+"blocked.txt"));
+        QTRY_COMPARE(status["state"].toString(),QString("listening"));
+        QVERIFY(!QFile::exists(home.filePath("blocked.txt")));
+        QVERIFY(token.isEmpty());
+    }
+    void pairAndStream(){
+        host.command("pair");QTest::qWait(180);
+        dial({QByteArray::fromHex(status["code"].toByteArray()),{}});
+        hello();
+        QTRY_COMPARE(status["state"].toString(),QString("confirm"));
+        host.command("yes");
+        auto welcome=wait(Type::Welcome);QVERIFY(welcome);
+        QCOMPARE(welcome->body,token);QCOMPARE(token.size(),32);
+        auto settings=wait(Type::Settings);QVERIFY(settings);QCOMPARE(settings->body[0],char(1));
+        QImage image(800,480,QImage::Format_ARGB32);image.fill(Qt::blue);
+        for(int i=0;i<12;++i){
+            box.put(QVideoFrame(image));
+            auto m=wait(Type::Jpeg);
+            QVERIFY(m);
+            QCOMPARE(QImage::fromData(m->body.mid(4)).size(),QSize(400,240));
+            remote->send(Type::Ack,m->body.left(4));
+        }
+        QTRY_VERIFY(status["active"].toBool());
+        QVERIFY(remote->send(Type::Input,QByteArray(24,1)));
+        QTest::qWait(150);QCOMPARE(status["buttons"].toUInt(),0u);
+    }
+    void transfers(){
+        QVERIFY(remote&&remote->ok());
+        QByteArray data(20017,'z');data[0]='A';data[172]=0;
+        auto hash=QCryptographicHash::hash(data,QCryptographicHash::Sha256);
+        auto begin=number(quint32(data.size()))+"sample.bin";
+        QVERIFY(remote->send(Type::Begin,begin));QVERIFY(wait(Type::Ready));
+        QVERIFY(remote->send(Type::Data,data.first(12)));QVERIFY(remote->send(Type::Cancel,"cancel"));
+        QTest::qWait(80);QVERIFY(!QFile::exists(home.filePath("sample.bin")));
+        for(int attempt=0;attempt<2;attempt++){
+            QVERIFY(remote->send(Type::Begin,begin));QVERIFY(wait(Type::Ready));
+            for(int i=0;i<data.size();i+=8192)QVERIFY(remote->send(Type::Data,data.mid(i,8192)));
+            QVERIFY(remote->send(Type::Digest,attempt?hash:QByteArray(32,1)));
+            QVERIFY(wait(attempt?Type::Done:Type::Cancel));
+        }
+        QFile file(home.filePath("sample.bin"));QVERIFY(file.open(QFile::ReadOnly));QCOMPARE(file.readAll(),data);file.close();
+        QVERIFY(remote->send(Type::Begin,begin));QVERIFY(wait(Type::Cancel));
+        QVERIFY(remote->send(Type::Get,"sample.bin"));
+        auto start=wait(Type::Begin);QVERIFY(start);QCOMPARE(start->body,begin);remote->send(Type::Ready);
+        QByteArray received;
+        while(received.size()<data.size()){
+            auto chunk=wait(Type::Data);QVERIFY(chunk);received+=chunk->body;
+        }
+        QCOMPARE(received,data);
+        auto digest=wait(Type::Digest);QVERIFY(digest);QCOMPARE(digest->body,hash);remote->send(Type::Done);
+        remote->send(Type::Get,"../file");QVERIFY(wait(Type::Cancel));
+    }
+    void reconnectAndRevoke(){
+        QVERIFY(token.size()==32);
+        const auto old=token;
+        for(int i=0;i<5;++i){
+            socket.abort();QTRY_COMPARE(status["state"].toString(),QString("listening"));
+            dial({{},old});hello();
+            auto m=wait(Type::Welcome);QVERIFY(m);QVERIFY(m->body.isEmpty());
+            QTRY_VERIFY(status["active"].toBool());
+        }
+        host.command("forget");QVERIFY(token.isEmpty());
+        host.command("pair");dial({{},old});
+        QTRY_VERIFY_WITH_TIMEOUT((remote->handshake(),!remote->ok()),3000);
+        QTRY_VERIFY(!status["active"].toBool());
+        host.stop();
+    }
+};
+QTEST_GUILESS_MAIN(Suite)
+#include "test.moc"

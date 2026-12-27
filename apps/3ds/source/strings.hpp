@@ -1,0 +1,99 @@
+#pragma once
+#include <string>
+
+namespace pad {
+// UTF-8, rendered with the console system font.
+struct Words {
+    const char *en;
+    const char *ja;
+    const char *operator()(bool japanese) const { return japanese ? ja : en; }
+};
+namespace word {
+constexpr Words state[] = {
+    {"Choose your PC","接続先を選択"},
+    {"Connecting…","接続中…"},
+    {"Checking pairing key…","認証中…"},
+    {"Approve on your PC","PCで接続を許可してください"},
+    {"Connected","接続中"},
+    {"Cannot reach the PC","PCに接続できません"},
+    {"Check or renew your key","キーを確認・再発行してください"},
+    {"PC timed out","タイムアウトしました"},
+    {"Connection closed","接続が終了しました"},
+    {"Incompatible data","データの形式が違います"},
+    {"Link overloaded","通信が混雑しています"}
+};
+constexpr Words files[] = {
+    {"Tap a file to select","ファイルを選択"},
+    {"Waiting…","待機中…"},
+    {"Transferring","転送中"},
+    {"Saved on SD","SDに保存しました"},
+    {"Saved on PC","PCに保存しました"},
+    {"Cancelled or refused","中止・許可されていません"},
+    {"File rejected","ファイルを拒否しました"},
+    {"Check free space","空き容量を確認してください"},
+    {"Name already exists","同名のファイルがあります"},
+    {"Digest mismatch","検証に失敗しました"},
+    {"Cannot read SD","SDを読めません"},
+    {"Transfer failed","転送に失敗しました"}
+};
+constexpr Words tabs[] = {{"Pad","パッド"},{"Panel","パネル"},{"Files","ファイル"},{"Settings","設定"}};
+constexpr Words unavailable{"Wi-Fi services unavailable","通信サービスを利用できません"};
+constexpr Words listen{"Start listening in Dualink on your PC.","PCのDualinkで待ち受けを開始します。"};
+constexpr Words verify{"Use a trusted LAN. Check the PC address.","信頼できるLANでPCのIPを確認します。"};
+constexpr Words discover{"Find PCs on LAN","LAN内を検索"};
+constexpr Words discoveryOn{"Searching…","検索中…"};
+constexpr Words choose{"Pair","ペア設定"};
+constexpr Words enterIP{"Enter IP","IP入力"};
+constexpr Words enterKey{"Enter the 32 hex digits shown on the PC","PCに表示された32桁の16進数を入力"};
+constexpr Words privateIP{"Enter a private IPv4 address","LAN内のIPv4アドレスを入力"};
+constexpr Words wrongKey{"Use 32 digits, 0–9 and A–F","0～9とA～Fで32桁を入力"};
+constexpr Words waitKey{"Request a fresh pairing key on the PC.","PCでペアリングキーを発行します。"};
+constexpr Words notSaved{"Cannot save settings on the SD card","SDに設定を保存できません"};
+constexpr Words reconnect{"Reconnect","再接続"};
+constexpr Words retry{"Retry","再試行"};
+constexpr Words forget{"Forget PC","登録解除"};
+constexpr Words confirmForget{"Forget this PC?","登録解除しますか？"};
+constexpr Words unpaired{"Revoke access on the PC too.","PC側でも許可を取り消してください。"};
+constexpr Words cancel{"Cancel","中止"};
+constexpr Words saved{"Saved PC","登録済みPC"};
+constexpr Words waiting{"No video yet. Check sharing on your PC.","映像待ち。PC側の共有を確認してください。"};
+constexpr Words control{"Controller & panel","コントローラーとパネル"};
+constexpr Words remote{"PC remote","PCリモート"};
+constexpr Words release{"START + SELECT   Disconnect","START + SELECT   切断"};
+constexpr Words exit{"START   Exit","START   終了"};
+constexpr Words disconnected{"Disconnected. Reconnect when ready.","切断しました。再接続できます。"};
+constexpr Words tap{"Tap to click","タップでクリック"};
+constexpr Words move{"Slide to move","なぞって移動"};
+constexpr Words wheel{"Scroll","スクロール"};
+constexpr Words drag{"Drag","ドラッグ"};
+constexpr Words releaseDrag{"Drop","ドロップ"};
+constexpr Words left{"Left","左"};
+constexpr Words right{"Right","右"};
+constexpr Words type{"Type","文字入力"};
+constexpr Words write{"Send text to the PC","PCへ文字を送る"};
+constexpr Words gyro{"Hold R for gyro","R長押しでジャイロ"};
+constexpr Words noGyro{"Gyro unavailable","ジャイロ利用不可"};
+constexpr Words gyroOff{"Gyro off","ジャイロ停止"};
+constexpr Words profile{"Profile","プロファイル"};
+constexpr Words audioOn{"Sound on","音声オン"};
+constexpr Words mute{"Muted","消音"};
+constexpr Words noSound{"DSP unavailable","音声利用不可"};
+constexpr Words disconnect{"Disconnect","切断する"};
+constexpr Words download{"Save to SD","SDへ保存"};
+constexpr Words upload{"Send to PC","PCへ送る"};
+constexpr Words update{"Refresh","更新"};
+constexpr Words off{"Off","オフ"};
+constexpr Words empty{"No files to show","表示できるファイルなし"};
+constexpr Words disable{"Stop input","入力を停止"};
+constexpr Words enable{"Resume input","入力を再開"};
+constexpr Words stopped{"Input paused","入力停止中"};
+constexpr Words languages{"日本語","English"};
+constexpr Words newKey{"Pair again","再ペア設定"};
+constexpr Words controls{"A  Confirm    B  Back","A  決定    B  戻る"};
+constexpr Words filesHere{"SD   /3ds/Dualink/Files/","SD   /3ds/Dualink/Files/"};
+constexpr Words onlyCode{"Connect only to a PC you trust.","ご自身のPCにのみ接続します。"};
+constexpr Words busy{"Finish the transfer first","転送終了をお待ちください"};
+constexpr Words noData{"Waiting for PC status","PCの情報を待機中"};
+constexpr Words recenter{"Hold still as you press R to center.","Rを押す瞬間の姿勢を基準にします。"};
+}
+}

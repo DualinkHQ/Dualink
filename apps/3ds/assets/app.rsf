@@ -1,0 +1,106 @@
+# Standalone SD application. This ID is provisional and checked in tools/verify.py.
+BasicInfo:
+  Title: Dualink
+  ProductCode: CTR-P-DLNK
+TitleInfo:
+  Category: Application
+  UniqueId: 0xFD41B
+Option:
+  UseOnSD: true
+  EnableCompress: true
+  EnableCrypt: false
+  FreeProductCode: false
+  MediaFootPadding: false
+
+AccessControlInfo:
+  MemoryType: Application
+  SystemMode: 64MB
+  SystemModeExt: Legacy
+  CoreVersion: 2
+  DescVersion: 2
+  ReleaseKernelMajor: "02"
+  ReleaseKernelMinor: "33"
+  HandleTableSize: 0x200
+  IdealProcessor: 0
+  AffinityMask: 1
+  Priority: 16
+  MaxCpu: 0
+  DisableDebug: true
+  CanShareDeviceMemory: true
+  RunnableOnSleep: false
+  UseExtSaveData: false
+  FileSystemAccess:
+    - DirectSdmc
+  IORegisterMapping:
+    - 1ff00000-1ff7ffff
+  MemoryMapping:
+    - 1f000000-1f5fffff:r
+  ServiceAccessControl:
+    - APT:U
+    - cfg:u
+    - dsp::DSP
+    - fs:USER
+    - gsp::Gpu
+    - hid:USER
+    - ir:rst
+    - mvd:STD
+    - ptm:u
+    - soc:U
+    - ssl:C
+  SystemCallAccess:
+    ControlMemory: 1
+    QueryMemory: 2
+    ExitProcess: 3
+    CreateThread: 8
+    ExitThread: 9
+    SleepThread: 10
+    GetThreadPriority: 11
+    SetThreadPriority: 12
+    GetCurrentProcessorNumber: 17
+    CreateMutex: 19
+    ReleaseMutex: 20
+    CreateSemaphore: 21
+    ReleaseSemaphore: 22
+    CreateEvent: 23
+    SignalEvent: 24
+    ClearEvent: 25
+    CreateMemoryBlock: 30
+    MapMemoryBlock: 31
+    UnmapMemoryBlock: 32
+    CreateAddressArbiter: 33
+    ArbitrateAddress: 34
+    CloseHandle: 35
+    WaitSynchronization1: 36
+    WaitSynchronizationN: 37
+    DuplicateHandle: 39
+    GetSystemTick: 40
+    GetHandleInfo: 41
+    GetSystemInfo: 42
+    GetProcessInfo: 43
+    ConnectToPort: 45
+    SendSyncRequest: 50
+    GetProcessId: 53
+    GetThreadId: 55
+    GetResourceLimit: 56
+    GetResourceLimitLimitValues: 57
+    GetResourceLimitCurrentValues: 58
+    Break: 60
+    OutputDebugString: 61
+
+SystemControlInfo:
+  StackSize: 0x40000
+  SaveDataSize: 0K
+  RemasterVersion: 0
+  Dependency:
+    configuration: 0x0004013000001702
+    codec: 0x0004013000001802
+    audio: 0x0004013000001a02
+    display: 0x0004013000001c02
+    input: 0x0004013000001d02
+    power: 0x0004013000002202
+    access: 0x0004013000002402
+    ndm: 0x0004013000002b02
+    wireless: 0x0004013000002d02
+    sockets: 0x0004013000002e02
+    secure: 0x0004013000002f02
+    infrared: 0x0004013000003302

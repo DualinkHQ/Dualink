@@ -1,0 +1,39 @@
+#include "../source/safety.hpp"
+#include "../source/avc.hpp"
+#include "wire.hpp"
+#include <array>
+#include <cassert>
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <vector>
+
+int main() {
+    using namespace pad;
+    assert(dl::vectorTest());
+    for (const auto &s : {"../file", "C:\\secret", "a/b", "NUL.txt", "lPt1.dat", "com³",
+                          "CONIN$", " file", "a.", "a ", "aux .txt", "p:<x>", "\xc0\xaf", "\xfe",
+                          "\xed\xa0\x80", "\xe3\x81", "file\xE2\x80\xAEtxt"}) assert(!safeName(s));
+    assert(!safeName(std::string("a\0b",3)));
+    assert(!safeName(std::string(121,'a')));
+    assert(safeName("春のメモ.txt") && safeName("photo 04.jpeg"));
+    std::array<uint8_t,16> psk{};
+    assert(!decodeKey("abcd",psk.data()));
+    assert(!decodeKey(std::string(32,'g'),psk.data()));
+    assert(decodeKey("00112233445566778899AABBCCDDEEff",psk.data()));
+    for (size_t i=0;i<psk.size();++i) assert(psk[i]==17*i);
+    std::ifstream f("assets/probe.h264",std::ios::binary);
+    std::vector<uint8_t> probe{std::istreambuf_iterator<char>(f),{}};
+    int units=0;
+    auto count=[&](const uint8_t *,size_t){ ++units; return true; };
+    assert(eachNal(probe.data(),probe.size(),count) && units==3);
+    for (size_t i=0;i<6;++i) assert(!eachNal(probe.data(),i,count));
+    for (size_t i=0;i<probe.size();++i) {
+        auto flipped=probe;
+        flipped[i]^=255;
+        eachNal(flipped.data(),flipped.size(),count);
+    }
+    probe[5]=100;
+    assert(!eachNal(probe.data(),probe.size(),count));
+    std::cout << "Passed wire, UTF-8, SD basename, PSK input and AVC metadata checks\n";
+}

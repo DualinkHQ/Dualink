@@ -1,0 +1,100 @@
+#include "video.hpp"
+#include <QPainter>
+#include <QBuffer>
+#include <wels/codec_api.h>
+#include <algorithm>
+namespace dl {
+void Mailbox::put(QVideoFrame video){QMutexLocker guard(&lock);latest=std::move(video);}
+QVideoFrame Mailbox::take(){QMutexLocker guard(&lock);return std::exchange(latest,QVideoFrame{});}
+void Mailbox::clear(){put({});}
+QImage Encoder::compose(const QImage &src,const QVariantMap &cfg,QPointF cursor){
+    if(src.isNull())return {};
+    QRect crop=src.rect();
+    auto zoom=qBound(1.,cfg.value("zoom",1).toDouble(),8.);
+    if(cfg.value("region").toBool()){
+        auto cut=QRect(cfg["left"].toInt(),cfg["top"].toInt(),cfg["cw"].toInt(),cfg["ch"].toInt());
+        crop=crop.intersected(cut);
+        if(crop.isEmpty())return {};
+    }
+    auto center=cfg["follow"].toBool()?cursor:QPointF(cfg.value("panX",50).toDouble()/100.,cfg.value("panY",50).toDouble()/100.);
+    QSize size=(crop.size()/zoom).expandedTo({1,1});
+    const auto x=crop.x()+qBound(0,qRound(center.x()*crop.width())-size.width()/2,crop.width()-size.width());
+    const auto y=crop.y()+qBound(0,qRound(center.y()*crop.height())-size.height()/2,crop.height()-size.height());
+    QImage out(400,240,QImage::Format_RGB32);
+    out.fill(QColor("#0c0e14"));
+    QSize dst=size.scaled(out.size(),Qt::KeepAspectRatio);
+    QRect rect(QPoint((400-dst.width())/2,(240-dst.height())/2),dst);
+    QPainter p(&out);
+    p.setRenderHint(QPainter::SmoothPixmapTransform);
+    p.drawImage(rect,src,QRect(QPoint(x,y),size));
+    if(cfg.value("cursor",true).toBool()&&cursor.x()>=0&&cursor.y()>=0){
+        QPointF dot(rect.x()+(cursor.x()*src.width()-x)*dst.width()/size.width(),
+                    rect.y()+(cursor.y()*src.height()-y)*dst.height()/size.height());
+        p.setPen(Qt::black);p.setBrush(Qt::white);p.drawEllipse(dot,3.,3.);
+    }
+    return out;
+}
+void Encoder::reset(){
+    if(avc){avc->Uninitialize();WelsDestroySVCEncoder(avc);avc=nullptr;}
+}
+Encoder::~Encoder(){reset();}
+QByteArray Encoder::encode(const QImage &image,bool h264,int quality){
+    if(image.size()!=QSize(400,240))return {};
+    QByteArray bytes;
+    if(!h264){
+        QBuffer buf(&bytes);
+        buf.open(QIODevice::WriteOnly);
+        if(!image.save(&buf,"JPEG",quality))return {};
+        return bytes;
+    }
+    if(avc&&level!=quality)reset();
+    if(!avc){
+        if(WelsCreateSVCEncoder(&avc)!=0)return {};
+        SEncParamExt param{};
+        avc->GetDefaultParams(&param);
+        param.iUsageType=CAMERA_VIDEO_REAL_TIME;
+        param.iPicWidth=400;param.iPicHeight=240;param.fMaxFrameRate=25;
+        param.iTargetBitrate=2000000; param.iRCMode=RC_OFF_MODE;
+        param.uiIntraPeriod=1;param.iTemporalLayerNum=1;param.iSpatialLayerNum=1;
+        param.iMultipleThreadIdc=1;param.bEnableFrameSkip=false;
+        param.bEnableDenoise=false;param.bEnableBackgroundDetection=false;
+        param.bEnableAdaptiveQuant=false;param.iEntropyCodingModeFlag=0;
+        auto &layer=param.sSpatialLayers[0];
+        layer.iVideoWidth=400;layer.iVideoHeight=240;layer.fFrameRate=25;
+        layer.iSpatialBitrate=param.iTargetBitrate;layer.uiProfileIdc=PRO_BASELINE;
+        layer.iDLayerQp=44-quality*3/10;
+        if(avc->InitializeExt(&param)!=cmResultSuccess){reset();return {};}
+        level=quality;
+    }
+    const auto rgb=image.convertToFormat(QImage::Format_RGB32);
+    QByteArray planes(400*240*3/2,0);
+    SSourcePicture src{};
+    src.iColorFormat=videoFormatI420;src.iPicWidth=400;src.iPicHeight=240;
+    src.iStride[0]=400;src.iStride[1]=src.iStride[2]=200;
+    auto y=src.pData[0]=reinterpret_cast<unsigned char*>(planes.data());
+    auto u=src.pData[1]=y+96000;
+    auto v=src.pData[2]=u+24000;
+    for(int row=0;row<240;row++){
+        auto line=reinterpret_cast<const QRgb*>(rgb.constScanLine(row));
+        for(int x=0;x<400;x++){
+            int r=qRed(line[x]),g=qGreen(line[x]),b=qBlue(line[x]);
+            *y++=static_cast<uchar>(16+((66*r+129*g+25*b+128)>>8));
+            if(!((row|x)&1)){
+                *u++=static_cast<uchar>(128+((-38*r-74*g+112*b+128)>>8));
+                *v++=static_cast<uchar>(128+((112*r-94*g-18*b+128)>>8));
+            }
+        }
+    }
+    SFrameBSInfo info{};
+    avc->ForceIntraFrame(true);
+    if(avc->EncodeFrame(&src,&info)!=cmResultSuccess||info.eFrameType!=videoFrameTypeIDR)return {};
+    for(int i=0;i<info.iLayerNum;++i){
+        auto &l=info.sLayerInfo[i];
+        for(int j=0,pos=0;j<l.iNalCount;++j){
+            auto n=l.pNalLengthInByte[j];
+            bytes.append(reinterpret_cast<const char*>(l.pBsBuf+pos),n);pos+=n;
+        }
+    }
+    return bytes;
+}
+}

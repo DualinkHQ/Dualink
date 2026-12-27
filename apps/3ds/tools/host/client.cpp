@@ -1,0 +1,49 @@
+#include "storage.hpp"
+#include <cassert>
+#include <iostream>
+#include <sys/stat.h>
+
+int main(int argc, char **argv) {
+    using namespace pad;
+    assert(argc==2);
+    std::string purpose=argv[1];
+    mkdir("sdmc:",0700);
+    Preferences pref;
+    const bool pair=purpose=="pair";
+    const bool wrong=purpose=="wrong";
+    const bool replay=purpose=="replay";
+    if (pair || wrong) {
+        pref.key.resize(16);
+        std::cin.read(reinterpret_cast<char *>(pref.key.data()),16);
+        assert(std::cin);
+    } else {
+        assert(pref.load() && pref.key.size()==32 && pref.address=="127.0.0.1");
+    }
+    Link link;
+    Storage sd(link);
+    link.connectTo("127.0.0.1",pref.key,{0,4,'S','I','M'});
+    u64 deadline=osGetTime()+15000;
+    while (osGetTime()<deadline) {
+        if (link.state==LinkState::Auth && wrong) return 0;
+        if (link.state==LinkState::Invalid && replay) return 0;
+        assert(link.state<LinkState::Unreachable);
+        Message packet;
+        while (link.pop(packet)) {
+            if (packet.type==Type::Welcome) {
+                if (pair) {
+                    pref.key=packet.body;
+                    pref.address="127.0.0.1";
+                    assert(pref.save());
+                }
+                assert(link.send(Type::Input,Bytes(24,0)));
+            } else if (packet.type==Type::Status) {
+                assert(packet.body==Bytes{42});
+                link.disconnect();
+                return 0;
+            } else assert(sd.consume(packet.type,packet.body));
+        }
+        sd.tick(osGetTime());
+        svcSleepThread(1000000);
+    }
+    return 1;
+}

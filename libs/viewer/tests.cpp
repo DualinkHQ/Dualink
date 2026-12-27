@@ -1,0 +1,252 @@
+#include "decoder.h"
+#include "demo.h"
+#include "gamepad.h"
+#include "viewer.h"
+
+#include <QBuffer>
+#include <QQuickWindow>
+#include <QSettings>
+#include <QQmlApplicationEngine>
+#include <QTemporaryDir>
+#include <QTest>
+#include <QtEndian>
+
+using namespace dl::view;
+
+class ViewerTests : public QObject {
+    Q_OBJECT
+    QTemporaryDir tmp;
+
+    static QByteArray wire(int id, int flags, int type, int index, const QByteArray &body) {
+        QByteArray p;
+        return p.append(char(id)).append(char(flags)).append(char(type)).append(char(index)).append(body);
+    }
+    static QByteArray rs(int seq, int part, QByteArray data) {
+        QByteArray packet(1448, 0);
+        qToLittleEndian(quint16(seq << 4), packet.data());
+        qToLittleEndian(quint16(seq | part << 14), packet.data() + 2);
+        memcpy(packet.data() + 4, data.data(), std::min<int>(payload, int(data.size())));
+        return packet;
+    }
+    static QByteArray terminal(int flags, int rows, const QByteArray &end) {
+        QByteArray data(6, 0);
+        qToLittleEndian(quint16(0x8080 | flags), data.data());
+        qToLittleEndian(quint16(0x4000), data.data() + 2);
+        qToLittleEndian(quint16((rows << 11) | end.size()), data.data() + 4);
+        return data + end;
+    }
+    QString artifact(QString name) const {
+        QString dir = qEnvironmentVariable("DUALINK_VIEWER_TEST_OUTPUT");
+        return QDir(dir.isEmpty() ? tmp.path() : dir).filePath(name);
+    }
+
+private slots:
+    void initTestCase() {
+        QVERIFY(tmp.isValid());
+        QCoreApplication::setOrganizationName("DualinkTests");
+        QCoreApplication::setApplicationName("ViewerTests");
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, tmp.path());
+    }
+    void input() {
+        QCOMPARE(controls({}, true).toHex(), "ff0f000000000002fff77f008100808000000000");
+        QCOMPARE(controls({}, false).toHex(), "ff0f000000000002fff77f00");
+        Input state;
+        state.zl = state.zr = true;
+        state.stick = {1, 1};
+        QCOMPARE(controls(state, false), controls({}, false));
+        QCOMPARE(controls(state, true).mid(12, 2).toHex(), "8106");
+        QCOMPARE(mapInput({1}, {}, true).buttons, 2);
+        QCOMPARE(mapInput({}, {Qt::Key_X, Qt::Key_E}, false).buttons, 257);
+        for (qreal scale : {1., 1.25, 1.5, 2., 3.5}) {
+            QSizeF size(320 * scale, 240 * scale);
+            QCOMPARE(*touchAt(QPointF(160,120)*scale,size), QPoint(160,120));
+            QCOMPARE(*touchAt(QPointF(319.5,239.5)*scale,size), QPoint(319,239));
+            QVERIFY(!touchAt({size.width(), 1},size));
+            QVERIFY(!touchAt({-1, 1},size));
+        }
+        QVERIFY(!lan(0x08080808));
+        QCOMPARE(request(0, nullptr, 0).size(), 84);
+        Options o;
+        o.mode = Delta;
+        QCOMPARE(request(1, &o, 8001).mid(32, 8).toHex(), "411f00c002000000");
+    }
+    void packetLoss() {
+        Packets p;
+        QList<int> panels;
+        p.frame = [&](const Frame &f) {
+            panels.append(f.panel);
+            return f.segments[0].size() > 0;
+        };
+        QByteArray start = wire(255, 1, 2, 0, QByteArray(payload,'x'));
+        QByteArray tail = wire(255, 17, 2, 1, "end");
+        p.consume(tail, 1);
+        p.consume(tail, 2);
+        p.consume(start, 3);
+        p.consume(start, 4);
+        p.consume(wire(0, 16, 2, 0, "bottom"), 5);
+        p.consume(wire(0, 17, 2, 0, "top"), 6);
+        p.consume(wire(1, 17, 2, 1, "missing"), 7);
+        p.tick(126000);
+        p.consume(wire(2, 1, 2, 0, "bad size"), 126001);
+        p.consume("x", 126002);
+        p.consume(wire(2, 1, 9, 0, "bad format"), 126003);
+        QCOMPARE(panels, QList<int>({0,1,0}));
+        QCOMPARE(p.dropped, 1);
+        QCOMPARE(p.invalid, 3);
+        QCOMPARE(p.repeated, 2);
+    }
+    void delta() {
+        Decoder decoder;
+        Packets p;
+        QImage image;
+        QByteArray feedback;
+        p.reply = [&](auto &data) { feedback = data; };
+        p.frame = [&](const Frame &f) { image = decoder.decode(f); return !image.isNull(); };
+        p.resync = [&] { decoder.clear(); };
+        auto hello = QByteArray::fromHex("0c00");
+        p.consume(hello, 1);
+        QCOMPARE(feedback, hello);
+        // 15 x 25 MCUs, 4:2:0, 6 blocks per MCU. Y DC +8 (100 1000)
+        // followed by EOB. All remaining differences and EOBs are zero.
+        QByteArray first(payload, 0);
+        first[0] = '\x90';
+        QByteArray end(1088, 0);
+        const auto frameEnd = terminal(0x101f, 25, end);
+        p.consume(rs(1,3,frameEnd), 5000);
+        QCOMPARE(feedback.toHex(), "100000002000");
+        QCOMPARE(p.depth(), 1);
+        p.consume(rs(0,0,first), 10000);
+        QCOMPARE(p.depth(), 0);
+        QCOMPARE(p.recovered, 1);
+        QCOMPARE(image.size(), QSize(400,240));
+        QCOMPARE(image.pixelColor(0, 0), QColor(129,129,129));
+        p.consume(rs(2,0,first), 15000);
+        p.consume(rs(3,3,frameEnd), 20000);
+        QCOMPARE(image.pixelColor(200, 0), QColor(130,130,130));
+        p.consume(rs(5,3,frameEnd), 25000);
+        p.tick(810000);
+        QCOMPARE(p.dropped, 1);
+        QCOMPARE(feedback.toHex(), "5100");
+        p.consume(hello, 830000);
+        p.consume(rs(0,0,first), 840000);
+        p.consume(rs(1,3,frameEnd), 850000);
+        QCOMPARE(image.pixelColor(123,234), QColor(129,129,129));
+        p.consume(rs(2,3,terminal(0x101f, 30, "xx")), 860000);
+        QCOMPARE(p.invalid, 1);
+    }
+    void reliable() {
+        QImage img(240, 320, QImage::Format_RGB32);
+        img.fill(QColor("#994c34"));
+        QBuffer jpeg;
+        jpeg.open(QIODevice::WriteOnly);
+        QVERIFY(img.save(&jpeg, "JPEG", 72));
+        const int start = int(jpeg.data().indexOf("\xff\xda"));
+        QVERIFY(start > 0);
+        const int offset = start + 2 + qFromBigEndian<quint16>(jpeg.data().data() + start + 2);
+        QByteArray scan = jpeg.data().mid(offset, jpeg.size() - offset - 2);
+        scan.replace(QByteArray::fromHex("ff00"), QByteArray::fromHex("ff"));
+        Decoder decoder;
+        Packets p;
+        QImage decoded;
+        p.frame = [&](const Frame &f) { decoded = decoder.decode(f); return !decoded.isNull(); };
+        p.consume(QByteArray::fromHex("0c00"), 1);
+        int seq = 0;
+        while (scan.size() > payload - 6) {
+            p.consume(rs(seq++,0,scan.left(payload)), 2);
+            scan.remove(0,payload);
+        }
+        p.consume(rs(seq,3,terminal(0x200|72,20,scan)), 3);
+        QCOMPARE(decoded.size(), QSize(320,240));
+        QVERIFY(std::abs(decoded.pixelColor(0, 0).red() - 153) <= 3);
+    }
+    void audio() {
+        Audio pcm;
+        QVERIFY(pcm.open({}, false, false));
+        Packets p;
+        p.sound = [&](int id,QByteArrayView b,bool r) { pcm.push(id,b,r); };
+        QByteArray silent(audioBlock, 0);
+        p.consume(wire(1,0,4,0,silent), 0);
+        QVERIFY(pcm.pump(1000, 0).isEmpty());
+        p.consume(wire(2,0,4,0,silent+silent), 1);
+        p.consume(wire(4,0,4,0,silent+silent), 2);
+        QVERIFY(!pcm.pump(10000, 0).isEmpty());
+        QCOMPARE(pcm.state, Quiet);
+        p.consume(QByteArray::fromHex("0c00"), 12000);
+        p.consume(rs(0,3,QByteArray::fromHex("008000e8")+silent+silent), 13000);
+        p.consume(rs(1,3,QByteArray::fromHex("008000e0")+silent+QByteArray(audioBlock,1)), 14000);
+        QVERIFY(!pcm.pump(20000, 0).isEmpty());
+        QCOMPARE(pcm.state, Audible);
+        pcm.pump(390000, 0);
+        QCOMPARE(pcm.state, Waiting);
+    }
+    void movie() {
+        Movie recording;
+        const auto filename = artifact("signal.avi");
+        QVERIFY(recording.open(filename));
+        for (int i = 0; i < 30; ++i) {
+            QByteArray signal(Movie::audioBytes, 0);
+            if (i >= 15) {
+                for (int n = 0; n < signal.size(); n += 4)
+                    qToLittleEndian<qint16>(n % 384 < 192 ? 2048 : -2048, signal.data() + n);
+            }
+            QVERIFY(recording.append(combine({pattern(0,i),pattern(1,i)}),signal));
+        }
+        QVERIFY(recording.finish());
+        Movie other;
+        QVERIFY(!other.open(filename));
+        QVERIFY(!other.open(artifact("missing/file.avi")));
+    }
+    void demo() {
+        QQmlApplicationEngine engine;
+        engine.loadData(R"(
+import QtQuick
+import QtQuick.Controls.Basic
+import Dualink.Viewer
+ApplicationWindow {
+    width: 900; height: 680; visible: true
+    color: 'white'
+    ViewerPage { anchors.fill: parent; objectName: 'page' }
+}
+)");
+        QVERIFY(!engine.rootObjects().isEmpty());
+        auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().front());
+        QVERIFY(window);
+        auto *page = window->findChild<QQuickItem *>("page");
+        auto *monitor = window->findChild<GameMonitor *>();
+        QVERIFY(page && monitor);
+        QVERIFY(QMetaObject::invokeMethod(page, "startDemo"));
+        QTRY_COMPARE_WITH_TIMEOUT(monitor->link(), int(Live), 4500);
+        QVERIFY(monitor->ready());
+        QTRY_VERIFY(monitor->metrics()["top"].toInt() > 0 && monitor->metrics()["bottom"].toInt() > 0);
+        monitor->arm(true);
+        QVERIFY(!monitor->armed());
+        QTest::qWait(200);
+        const auto shot = window->grabWindow();
+        QVERIFY(!shot.isNull());
+        QVERIFY(shot.save(artifact("viewer.png")));
+        QVERIFY(shot.pixelColor(shot.width()/3, shot.height()/2).blue() > 70);
+        QVERIFY(monitor->save(QUrl::fromLocalFile(tmp.path()),false));
+        QVERIFY(monitor->save(QUrl::fromLocalFile(tmp.path()),true));
+        QTest::qWait(1050);
+        QVERIFY(monitor->save({},true));
+        QCOMPARE(monitor->movie(),2);
+        qInfo() << monitor->metrics();
+        window->resize(600,480);
+        page->setProperty("dark", true);
+        page->setProperty("japanese", true);
+        window->setColor(QColor("#131923"));
+        QTest::qWait(100);
+        QVERIFY(window->grabWindow().save(artifact("compact.png")));
+        for (int i = 0; i < 4; ++i) {
+            monitor->stop();
+            QVERIFY(!monitor->ready());
+            QVERIFY(QMetaObject::invokeMethod(page, "startDemo"));
+            QTRY_COMPARE(monitor->link(), int(Live));
+        }
+        monitor->stop();
+    }
+};
+
+QTEST_MAIN(ViewerTests)
+#include "tests.moc"

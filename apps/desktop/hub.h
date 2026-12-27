@@ -1,0 +1,56 @@
+#pragma once
+#include "session/host.hpp"
+#include <QQmlEngine>
+#include <QThread>
+#include <QSettings>
+#include <QMediaCaptureSession>
+#include <QVideoSink>
+#include <QScreenCapture>
+#include <QWindowCapture>
+#include <QCapturableWindow>
+#include <QPointer>
+#include <QScreen>
+
+class Hub : public QObject {
+    Q_OBJECT
+    QML_ELEMENT
+    QML_SINGLETON
+    Q_PROPERTY(QVariantMap cfg READ config NOTIFY changed)
+    Q_PROPERTY(QVariantMap live READ live NOTIFY updated)
+    Q_PROPERTY(QVariantMap info READ info NOTIFY changed)
+public:
+    explicit Hub(QObject *parent=nullptr);
+    ~Hub() override;
+    QVariantMap config() const{return data;}
+    QVariantMap live() const{return status;}
+    QVariantMap info() const{return resources;}
+    Q_INVOKABLE void set(QString k,QVariant value);
+    Q_INVOKABLE void run(QString op,QString arg=QString());
+    Q_INVOKABLE void choose(QString key,QUrl url);
+    Q_INVOKABLE void swapSlots(int a,int b);
+    Q_INVOKABLE void refresh();
+signals:
+    void changed();
+    void updated();
+    void panic();
+private:
+    void sync();
+    void capture(bool enable);
+    void saveKey(const QByteArray &key);
+    void files();
+    void loadProfile(int index);
+    QVariantMap data,status,resources;
+    QSettings prefs;
+    QThread thread;
+    dl::Mailbox mailbox;
+    dl::Host *host;
+    QMediaCaptureSession session;
+    QScreenCapture screen;
+    QWindowCapture window;
+    QVideoSink sink;
+    QList<QCapturableWindow> windows;
+    QList<QPointer<QScreen>> screens;
+    bool sharing=false;
+    int profile=0;
+    QString keyFile;
+};

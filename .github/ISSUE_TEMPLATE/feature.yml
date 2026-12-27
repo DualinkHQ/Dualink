@@ -1,0 +1,9 @@
+name: Feature
+description: Suggest a workflow improvement
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What would you like to do and on which platforms?
+    validations:
+      required: true

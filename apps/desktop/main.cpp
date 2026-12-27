@@ -1,0 +1,56 @@
+#include <QGuiApplication>
+#include <QQmlApplicationEngine>
+#include <QIcon>
+#include <QQuickStyle>
+#include <QQuickWindow>
+#include <QSettings>
+#include <QTimer>
+#include <QDir>
+#include <QTemporaryDir>
+#include <QImageReader>
+#include <QFile>
+#include <cstdio>
+
+int main(int argc,char **argv){
+    QGuiApplication app(argc,argv);
+    app.setApplicationName("Dualink");
+    app.setOrganizationName("DualinkHQ");
+    app.setApplicationVersion("0.1.0-alpha.1");
+    app.setWindowIcon(QIcon(":/qt/qml/Dualink/Desktop/dualink.png"));
+    QQuickStyle::setStyle("Basic");
+    QImageReader::setAllocationLimit(128);
+    const auto args=app.arguments();
+    QTemporaryDir review;
+    int index=args.indexOf("--review");
+    if(index>=0){
+        app.setApplicationName("DualinkReview");
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+        QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,review.path());
+    }
+    QQmlApplicationEngine engine;
+    QObject::connect(&engine,&QQmlApplicationEngine::objectCreationFailed,&app,[](){QCoreApplication::exit(1);},Qt::QueuedConnection);
+    engine.loadFromModule("Dualink.Desktop","Main");
+    if(engine.rootObjects().isEmpty())return 1;
+    if(index>=0){
+        auto w=qobject_cast<QQuickWindow*>(engine.rootObjects().first());
+        if(!w||index+1>=args.size())return 2;
+        const QString folder=args[index+1];
+        QDir().mkpath(folder);
+        auto *timer=new QTimer(&app);
+        timer->setInterval(850);
+        QObject::connect(timer,&QTimer::timeout,&app,[w,folder,timer]{
+            static int step=-1;
+            static const QStringList names={"connection","viewer","remote","controls","panel","files","settings"};
+            if(step>=0){
+                const auto name=names[step%7]+(step<7?"-en":"-ja");
+                if(!w->grabWindow().save(folder+"/"+name+".png"))QCoreApplication::exit(4);
+            }
+            if(++step>=14){timer->stop();QCoreApplication::quit();return;}
+            timer->setInterval(step%7==1 ? 3600 : 540);
+            QMetaObject::invokeMethod(w,"review",Q_ARG(int,step));
+        });
+        timer->start();
+    }
+    return app.exec();
+}
+
