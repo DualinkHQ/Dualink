@@ -1,6 +1,6 @@
 # Dualink
 
-[English](README.md) · [公式サイト](https://dualinkhq.github.io/Website/) · [ビルド結果](https://github.com/DualinkHQ/App/actions) · [配布](https://github.com/DualinkHQ/App/releases)
+[English](README.md) · [公式サイト](https://dualinkhq.github.io/Website/) · [ビルド結果](https://github.com/DualinkHQ/Dualink/actions) · [配布](https://github.com/DualinkHQ/Dualink/releases)
 
 同じ LAN の PC と 3DS をつなぐ無料の独立した homebrew プロジェクトです。任天堂との提携はありません。初回版は未署名の実験版です。New / Old とも実機検証は未実施です。[検証表](docs/verification.md)も確認してください。
 

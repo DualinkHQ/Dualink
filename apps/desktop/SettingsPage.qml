@@ -28,6 +28,6 @@ PageBody {
     }
     RowLayout {
         CmdButton { text: Theme.t("Licenses","ライセンス"); onClicked: Hub.run("licenses") }
-        CmdButton { text: Theme.t("Releases","リリース"); onClicked: Qt.openUrlExternally("https://github.com/DualinkHQ/App/releases") }
+        CmdButton { text: Theme.t("Releases","リリース"); onClicked: Qt.openUrlExternally("https://github.com/DualinkHQ/Dualink/releases") }
     }
 }

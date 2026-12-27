@@ -204,7 +204,7 @@ void Hub::run(QString op,QString arg){
         for(auto path:{root+"/licenses",root+"/../licenses",root+"/../../../licenses"}){
             if(QDir(path).exists()){QDesktopServices::openUrl(QUrl::fromLocalFile(path));return;}
         }
-        QDesktopServices::openUrl(QUrl("https://github.com/DualinkHQ/App/tree/main/licenses"));return;
+        QDesktopServices::openUrl(QUrl("https://github.com/DualinkHQ/Dualink/tree/main/licenses"));return;
     }
     if(op=="list")files();
     QMetaObject::invokeMethod(host,[h=host,op,arg]{h->command(op,arg);});

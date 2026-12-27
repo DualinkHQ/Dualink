@@ -1,6 +1,6 @@
 # Dualink
 
-[日本語](README.ja.md) · [Website](https://dualinkhq.github.io/Website/) · [Builds](https://github.com/DualinkHQ/App/actions) · [Releases](https://github.com/DualinkHQ/App/releases)
+[日本語](README.ja.md) · [Website](https://dualinkhq.github.io/Website/) · [Builds](https://github.com/DualinkHQ/Dualink/actions) · [Releases](https://github.com/DualinkHQ/Dualink/releases)
 
 Dualink connects a PC and a Nintendo 3DS on a trusted LAN. The desktop app has a game viewer, PC remote, input profiles, action panel and folder transfer. Independent homebrew project. No affiliation with Nintendo.
 

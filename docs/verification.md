@@ -18,7 +18,7 @@ Alpha software. No physical console connected for these results. All hardware ro
 * Optional interactive check from the developer shell: `cmake --build --preset desktop --target native_probe`, then `./out/pc/native_probe.exe input screenFrames windowFrames loopback -o probe.txt,txt`. This raises a test window, moves the pointer, and only sends the test input after checking the foreground target. Leave it focused until the test exits. No screen or audio is stored.
 * The native probe passed all six Qt Test phases. It captured a 3440×1440 desktop and followed green-to-red changes in a 522×328 test window with a 400×240 crop. SendInput produced A, Japanese あ, drag, button release and wheel events. WASAPI returned 32,640 bytes from silent loopback. This validates the PC side. It is not a speaker, HDMI, line-in or Wi-Fi test.
 * With the desktop app open, `Dualink.exe --review review` uses isolated settings, local demo frames and anonymized source names. The native window saves seven English light and seven Japanese dark views including narrow and wide layouts. The viewer demo contains two visible DEMO labels.
-* CI evidence: [desktop matrix](https://github.com/DualinkHQ/App/actions/workflows/desktop.yml) and [handheld](https://github.com/DualinkHQ/App/actions/workflows/handheld.yml). A CI build is not an interactive test on the target hardware.
+* CI evidence: [desktop matrix](https://github.com/DualinkHQ/Dualink/actions/workflows/desktop.yml) and [handheld](https://github.com/DualinkHQ/Dualink/actions/workflows/handheld.yml). A CI build is not an interactive test on the target hardware.
 
 ## Recheck on hardware
 
