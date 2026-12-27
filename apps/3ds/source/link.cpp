@@ -82,12 +82,16 @@ struct Channel {
         return false;
     }
     bool authenticate(const Bytes &key, const std::atomic<bool> &stop) {
-        const auto *id = reinterpret_cast<const Byte *>(key.size() == 16 ? "Dualink1" : "Dualink2");
+        const auto *id = reinterpret_cast<const Byte *>(key.size() == 4 ? "Dualink1" : "Dualink2");
         if (mbedtls_ctr_drbg_seed(&rng, entropy, nullptr, id, 8) != 0 ||
             mbedtls_ssl_config_defaults(&config, MBEDTLS_SSL_IS_CLIENT, MBEDTLS_SSL_TRANSPORT_STREAM, MBEDTLS_SSL_PRESET_DEFAULT) ||
-            mbedtls_ssl_conf_psk(&config, key.data(), key.size(), id, 8)) return false;
+            (key.size()==32 && mbedtls_ssl_conf_psk(&config, key.data(), key.size(), id, 8))) return false;
+        static constexpr int setup[]={MBEDTLS_TLS_ECJPAKE_WITH_AES_128_CCM_8,0};
+        static constexpr int saved[]={MBEDTLS_TLS_PSK_WITH_AES_128_GCM_SHA256,0};
+        mbedtls_ssl_conf_ciphersuites(&config,key.size()==4?setup:saved);
         mbedtls_ssl_conf_rng(&config, mbedtls_ctr_drbg_random, &rng);
         if (mbedtls_ssl_setup(&tls, &config)) return false;
+        if(key.size()==4 && mbedtls_ssl_set_hs_ecjpake_password(&tls,key.data(),key.size())) return false;
         mbedtls_ssl_set_bio(&tls, &fd, writeSocket, readSocket, nullptr);
         const u64 begin = osGetTime();
         while (!stop && osGetTime() - begin < 8000) {
@@ -177,13 +181,13 @@ void Link::disconnect() {
 }
 void Link::connectTo(const std::string &ip, const Bytes &key, const Bytes &greeting) {
     cleanup();
-    if (!usableIP(ip) || (key.size() != 16 && key.size() != 32)) {
+    if (!usableIP(ip) || (key.size() != 4 && key.size() != 32)) {
         state = LinkState::Invalid;
         return;
     }
     address = ip;
     secret = key;
-    pairing = key.size() == 16;
+    pairing = key.size() == 4;
     hello = greeting;
     state = LinkState::Connecting;
     stop = false;

@@ -15,7 +15,7 @@ This experimental client lets you use the console as a PC remote, input device, 
 ## Pairing and controls
 
 1. On a trusted local network, open Dualink on the PC. Choose a private IPv4 interface and start pairing. Do not forward any ports.
-2. Tap **Find PCs on LAN** to hear announcements on UDP 49381, then choose the correct host. Alternatively use **Enter IP**. Check the address before entering the displayed 32 hexadecimal digits. The desktop must approve the request. The console connects to TCP 49380 using TLS 1.2 with an AES-128-GCM PSK suite. It never falls back to plaintext.
+2. Tap **Find PCs on LAN** to hear announcements on UDP 49381, then choose the correct host. Alternatively use **Enter IP**. Check the address before entering the displayed four-digit PIN. The desktop must approve the request. The console connects to TCP 49380 using TLS 1.2 with EC J-PAKE for pairing and a random 32-byte PSK on reconnect. It never falls back to plaintext.
 3. Enable only the requested input, capture, sound and folder permissions on the PC. To reconnect, press **Reconnect** with that PC listening. Pair again after a host address or key change.
 4. **Pad** sends physical controls and touch input. Tap for a left click, hold Left or Right for a sustained press, use Drag to latch the left button, then Drop to release it. Move on the narrow right strip to scroll. Type opens the system keyboard. Available languages depend on the system region and the target application.
 5. **Panel** has two pages of six actions configured on the PC. **Files** switches between the PC folder and the SD card. The arrow points to the destination. Select a name and confirm. The list displays at most 100 files per folder. After an interruption, refresh and retry from the start.

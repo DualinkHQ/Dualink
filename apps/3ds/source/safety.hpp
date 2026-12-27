@@ -41,16 +41,9 @@ inline bool safeName(const std::string &s) {
     }
     return true;
 }
-inline bool decodeKey(const std::string &s, uint8_t *out) {
-    if (s.size() != 32) return false;
-    for (unsigned i = 0; i < s.size(); ++i) {
-        char c = s[i];
-        if (c >= 'A' && c <= 'F') c += 32;
-        int value = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1;
-        if (value < 0) return false;
-        if (i % 2) out[i/2] |= value;
-        else out[i/2] = value << 4;
-    }
+inline bool decodePin(const std::string &s, uint8_t *out) {
+    if(s.size()!=4 || s.find_first_not_of("0123456789")!=s.npos) return false;
+    for(unsigned i=0;i<4;++i) out[i]=static_cast<uint8_t>(s[i]);
     return true;
 }
 }

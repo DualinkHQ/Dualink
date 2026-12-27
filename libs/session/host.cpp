@@ -1,5 +1,6 @@
 #include "host.hpp"
 #include <QtEndian>
+#include <QRandomGenerator>
 #include <QHostInfo>
 #include <QNetworkInterface>
 #include <QGuiApplication>
@@ -50,7 +51,8 @@ void Host::command(const QString &op,const QString &arg){
             state="error";detail="Bind";return;
         }
         if(op=="pair"){
-            keys.temporary=randomKey(16);expires=now+180000;
+            keys.temporary=QByteArray::number(QRandomGenerator::system()->bounded(10000)).rightJustified(4,'0');
+            expires=now+180000;
         }else if(keys.saved.size()!=32){stop();state="error";detail="Pair";return;}
         state="listening";detail.clear();lastDiscovery=-2000;
         return;
@@ -255,7 +257,7 @@ void Host::tick(){
 }
 void Host::stats(){
     emit report({{"state",state},{"detail",detail},{"peer",ip},{"device",device},{"flags",flags},{"battery",battery},
-        {"active",active},{"lid",lid},{"paired",keys.saved.size()==32},{"code",QString::fromLatin1(keys.temporary.toHex().toUpper())},
+        {"active",active},{"lid",lid},{"paired",keys.saved.size()==32},{"code",QString::fromLatin1(keys.temporary)},
         {"ttl",int(qMax<qint64>(0,expires-now)/1000)},{"buttons",input.previous},{"pad",input.padActive},
         {"codec",codec},{"audio",sound},{"fps",fps},{"encode",encodeMs},{"rtt",rtt},{"kbps",kbps},{"skips",skips},
         {"quality",quality},{"queue",outstanding},{"stats",system},{"progress",transfer.percent()},

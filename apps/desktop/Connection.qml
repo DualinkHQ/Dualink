@@ -20,8 +20,8 @@ PageBody {
     Section { text: Theme.t("Use your PC from a 3DS","3DS から PC を操作") }
     Label {
         Layout.fillWidth: true
-        text: Theme.t("Open Dualink on the handheld, select this PC and enter the pairing key. Screen sharing and input each need your permission.",
-            "3DS で Dualink を開き、この PC を選んでペアリングキーを入力します。映像と操作は個別に許可できます。")
+        text: Theme.t("Open Dualink on the handheld, select this PC and enter the 4-digit PIN. Screen sharing and input each need your permission.",
+            "3DS で Dualink を開き、この PC を選んで4桁のPINを入力します。映像と操作は個別に許可できます。")
         wrapMode: Text.Wrap; color: Theme.dim; lineHeight: 1.3
     }
     RowLayout {
@@ -47,8 +47,8 @@ PageBody {
             }
             Label {
                 visible: !!Hub.live.code && root.state === "listening"
-                text: String(Hub.live.code).replace(/(.{4})/g,"$1 ") + "   " + Hub.live.ttl + " s"
-                font.family: "Consolas"; font.pixelSize: 17; color: Theme.blue
+                text: "PIN  " + Hub.live.code + "   " + Hub.live.ttl + " s"
+                font.family: "Consolas"; font.pixelSize: 24; color: Theme.blue
             }
             RowLayout {
                 CmdButton { visible: root.state === "confirm"; text: Theme.t("Allow","許可"); accent: true; onClicked: Hub.run("yes") }
@@ -64,7 +64,7 @@ PageBody {
         text: ({"Bind":Theme.t("Cannot listen. Check the adapter and TCP 49380.","ネットワークと TCP 49380 の使用状況を確認してください。"),
             "Expired":Theme.t("Key expired. Start pairing again.","期限が切れました。再度ペアリングしてください。"),
             "Limit":Theme.t("Five failed attempts. Start again.","認証に5回失敗しました。待受を再開してください。"),
-            "TLS":Theme.t("Authentication failed. Check the pairing key.","認証に失敗しました。キーを確認してください。"),
+            "TLS":Theme.t("Authentication failed. Check the 4-digit PIN.","認証に失敗しました。PINを確認してください。"),
             "Retry":Theme.t("Disconnected. Waiting for reconnection.","切断されました。再接続を待っています。"),
             "Permission":Theme.t("Check operating system input permission.","OS の入力権限を確認してください。"),
             "Audio":Theme.t("Cannot open audio output.","音声デバイスを開けません。"),

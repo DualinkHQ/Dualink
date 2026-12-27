@@ -9,12 +9,12 @@ int main(int argc, char **argv) {
     std::string purpose=argv[1];
     mkdir("sdmc:",0700);
     Preferences pref;
-    const bool pair=purpose=="pair";
+    const bool seed=purpose=="seed";
     const bool wrong=purpose=="wrong";
     const bool replay=purpose=="replay";
-    if (pair || wrong) {
-        pref.key.resize(16);
-        std::cin.read(reinterpret_cast<char *>(pref.key.data()),16);
+    if (seed || wrong) {
+        pref.key.resize(32);
+        std::cin.read(reinterpret_cast<char *>(pref.key.data()),32);
         assert(std::cin);
     } else {
         assert(pref.load() && pref.key.size()==32 && pref.address=="127.0.0.1");
@@ -30,8 +30,8 @@ int main(int argc, char **argv) {
         Message packet;
         while (link.pop(packet)) {
             if (packet.type==Type::Welcome) {
-                if (pair) {
-                    pref.key=packet.body;
+                if (seed) {
+                    assert(packet.body.empty());
                     pref.address="127.0.0.1";
                     assert(pref.save());
                 }

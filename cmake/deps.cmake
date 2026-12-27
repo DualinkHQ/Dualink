@@ -10,6 +10,9 @@ FetchContent_Declare(openh264
     URL https://github.com/cisco/openh264/archive/refs/tags/v2.7.0.tar.gz
     URL_HASH SHA256=5178775C8B440073E70920E97D195EFFF721C0E56D0A78CC82C919E95D54924D)
 FetchContent_MakeAvailable(mbedtls openh264)
+foreach(t IN ITEMS mbedcrypto mbedx509 mbedtls)
+    target_compile_definitions(${t} PUBLIC MBEDTLS_ECJPAKE_C MBEDTLS_KEY_EXCHANGE_ECJPAKE_ENABLED)
+endforeach()
 set(codec "${openh264_SOURCE_DIR}/codec")
 file(GLOB codec_sources CONFIGURE_DEPENDS
     "${codec}/common/src/*.cpp" "${codec}/encoder/core/src/*.cpp"

@@ -42,11 +42,9 @@ int main() {
     assert(!safeName(std::string("a\0b",3)));
     assert(!safeName(std::string(121,'a')));
     assert(safeName("春のメモ.txt") && safeName("photo 04.jpeg"));
-    std::array<uint8_t,16> psk{};
-    assert(!decodeKey("abcd",psk.data()));
-    assert(!decodeKey(std::string(32,'g'),psk.data()));
-    assert(decodeKey("00112233445566778899AABBCCDDEEff",psk.data()));
-    for (size_t i=0;i<psk.size();++i) assert(psk[i]==17*i);
+    std::array<uint8_t,4> pin{};
+    for(auto invalid:{"","123","12345","12a3"," 123"})assert(!decodePin(invalid,pin.data()));
+    assert(decodePin("0012",pin.data()) && pin[0]=='0' && pin[3]=='2');
     std::ifstream f("assets/probe.h264",std::ios::binary);
     std::vector<uint8_t> probe{std::istreambuf_iterator<char>(f),{}};
     int units=0;

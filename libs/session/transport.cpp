@@ -36,10 +36,9 @@ struct Transport::Tls {
     static int identify(void *ptr,mbedtls_ssl_context *ctx,const unsigned char *name,size_t len) {
         auto &s=*static_cast<Tls*>(ptr);
         QByteArrayView id(reinterpret_cast<const char*>(name),qsizetype(len));
-        s.pairing=id=="Dualink1";
-        if(!s.pairing && id!="Dualink2") return -1;
-        const auto &k=s.pairing?s.keys.temporary:s.keys.saved;
-        if(k.size()!=(s.pairing?16:32)) return -1;
+        if(id!="Dualink2"||s.pairing) return -1;
+        const auto &k=s.keys.saved;
+        if(k.size()!=32) return -1;
         return mbedtls_ssl_set_hs_psk(ctx,reinterpret_cast<const Byte*>(k.constData()),k.size());
     }
     Tls(QTcpSocket &sock, Keys k,bool client):io(sock),keys(std::move(k)) {
@@ -53,17 +52,21 @@ struct Transport::Tls {
            mbedtls_ssl_config_defaults(&conf,client?MBEDTLS_SSL_IS_CLIENT:MBEDTLS_SSL_IS_SERVER,
                  MBEDTLS_SSL_TRANSPORT_STREAM,MBEDTLS_SSL_PRESET_DEFAULT)) return;
         static constexpr int suites[]={MBEDTLS_TLS_PSK_WITH_AES_128_GCM_SHA256,0};
-        mbedtls_ssl_conf_ciphersuites(&conf,suites);
+        static constexpr int setup[]={MBEDTLS_TLS_ECJPAKE_WITH_AES_128_CCM_8,0};
+        pairing=!keys.temporary.isEmpty();
+        if(pairing && keys.temporary.size()!=4)return;
+        mbedtls_ssl_conf_ciphersuites(&conf,pairing?setup:suites);
         mbedtls_ssl_conf_min_tls_version(&conf,MBEDTLS_SSL_VERSION_TLS1_2);
         mbedtls_ssl_conf_max_tls_version(&conf,MBEDTLS_SSL_VERSION_TLS1_2);
         mbedtls_ssl_conf_rng(&conf,mbedtls_ctr_drbg_random,&rng);
-        if(client) {
-            pairing=!keys.temporary.isEmpty();
-            const auto &key=pairing?keys.temporary:keys.saved;
+        if(!pairing && client) {
+            const auto &key=keys.saved;
             if(mbedtls_ssl_conf_psk(&conf,reinterpret_cast<const Byte*>(key.constData()),key.size(),
-                reinterpret_cast<const Byte*>(pairing?"Dualink1":"Dualink2"),8)) return;
-        } else mbedtls_ssl_conf_psk_cb(&conf,identify,this);
+                reinterpret_cast<const Byte*>("Dualink2"),8)) return;
+        } else if(!pairing) mbedtls_ssl_conf_psk_cb(&conf,identify,this);
         if(mbedtls_ssl_setup(&ctx,&conf)) return;
+        if(pairing && mbedtls_ssl_set_hs_ecjpake_password(&ctx,
+            reinterpret_cast<const Byte*>(keys.temporary.constData()),keys.temporary.size()))return;
         mbedtls_ssl_set_bio(&ctx,this,output,input,nullptr);
         good=true;
     }
