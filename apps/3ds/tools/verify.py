@@ -92,7 +92,8 @@ with tempfile.TemporaryDirectory(dir=root) as temporary:
               "NTR loader data present")
         check(all(payload.read_bytes() not in code and payload.read_bytes() not in binary
                   for payload in payloads), "NTR payload present in Direct build")
-        check(b"Open viewer on PC" in code, "Viewer handoff missing")
+        check(b"Open viewer on PC" not in code and b"Return to HOME" in code
+              and b"Back to Dualink" in code, "Unexpected Direct viewer actions")
         symbols = (outdir/"Dualink.map").read_text()
         check("ntr_launcher.o" not in symbols and "ntr_launch.o" not in symbols,
               "NTR loader linked")

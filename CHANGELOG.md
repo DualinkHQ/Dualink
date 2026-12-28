@@ -2,6 +2,8 @@
 
 ## 0.0.1 (unreleased)
 
+In the Direct build, Game viewer now shows the console IP, Return to HOME and Back to Dualink. It no longer attempts a PC remote connection when leaving for HOME.
+
 Standard Play on PC now loads the bundled NTR-HR 3.6 HR payloads with a BootNTR-derived loader instead of switching to BootNTR Selector. Dualink writes the patched payloads to `sdmc:/3ds/Dualink/ntr/`, loads NTR-HR and exits to HOME, where the game can be started. Loading requires Luma3DS v13 or newer with the 3GX loader. The selector installer, its local packaging option and its settings preference code were removed; Direct stays viewer-only and links neither the loader nor the payloads. Hardware loading is still untested.
 
 The handheld application now uses GPL-2.0-only. The desktop and shared protocol retain MIT. The optional Direct test build opens the PC viewer for an existing game stream and omits the loader, title management access and installer.

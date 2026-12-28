@@ -10,7 +10,7 @@ The NTR-HR loader has not been tested on hardware. The 3DSX and CIA are unsigned
 
 `build/direct/Dualink.cia` and `build/direct/Dualink.3dsx` omit the NTR-HR loader, its payloads, the extra system calls and `ptm:sysm`. Installing this CIA replaces the standard Dualink app because both editions use the same title ID. It leaves other titles alone. Keep the standard CIA to return to the previous flow.
 
-For games, an existing NTR-HR stream is required. Direct cannot start it after a reboot. **Game viewer** shows the console IP. Enter it on the PC to view an active stream. To notify a paired PC waiting for connections, select **Open viewer on PC**. From a connected session choose **Settings → Open viewer on PC**. Dualink releases controls, sends the viewer request and exits. A request does not confirm that the PC has received a picture.
+Direct requires NTR-HR to be running already. **Game viewer** shows the console IP. Enter it in the viewer on your PC. Select **Return to HOME** to end PC control and exit Dualink, or press **B** to go back to Dualink. Returning to HOME does not reconnect to a saved PC or launch a viewer. Direct cannot start the streaming runtime after a reboot.
 
 Run `make direct` in the same build environment as the standard app. Then run `python3 tools/package.py --direct` and `python3 tools/verify.py --direct`. The WSL build includes both variants.
 

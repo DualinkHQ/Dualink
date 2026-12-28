@@ -77,14 +77,8 @@ void App::compose() {
     buttons.clear();
     if (gameView.active()) {
 #ifdef DUALINK_DIRECT
-        if (gameView.connecting()) {
-            button(10,177,300,49,Action::Back,tr(word::cancel));
-        } else if (gameView.state()==ViewerHandoff::State::Details) {
-            if (canNetwork && pref.key.size()==32 && usableIP(pref.address))
-                button(10,117,300,48,Action::OpenViewer,tr(word::notifyPC),0,true);
-            button(10,177,112,49,Action::Back,tr(word::back));
-            button(132,177,178,49,Action::ReturnHome,tr(word::homeMenu));
-        }
+        button(12,116,296,54,Action::ReturnHome,tr(word::homeMenu),0,true);
+        button(12,181,296,45,Action::Back,tr(word::guideBack));
 #else
         using S=NtrLaunch::State;
         const S state=gameView.state();
@@ -173,11 +167,7 @@ void App::compose() {
                tr(!gyro?word::noGyro:pref.gyro?word::gyro:word::gyroOff),0,pref.gyro&&gyro);
         button(7,142,150,41,Action::Language,tr(word::languages));
         button(163,142,150,41,Action::Pause,tr(paused?word::enable:word::disable),0,paused);
-#ifdef DUALINK_DIRECT
-        button(7,190,185,43,Action::Game,tr(word::notifyPC),0,true);
-#else
         button(7,190,185,43,Action::Game,tr(word::playPC),0,true);
-#endif
         button(199,190,114,43,Action::Disconnect,tr(word::disconnect));
         break;
     }
@@ -209,20 +199,16 @@ void App::drawHome() {
 }
 void App::drawGameView() {
 #ifdef DUALINK_DIRECT
-    const bool paired=canNetwork && pref.key.size()==32 && usableIP(pref.address);
     label(tr(word::existingStream),200,76,368,.67f,ink,true);
     label(tr(word::alreadyStreaming),200,110,368,.46f,mint,true);
     label(tr(word::viewFromPC),200,145,368,.46f,soft,true);
-    if (gameView.connecting()) label(tr(word::state[1]),200,195,368,.51f,aqua,true);
-    else if (!notice.empty()) label(notice,200,195,368,.47f,aqua,true);
-    else label(tr(paired ? word::notifyHelp : word::returnHelp),200,195,368,.45f,soft,true);
+    label(tr(word::returnHelp),200,181,368,.48f,ink,true);
+    label(tr(online?word::endControl:word::localExit),200,211,368,.41f,soft,true);
     C2D_TargetClear(bottom,night);
     C2D_SceneBegin(bottom);
     roundBox(10,10,300,95,11,screen);
     label(tr(word::selfAddress),160,34,275,.44f,soft,true);
     label(localAddress.empty()?tr(word::checkWifi):localAddress,160,69,274,.65f,ink,true);
-    if (!paired) label(tr(word::returnHelp),160,140,284,.41f,aqua,true);
-    else if (gameView.connecting()) label(pref.address,160,140,284,.49f,aqua,true);
 #else
     using S=NtrLaunch::State;
     const S state=gameView.state();

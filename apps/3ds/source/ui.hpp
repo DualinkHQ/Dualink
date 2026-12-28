@@ -5,7 +5,7 @@
 #include "strings.hpp"
 #include "lid.hpp"
 #ifdef DUALINK_DIRECT
-#include "viewer_handoff.hpp"
+#include "viewer_guide.hpp"
 #else
 #include "ntr_launch.hpp"
 #endif
@@ -17,7 +17,7 @@ enum class Action {
     CopyFile, Refresh, Stop, Profile, ToggleMode, Mute, Gyro, Pause,
     Control, Game, Back,
 #ifdef DUALINK_DIRECT
-    OpenViewer, ReturnHome
+    ReturnHome
 #else
     Reboot
 #endif
@@ -41,7 +41,7 @@ class App {
     Media media;
     LidTracker lid;
 #ifdef DUALINK_DIRECT
-    ViewerHandoff gameView;
+    ViewerGuide gameView;
     std::string localAddress;
 #else
     NtrLaunch gameView;

@@ -102,9 +102,6 @@ void App::pair(std::string ip, bool reconnect) {
     focus=0;
 }
 void App::drop(Words why) {
-#ifdef DUALINK_DIRECT
-    gameView.lost();
-#endif
     resetInput();
     link.disconnect();
     media.reset();
@@ -149,12 +146,6 @@ bool App::read(Message &msg) {
         }
         online=true;
         resetInput();
-#ifdef DUALINK_DIRECT
-        if (gameView.connecting()) {
-            gameView.welcome();
-            return true;
-        }
-#endif
         lid.reset();
         reportShell(LidSample::Poll);
         link.send(Type::Mode,{Byte(pref.video)});
@@ -210,11 +201,11 @@ void App::handle(Action act, int value) {
         break;
     case Action::Back:
         if (gameView.active()) {
-#ifdef DUALINK_DIRECT
-            if (gameView.connecting()) drop(word::disconnected);
-#endif
             gameView.cancel();
             if (online) tab=Tab::Settings;
+#ifdef DUALINK_DIRECT
+            else home=true;
+#endif
         } else {
             home=true;
             searching=false;
@@ -237,21 +228,14 @@ void App::handle(Action act, int value) {
             if (inet_ntop(AF_INET,&self,address,sizeof address) && usableIP(address))
                 localAddress=address;
         }
-        gameView.begin(online);
-#else
-        gameView.begin();
 #endif
+        gameView.begin();
         break;
     }
 #ifdef DUALINK_DIRECT
-    case Action::OpenViewer:
-        if (canNetwork && pref.key.size()==32 && usableIP(pref.address)) {
-            gameView.reconnect();
-            pair(pref.address,true);
-        }
-        break;
     case Action::ReturnHome:
         gameView.exitToHome();
+        if (gameView.ready()) link.requestStop();
         break;
 #else
     case Action::Reboot:
@@ -512,12 +496,10 @@ bool App::run() {
 #ifndef DUALINK_DIRECT
         if (rebootPending) { C3D_FrameSync(); break; }
 #endif
-#ifdef DUALINK_DIRECT
-        if (gameView.ready(online)) {
-#else
         if (gameView.ready()) {
-#endif
+#ifndef DUALINK_DIRECT
             if (online) link.handoff();
+#endif
             C3D_FrameSync();
             break;
         }

@@ -19,12 +19,13 @@ constexpr Words back{"Back","戻る"};
 constexpr Words playPC{"Game viewer","ゲームビューア"};
 constexpr Words existingStream{"View an active stream","起動済みの配信を表示"};
 constexpr Words alreadyStreaming{"NTR-HR must already be running.","NTR-HRが起動している場合に使えます。"};
-constexpr Words viewFromPC{"Enter this IP in the PC viewer.","PCのゲームビューアに下のIPを入力します。"};
+constexpr Words viewFromPC{"Use this IP in the PC game viewer.","PCのゲームビューアに下のIPを入力します。"};
 constexpr Words selfAddress{"This system's IP","本体のIPアドレス"};
 constexpr Words checkWifi{"Check Wi-Fi","Wi-Fiを確認してください"};
-constexpr Words notifyPC{"Open viewer on PC","PCでビューアを開く"};
-constexpr Words notifyHelp{"The paired PC must be listening.","登録したPCを接続待ちにしてから通知できます。"};
-constexpr Words returnHelp{"Return to HOME and start the game.","HOMEに戻ってゲームを起動してください。"};
+constexpr Words returnHelp{"Return to HOME, then start your game.","HOMEに戻ってゲームを起動します。"};
+constexpr Words endControl{"Returning ends PC control.","HOMEに戻るとPC操作を終了します。"};
+constexpr Words localExit{"No PC connection needed to exit.","PC未接続でもHOMEに戻れます。"};
+constexpr Words guideBack{"Back to Dualink","Dualinkに戻る"};
 constexpr Words homeMenu{"Return to HOME","HOMEに戻る"};
 #else
 constexpr Words playPC{"Play on PC","ゲームを映す"};
