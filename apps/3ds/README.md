@@ -2,9 +2,9 @@
 
 [日本語](../../docs/3ds.ja.md) · [Protocol](../../docs/wire.md) · [GPL-2.0-only](LICENSE) · [Licensing](LICENSING.md) · [Third-party notices](third_party/NOTICE.md)
 
-Start Dualink and choose **Control PC** for remote desktop, buttons, panels and files. The same app also offers **Play on PC**, which writes the bundled NTR-HR 3.6 HR payloads to the SD card, loads NTR-HR with the bundled BootNTR loader and exits to HOME, and **Game viewer**, a local guide showing the console IP for an existing stream. Loading needs Luma3DS v13 or newer with the 3GX loader, the same environment as BootNTR Selector v0.3.9.0. BootNTR Selector does not need to be installed.
+Start Dualink and choose **Control PC** for remote desktop, buttons, panels and files. The same app also offers **Play on PC**, which writes the bundled NTR-HR 3.6 HR payloads to the SD card, loads NTR-HR with the bundled BootNTR loader and exits to HOME. Start the game from HOME; NTR-HR keeps capturing it. Loading needs Luma3DS v13 or newer with the 3GX loader, the same environment as BootNTR Selector v0.3.9.0. BootNTR Selector does not need to be installed.
 
-The NTR-HR loader and the integrated viewer guide have not been tested on hardware. The 3DSX and CIA are unsigned homebrew builds. Use only in an existing compatible environment. If loading fails after system services were patched, Dualink asks to restart the console.
+The NTR-HR loader has not been tested on hardware. The 3DSX and CIA are unsigned homebrew builds. Use only in an existing compatible environment. If loading fails after system services were patched, Dualink asks to restart the console.
 
 ## Installation
 
@@ -35,10 +35,6 @@ NTR-HR captures game video on the console. Dualink on the PC receives and displa
 3. On success Dualink exits to HOME. Start your game from HOME. If NTR-HR is already running, Dualink exits to HOME without loading it again.
 4. Loading requires Luma3DS v13 or newer with the 3GX loader. Old 3DS models run 3.6 HR in regular mode with limited streaming performance; Mode3 and other NTR versions are not included. If loading fails before patching, Dualink shows the error and can retry. If it fails after system services were patched, restart the console when prompted.
 5. Dualink rewrites the seven payloads on each launch. NTR-HR keeps its own `ntr_settings.ini` in the same folder. The unmodified payload bytes, hashes, upstream sources and license texts are recorded in [source/ntr/README.md](source/ntr/README.md) and [third_party/NOTICE.md](third_party/NOTICE.md).
-
-## Game viewer
-
-**Game viewer** is a local guide inside Dualink for an NTR-HR stream that is already running. It shows this system's IP address for the viewer on the PC. **Return to HOME** exits Dualink and ends PC control without reconnecting to a saved PC or requesting a viewer; **Back to Dualink** or **B** cancels. No PC connection is needed to leave for HOME. Game viewer does not start NTR-HR; use **Play on PC** or another launcher for that.
 
 ## Shared folder and pairing data
 
@@ -85,6 +81,5 @@ The build downloads pinned archives and verifies SHA-256 before use. The icon an
 | Audio | PCM16LE mono at 24 kHz, two packets to prime, bounded NDSP ring | Test silence, gaps, mute, latency and device changes. |
 | Files | SHA-256, one active transfer, 8 KiB chunks | Check free-space reporting, low space, same-name rejection, cancellation and retry on SD. |
 | NTR-HR launch | Bundled 3.6 HR payloads, BootNTR-derived loader, extra system calls | On New and Old with Luma3DS v13+: write all seven payloads, load from HOME/CIA and 3DSX, start a game, switch games, check the PC stream and audio. Check already-running NTR-HR, missing 3GX loader, unsupported firmware, SD write failure, insufficient heap and the restart prompt after a forced load failure. |
-| Game viewer | Integrated local guide (ViewerGuide) | Check the console IP, Return to HOME with no reconnection, Back/B, offline and unreachable saved-PC cases, and re-entry after cancelling. |
 
 For AVC the client uses linear memory and normalizes Annex B start codes for libctru. It advertises MVD only if the hardware service rendered the local 400×240 trial and two sample pixels differ. The stream requires independent baseline IDRs. A failed picture requests a fresh JPEG negotiation. JPEG remains available on Old devices. The hardware paths and end-to-end latency remain unmeasured.

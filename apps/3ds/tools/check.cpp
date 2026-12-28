@@ -2,7 +2,6 @@
 #include "../source/safety.hpp"
 #include "../source/avc.hpp"
 #include "../source/lid.hpp"
-#include "../source/viewer_guide.hpp"
 #include "wire.hpp"
 #include <array>
 #include <cassert>
@@ -13,20 +12,6 @@
 
 int main() {
     using namespace pad;
-    ViewerGuide viewer;
-    assert(!viewer.active() && !viewer.ready());
-    viewer.exitToHome();
-    assert(!viewer.ready());
-    viewer.begin();
-    assert(viewer.active() && !viewer.ready());
-    viewer.cancel();
-    assert(!viewer.active() && !viewer.ready());
-    viewer.begin();
-    viewer.exitToHome();
-    assert(viewer.ready());
-    viewer.cancel();
-    assert(!viewer.ready());
-    std::cout << "Local viewer guide, Back and Return to HOME passed\n";
     assert(dl::vectorTest());
     const dl::Header gameBytes{'D','L',1,17,0,0,0,5,0,0,0,0};
     assert(dl::header(dl::Type::Game,5,0)==gameBytes);

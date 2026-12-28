@@ -6,7 +6,6 @@
 #include <cstdio>
 #include <cstring>
 #include <malloc.h>
-#include <arpa/inet.h>
 
 extern "C" {
 // Software keyboard, libjpeg and the system font all use the application stack.
@@ -111,7 +110,7 @@ void App::drop(Words why) {
     focus=0;
     observed=LinkState::Idle;
     pcIndex=0;
-    searching=!home && !gameOpen() && canNetwork && discovery.open();
+    searching=!home && !ntr.active() && canNetwork && discovery.open();
     say(why);
 }
 void App::resetInput() {
@@ -163,7 +162,7 @@ bool App::read(Message &msg) {
     case Type::Settings: case Type::Audio: case Type::Jpeg: case Type::H264:
         return media.consume(msg.type,b,link);
     default:
-        if (gameOpen() && msg.type>=Type::List) {
+        if (ntr.active() && msg.type>=Type::List) {
             if (msg.type==Type::Get || msg.type==Type::Begin || msg.type==Type::List) link.send(Type::Cancel);
             return true;
         }
@@ -198,9 +197,8 @@ void App::handle(Action act, int value) {
         searching=canNetwork && discovery.open();
         break;
     case Action::Back:
-        if (gameOpen()) {
+        if (ntr.active()) {
             ntr.cancel();
-            guide.cancel();
             if (online) tab=Tab::Settings;
             else home=true;
         } else {
@@ -211,31 +209,14 @@ void App::handle(Action act, int value) {
         focus=0;
         notice.clear();
         break;
-    case Action::Game:
-    case Action::Viewer: {
+    case Action::Game: {
         if (storage.busy()) { say(word::busy); return; }
         resetInput();
         focus=0;
         notice.clear();
-        if (act==Action::Game) {
-            ntr.begin();
-        } else {
-            localAddress.clear();
-            if (canNetwork) {
-                in_addr self{};
-                self.s_addr=static_cast<u32>(gethostid());
-                char address[INET_ADDRSTRLEN]{};
-                if (inet_ntop(AF_INET,&self,address,sizeof address) && usableIP(address))
-                    localAddress=address;
-            }
-            guide.begin();
-        }
+        ntr.begin();
         break;
     }
-    case Action::ReturnHome:
-        guide.exitToHome();
-        if (guide.ready()) link.requestStop();
-        break;
     case Action::Reboot:
         rebootPending=true;
         break;
@@ -343,7 +324,7 @@ void App::processTouch() {
             pressedAction=buttons[i].act;
             break;
         }
-        if (active<0 && online && !gameOpen() && tab==Tab::Pad && !paused && y>=42 && y<187) {
+        if (active<0 && online && !ntr.active() && tab==Tab::Pad && !paused && y>=42 && y<187) {
             pointing=x<265;
             scrolling=!pointing;
         }
@@ -373,7 +354,7 @@ void App::processTouch() {
     touching=pressed;
 }
 void App::padInput() {
-    if (!online || gameOpen() || paused || tab!=Tab::Pad) return;
+    if (!online || ntr.active() || paused || tab!=Tab::Pad) return;
     u32 mask=held&(extra?0xcfff:0x0fff);
     if (extra) mask|=irrstKeysHeld()&(KEY_ZL|KEY_ZR);
     if ((mask & (KEY_START|KEY_SELECT)) == (KEY_START|KEY_SELECT)) return;
@@ -420,7 +401,6 @@ void App::tick() {
     if (suspend) {
         suspend=false;
         ntr.cancel();
-        guide.cancel();
         discovery.closeSocket();
         searching=false;
         drop(word::disconnected);
@@ -438,13 +418,13 @@ void App::tick() {
     compose();
     if (!buttons.empty()) {
         if (focus>=int(buttons.size())) focus=0;
-        if (gameOpen() || !online || tab!=Tab::Pad) {
+        if (ntr.active() || !online || tab!=Tab::Pad) {
             int n=buttons.size();
             if (down&(KEY_DUP|KEY_DLEFT)) focus=(focus+n-1)%n;
             if (down&(KEY_DDOWN|KEY_DRIGHT)) focus=(focus+1)%n;
             if (down&KEY_A) handle(buttons[focus].act,buttons[focus].value);
             else if (down&KEY_B) {
-                if (gameOpen()) handle(Action::Back);
+                if (ntr.active()) handle(Action::Back);
                 else if (online) handle(Action::Tab,int(Tab::Pad));
                 else if (observed!=LinkState::Idle) drop(word::disconnected);
                 else if (waitForget) waitForget=false;
@@ -466,7 +446,6 @@ bool App::run() {
         if (event==APTHOOK_ONSLEEP || (event==APTHOOK_ONSUSPEND && !app.keyboardOpen)) {
             app.suspend=true;
             app.ntr.cancel();
-            app.guide.cancel();
             app.link.suspendInput();
         }
         // Never treat a HOME transition or network loss as physical closure.
@@ -484,15 +463,15 @@ bool App::run() {
         if (extra) irrstScanInput();
         held=hidKeysHeld();
         down=hidKeysDown();
-        if (observed==LinkState::Idle && !gameOpen() && down&KEY_START) {
+        if (observed==LinkState::Idle && !ntr.active() && down&KEY_START) {
             // Only the explicit in-app exit still owns the display.
             C3D_FrameSync();
             break;
         }
         tick();
         if (rebootPending) { C3D_FrameSync(); break; }
-        if (ntr.ready() || guide.ready()) {
-            if (ntr.ready() && online) link.handoff();
+        if (ntr.ready()) {
+            if (online) link.handoff();
             C3D_FrameSync();
             break;
         }

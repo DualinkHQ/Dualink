@@ -84,7 +84,6 @@ with tempfile.TemporaryDirectory(dir=root) as temporary:
     check(b"ntr.hr.boot.bin" in code, "NTR loader data missing")
     check(all(payload.read_bytes() in code and payload.read_bytes() in binary
               for payload in payloads), "NTR payload missing from build")
-    check(b"Return to HOME" in code and b"Back to Dualink" in code, "Viewer guide missing")
     check(b"Open viewer on PC" not in code, "Legacy PC viewer request present")
     for address, segment, _ in segments:
         check(code[address:address+len(segment)]==segment,"CIA code and ELF disagree")
