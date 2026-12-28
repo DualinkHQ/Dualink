@@ -216,6 +216,10 @@ void App::drawSelector() {
     } else if (state==S::Conflict || state==S::Manual || state==S::Unavailable) {
         label("HOME     >     BootNTR Selector",160,109,267,.47f,ink,true);
         label("000400000EB00000",160,135,268,.4f,soft,true);
+    } else if (selector.bundled()) {
+        label(tr(word::bundledSource),160,99,271,.40f,mint,true);
+        label(tr(word::selectorRole),160,119,273,.42f,ink,true);
+        if (state==S::Consent) label(tr(word::once),160,141,270,.39f,soft,true);
     } else {
         label(tr(word::gameSource),160,99,271,.38f,soft,true);
         label("sdmc:/cias/",160,119,270,.40f,aqua,true);

@@ -6,7 +6,7 @@
 
 namespace pad {
 // The v0.3.9.0 regular selector and Mode3 are distinct packages.
-// The package stays on the user's own SD, outside the shared directory.
+// Only our own read-only RomFS or the local SD installer folder is used.
 class Selector {
 public:
     enum class State { Idle, Checking, Consent, Installing, Ready, Missing, Invalid,
@@ -15,12 +15,14 @@ public:
     static constexpr u16 version=2263;
     static constexpr u32 length=2040768;
     static constexpr const char *path="sdmc:/cias/BootNTRSelector-PabloMK7-Banner.cia";
+    static constexpr const char *embedded="dlsetup:/BootNTRSelector-PabloMK7-Banner.cia";
     Selector() { mbedtls_sha256_init(&digest); }
     ~Selector();
     Selector(const Selector &) = delete;
     State state() const { return step; }
     bool active() const { return step!=State::Idle; }
     bool importing() const { return step==State::Installing; }
+    bool bundled() const { return fromBundle; }
     unsigned percent() const { return offset*100/length; }
     u32 error() const { return errorCode; }
     void begin();
@@ -34,11 +36,13 @@ private:
     FILE *file{};
     Handle transfer{};
     bool service{};
+    bool mounted{}, fromBundle{};
     mbedtls_sha256_context digest{};
     u32 offset{}, errorCode{};
     bool query(Result result);
     State inspect();
     bool canSwitch();
+    void closePackage();
     void releaseService();
     void finish(State result);
 };

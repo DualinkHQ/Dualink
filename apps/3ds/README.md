@@ -28,11 +28,11 @@ After a failed connection, discovery restarts. If the list is empty, use Retry t
 
 ## Play on PC
 
-Use your own compatible capture environment. The selector is a separate application. Dualink does not include it or change firmware.
+BootNTR Selector starts NTR-HR, which captures game video on the console. Dualink on the PC receives and displays the stream. Neither component is required to use the controller, PC remote or file transfers. Standard Dualink packages omit the selector. The optional personal build below carries a copy for first-time setup. In both cases BootNTR Selector remains a separate HOME title.
 
 1. For the automatic PC viewer handoff, first pair and connect with **Control PC**, then tap **Settings → Play on PC**. To launch without connecting, open the desktop viewer manually and choose **Play on PC** on the console's opening screen.
 2. If the matching title is on the SD card, Dualink asks the system to open it. When connected, it first releases input, sends an authenticated game-view request and ends the session. This grants no new PC permissions. A failed connection cannot trigger the desktop switch. Use the desktop viewer directly if necessary.
-3. If missing, place the regular `BootNTRSelector-PabloMK7-Banner.cia` from the [NTR-HR v0.3.9.0 release](https://github.com/xzn/ntr-hr/releases/tag/v0.3.9.0) in `sdmc:/cias/` before launching. Select **Play on PC** again. Dualink checks its size and SHA-256, then waits for **Install & open** on the console. Cancel or go back to leave the SD title list unchanged. Keep the SD card inserted. Mode3 and other packages are rejected.
+3. If missing, the personal build offers **Install & open** directly. With the standard build, place the regular `BootNTRSelector-PabloMK7-Banner.cia` from the [NTR-HR v0.3.9.0 release](https://github.com/xzn/ntr-hr/releases/tag/v0.3.9.0) in `sdmc:/cias/` and choose **Play on PC** again. Dualink checks the file size and SHA-256 before asking for approval. Cancel or go back to leave the SD title list unchanged. Keep the SD card inserted. Mode3 and other packages are rejected.
 4. Follow BootNTR Selector's own prompts, then launch your game. Streaming depends on the existing runtime and title. Return to Dualink for PC control.
 
 The accepted file has 2,040,768 bytes and SHA-256 `eed19b0e5c9a47a0f17863bee70d3322b8ac536b98c566762880951e668be82d`. Dualink retains those checked bytes until the user confirms. The AM import is SD-only. A pending import, a title ID conflict or unavailable services block installation. Dualink never updates, deletes or replaces an existing title. For an already installed selector, the checks use SD title ID `000400000EB00000`, product code `CTR-P-BNTR` and title version `2263` (2.13.7). These metadata checks cannot attest to installed code. Use a trusted installation. If the system cannot switch applications, open the installed selector manually.
@@ -58,6 +58,8 @@ cd build && sha256sum -c SHA256SUMS
 ```
 
 With devkitPro already available and `DEVKITPRO` set, `make -j2 verify` builds and verifies both packages. `make all` builds only the 3DSX. The output is `build/Dualink.3dsx` and `build/Dualink.cia`. On Linux, run `bash tools/host-test.sh` with GNU C++, sanitizers, Python 3.13+ and OpenSSL PSK support for the independent loopback checks. See the pinned [CI workflow](../../.github/workflows/handheld.yml).
+
+For a personal copy with streaming setup, run `python3 tools/package.py --local-selector /path/to/BootNTRSelector-PabloMK7-Banner.cia` from this directory after building. It verifies the supplied installer, stores it in the CIA's read-only RomFS and checks the extracted bytes. Only `build/local/Dualink.cia` includes the installer. The regular packages and CI artifacts remain separate.
 
 | Build input | Pin |
 | --- | --- |

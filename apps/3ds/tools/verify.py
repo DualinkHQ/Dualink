@@ -1,4 +1,5 @@
 """Cross-check both packages against the exact build inputs. No signature claim."""
+import argparse
 import hashlib
 from pathlib import Path
 import re
@@ -7,6 +8,9 @@ import subprocess
 import tempfile
 
 root = Path("build")
+parser = argparse.ArgumentParser()
+parser.add_argument("--local-cia", type=Path)
+local = parser.parse_args().local_cia
 title = "000400000fd41b00"
 
 def check(ok, reason):
@@ -44,9 +48,19 @@ with tempfile.TemporaryDirectory(dir=root) as temporary:
     base = Path(temporary)
     extracted = base/"exefs"
     logo = base/"launch.lz11"
+    romfs = base/"romfs"
+    extra = ["--romfsdir="+str(romfs)] if local else []
     report = subprocess.run([str(root/"tools/ctrtool"), "--exefsdir="+str(extracted),
-                             "--logo="+str(logo), "--decompresscode", str(root/"Dualink.cia")],
+                             "--logo="+str(logo), "--decompresscode", *extra, str(local or root/"Dualink.cia")],
                             check=True, capture_output=True, text=True).stdout
+    if local:
+        installer = romfs/"BootNTRSelector-PabloMK7-Banner.cia"
+        check(list(romfs.rglob("*")) == [installer], "Unexpected local setup files")
+        check(hashlib.sha256(installer.read_bytes()).hexdigest() ==
+              "eed19b0e5c9a47a0f17863bee70d3322b8ac536b98c566762880951e668be82d",
+              "Local selector verification failed")
+    else:
+        check(re.search(r"RomFS size:\s+0x0+\b",report,re.I), "Unwanted RomFS in standard CIA")
     for pattern in (r"CiaHeader:", r"TitleId:\s+"+title, r"Program id:\s+"+title,
                     r"Name:\s+Dualink", r"Logo size:\s+0x0*2000\b", r"IsSnakeOnly:\s+false",
                     r"Main thread priority:\s+48",r"Code stack size:\s+0x00040000",
@@ -65,6 +79,9 @@ with tempfile.TemporaryDirectory(dir=root) as temporary:
         check(code[address:address+len(segment)]==segment,"CIA code and ELF disagree")
 
 print("Verified ARM ELF segments, 3DSX, SMDH, CIA, launch logo, ExeFS, banner and title ID",title)
+if local:
+    print("Verified local selector in RomFS",hashlib.sha256(local.read_bytes()).hexdigest())
+    raise SystemExit(0)
 lines=[]
 for extension in ("3dsx","cia"):
     data=artifact(extension)
