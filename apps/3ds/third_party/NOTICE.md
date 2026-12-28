@@ -13,5 +13,7 @@ This software is based in part on the work of the Independent JPEG Group.
 | newlib | [License notices](newlib.txt) |
 | bannertool 1.2.3 | [MIT](bannertool.txt). Build tool for a silent, original banner. |
 | CIA launch screen | [yellows8, ctr-logobuilder](https://github.com/yellows8/ctr-logobuilder/tree/3f69b644d8c26d69da0de8e479140c12fdbd5f2b). The author provides the prebuilt homebrew logo for use with makerom. Used unmodified. |
+| BootNTR loader (`ntr_bins`, commit `c38e48fe`) | [MIT](bootntr.txt); `csvc.h` and `csvc.s` retain their zlib-style notice · [Source](https://github.com/xzn/BootNTR/tree/c38e48fe6a252f6071b87c0605be6c5a6fa89df1) |
+| NTR-HR 3.6 HR payloads (BootNTR Selector v0.3.9.0) | [GPL-2.0](ntr-hr.txt) · [Source](https://github.com/xzn/ntr-hr) and [release](https://github.com/xzn/ntr-hr/releases/tag/v0.3.9.0). Provenance and hashes are in [source/ntr/README.md](../source/ntr/README.md). |
 
-The system font and DSP component stay on the user's device. The standard and Direct packages include no firmware, game, console keys or external streaming runtime. An optional personal package with a supplied installer is outside those distributions.
+The system font and DSP component stay on the user's device. Neither package includes firmware, games, console keys or the BootNTR Selector installer. The standard package embeds the NTR-HR 3.6 HR payloads and the BootNTR loader listed above; the Direct package omits them.

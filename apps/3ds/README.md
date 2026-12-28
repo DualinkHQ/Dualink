@@ -2,22 +2,22 @@
 
 [日本語](../../docs/3ds.ja.md) · [Protocol](../../docs/wire.md) · [GPL-2.0-only](LICENSE) · [Licensing](LICENSING.md) · [Third-party notices](third_party/NOTICE.md)
 
-Start Dualink and choose **Control PC** for remote desktop, buttons, panels and files. The standard build also offers **Play on PC** to hand off to an installed BootNTR Selector. Dualink runs in the foreground and exits before the game starts.
+Start Dualink and choose **Control PC** for remote desktop, buttons, panels and files. The standard build also offers **Play on PC**: Dualink writes the bundled NTR-HR 3.6 HR payloads to the SD card, loads NTR-HR with the bundled BootNTR loader and exits to HOME. Start the game from HOME; NTR-HR keeps capturing it. Loading needs Luma3DS v13 or newer with the 3GX loader, the same environment as BootNTR Selector v0.3.9.0. BootNTR Selector does not need to be installed.
 
-The selector handoff and first installation have not been tested on hardware. The 3DSX and CIA are unsigned homebrew builds. Use only in an existing compatible environment.
+The NTR-HR loader has not been tested on hardware. The 3DSX and CIA are unsigned homebrew builds. Use only in an existing compatible environment. If loading fails after system services were patched, Dualink asks to restart the console.
 
 ## Direct test build
 
-`build/direct/Dualink.cia` and `build/direct/Dualink.3dsx` omit the installer and the launcher. The CIA does not request the AM user service. Installing this CIA replaces the standard Dualink app because both editions use the same title ID. It leaves other titles alone. Keep the standard CIA to return to the previous flow.
+`build/direct/Dualink.cia` and `build/direct/Dualink.3dsx` omit the NTR-HR loader, its payloads, the extra system calls and `ptm:sysm`. Installing this CIA replaces the standard Dualink app because both editions use the same title ID. It leaves other titles alone. Keep the standard CIA to return to the previous flow.
 
 For games, an existing NTR-HR stream is required. Direct cannot start it after a reboot. **Game viewer** shows the console IP. Enter it on the PC to view an active stream. To notify a paired PC waiting for connections, select **Open viewer on PC**. From a connected session choose **Settings → Open viewer on PC**. Dualink releases controls, sends the viewer request and exits. A request does not confirm that the PC has received a picture.
 
-Run `make direct` in the same build environment as the standard app. Then run `python3 tools/package.py --direct` and `python3 tools/verify.py --direct`. The WSL build includes both variants. The personal installer option cannot be combined with Direct.
+Run `make direct` in the same build environment as the standard app. Then run `python3 tools/package.py --direct` and `python3 tools/verify.py --direct`. The WSL build includes both variants.
 
 ## Installation
 
 - **HOME Menu** — use `Dualink.cia` in an existing homebrew setup that accepts it. Check your installed titles before using the provisional ID **000400000FD41B00**. If it belongs to any other app, stop and use the 3DSX. No central registry guarantees that this ID is free. The product code and ID are in [app.rsf](assets/app.rsf).
-- **Homebrew Launcher** — copy `Dualink.3dsx` to `sdmc:/3ds/Dualink/Dualink.3dsx`. The icon and title are embedded. Direct app switching depends on the loader's APT and AM access. If it reserves the exit target, open BootNTR Selector manually from HOME.
+- **Homebrew Launcher** — copy `Dualink.3dsx` to `sdmc:/3ds/Dualink/Dualink.3dsx`. The icon and title are embedded. NTR-HR loading depends on the 3DSX host's syscall permissions; if it fails, install the CIA.
 - **Audio** — libctru's NDSP initialization must be able to use your own DSP component. No system content is distributed. If initialization fails, the client continues without requesting audio.
 
 ## Pairing and controls
@@ -36,16 +36,13 @@ After a failed connection, discovery restarts. If the list is empty, use Retry t
 
 ## Play on PC
 
-BootNTR Selector starts NTR-HR, which captures game video on the console. Dualink on the PC receives and displays the stream. Neither component is required to use the controller, PC remote or file transfers. Standard Dualink packages omit the selector. The optional personal build below carries a copy for first-time setup. In both cases BootNTR Selector remains a separate HOME title.
+NTR-HR captures game video on the console. Dualink on the PC receives and displays the stream. Standard Dualink packages embed the NTR-HR 3.6 HR payloads from the regular BootNTR Selector v0.3.9.0 package and load them with a BootNTR-derived loader. The controller, PC remote and file transfers do not need NTR-HR.
 
 1. For the automatic PC viewer handoff, first pair and connect with **Control PC**, then tap **Settings → Play on PC**. To launch without connecting, open the desktop viewer manually and choose **Play on PC** on the console's opening screen.
-2. If the matching title is on the SD card, Dualink asks the system to open it. When connected, it first releases input, sends an authenticated game-view request and ends the session. This grants no new PC permissions. A failed connection cannot trigger the desktop switch. Use the desktop viewer directly if necessary.
-3. If missing, the personal build offers **Install & open** directly. With the standard build, place the regular `BootNTRSelector-PabloMK7-Banner.cia` from the [NTR-HR v0.3.9.0 release](https://github.com/xzn/ntr-hr/releases/tag/v0.3.9.0) in `sdmc:/cias/` and choose **Play on PC** again. Dualink checks the file size and SHA-256 before asking for approval. Cancel or go back to leave the SD title list unchanged. Keep the SD card inserted. Mode3 and other packages are rejected.
-4. On a New 3DS or New 2DS XL with the supported selector already configured, **Play on PC** makes **3.6 HR** the selector's default. Release the buttons and wait through its three-second countdown. This choice also applies when launching the selector from HOME. After setup, launch your game. Return to Dualink for PC control.
-
-If prompted to choose a version, open the selector, finish any first-run setup and select **3.6 HR**. Dualink never creates the selector's configuration. It recognizes the regular NTR-HR v0.3.9.0 settings only, leaves unknown configurations alone and stores a first-change backup in `sdmc:/3ds/Dualink/selector-v0390.bak`. To pick another version, open the selector directly and press a button during its countdown. The next **Play on PC** request on a New system will prefer HR again. If NTR is already running, save your game and restart the console before switching versions.
-
-The accepted file has 2,040,768 bytes and SHA-256 `eed19b0e5c9a47a0f17863bee70d3322b8ac536b98c566762880951e668be82d`. Dualink retains those checked bytes until the user confirms. The AM import is SD-only. A pending import, a title ID conflict or unavailable services block installation. Dualink never updates, deletes or replaces an existing title. For an already installed selector, the checks use SD title ID `000400000EB00000`, product code `CTR-P-BNTR` and title version `2263` (2.13.7). These metadata checks cannot attest to installed code. Use a trusted installation. If the system cannot switch applications, open the installed selector manually.
+2. Keep the console open and the SD card inserted while Dualink writes the patched payloads to `sdmc:/3ds/Dualink/ntr/` and starts NTR-HR. When connected, it first releases input, sends an authenticated viewer request and ends the session. This grants no new PC permissions. A failed connection cannot trigger the desktop switch. Use the desktop viewer directly if necessary.
+3. On success Dualink exits to HOME. Start your game from HOME. If NTR-HR is already running, Dualink exits to HOME without loading it again.
+4. Loading requires Luma3DS v13 or newer with the 3GX loader. Old 3DS models run 3.6 HR in regular mode with limited streaming performance; Mode3 and other NTR versions are not included. If loading fails before patching, Dualink shows the error and can retry. If it fails after system services were patched, restart the console when prompted.
+5. Dualink rewrites the seven payloads on each launch. NTR-HR keeps its own `ntr_settings.ini` in the same folder. The unmodified payload bytes, hashes, upstream sources and license texts are recorded in [source/ntr/README.md](source/ntr/README.md) and [third_party/NOTICE.md](third_party/NOTICE.md).
 
 ## Shared folder and pairing data
 
@@ -67,9 +64,7 @@ bash tools/wsl-build.sh 2
 cd build && sha256sum -c SHA256SUMS
 ```
 
-With devkitPro already available and `DEVKITPRO` set, `make -j2 verify` builds and verifies both packages. `make all` builds only the 3DSX. The output is `build/Dualink.3dsx` and `build/Dualink.cia`. On Linux, run `bash tools/host-test.sh` with GNU C++, sanitizers, Python 3.13+ and OpenSSL PSK support for the independent loopback checks. See the pinned [CI workflow](../../.github/workflows/handheld.yml).
-
-For a personal copy with streaming setup, run `python3 tools/package.py --local-selector /path/to/BootNTRSelector-PabloMK7-Banner.cia` from this directory after building. It verifies the supplied installer, stores it in the CIA's read-only RomFS and checks the extracted bytes. Only `build/local/Dualink.cia` includes the installer. The regular packages and CI artifacts remain separate.
+With devkitPro already available and `DEVKITPRO` set, `make -j2 verify` builds and verifies both packages. `make all` builds only the 3DSX. The output is `build/Dualink.3dsx` and `build/Dualink.cia`. On Linux, run `bash tools/host-test.sh` with GNU C++, sanitizers, Python 3.13+ and OpenSSL PSK support for the independent loopback checks and the NTR-HR payload relocation test. See the pinned [CI workflow](../../.github/workflows/handheld.yml).
 
 | Build input | Pin |
 | --- | --- |
@@ -78,6 +73,8 @@ For a personal copy with streaming setup, run `python3 tools/package.py --local-
 | [Mbed TLS](https://github.com/Mbed-TLS/mbedtls/releases/tag/mbedtls-3.6.8) | 3.6.8, dedicated client config, entropy from `sslcGenerateRandomData` |
 | [Project CTR](https://github.com/3DSGuy/Project_CTR/releases) | makerom 0.19.0 (test target), ctrtool 1.3.0, Linux x86-64 |
 | [3ds-bannertool](https://github.com/carstene1ns/3ds-bannertool/releases/tag/1.2.3) | 1.2.3, Linux x86-64, glibc 2.39+ |
+| [xzn/BootNTR](https://github.com/xzn/BootNTR/tree/c38e48fe6a252f6071b87c0605be6c5a6fa89df1) | Loader source, `ntr_bins` commit `c38e48fe`, MIT |
+| [xzn/ntr-hr](https://github.com/xzn/ntr-hr/releases/tag/v0.3.9.0) | NTR-HR 3.6 HR payloads from the regular BootNTR Selector v0.3.9.0 package, GPL-2.0. See [source/ntr/README.md](source/ntr/README.md) |
 
 The build downloads pinned archives and verifies SHA-256 before use. The icon and banner are original. The banner contains only silence. The included AVC trial is a single synthetic white rectangle on blue, generated offline with FFmpeg. No encoder is bundled on the console. Build dependencies may embed varying ticket metadata, so calculate checksums on the actual packages being distributed.
 
@@ -91,5 +88,6 @@ The build downloads pinned archives and verifies SHA-256 before use. The icon an
 | Lid | Binary PTM data on folding models, separate APT sleep / wake reports | Check real contact, sleep switch on original 2DS, and notification delivery before Wi-Fi stops. |
 | Audio | PCM16LE mono at 24 kHz, two packets to prime, bounded NDSP ring | Test silence, gaps, mute, latency and device changes. |
 | Files | SHA-256, one active transfer, 8 KiB chunks | Check free-space reporting, low space, same-name rejection, cancellation and retry on SD. |
+| NTR-HR launch | Bundled 3.6 HR payloads, BootNTR-derived loader, extra system calls | On New and Old with Luma3DS v13+: write all seven payloads, load from HOME/CIA and 3DSX, start a game, switch games, check the PC stream and audio. Check already-running NTR-HR, missing 3GX loader, unsupported firmware, SD write failure, insufficient heap and the restart prompt after a forced load failure. |
 
 For AVC the client uses linear memory and normalizes Annex B start codes for libctru. It advertises MVD only if the hardware service rendered the local 400×240 trial and two sample pixels differ. The stream requires independent baseline IDRs. A failed picture requests a fresh JPEG negotiation. JPEG remains available on Old devices. The hardware paths and end-to-end latency remain unmeasured.

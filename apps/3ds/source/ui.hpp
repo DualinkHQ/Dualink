@@ -7,7 +7,7 @@
 #ifdef DUALINK_DIRECT
 #include "viewer_handoff.hpp"
 #else
-#include "selector.hpp"
+#include "ntr_launch.hpp"
 #endif
 
 namespace pad {
@@ -19,7 +19,7 @@ enum class Action {
 #ifdef DUALINK_DIRECT
     OpenViewer, ReturnHome
 #else
-    Install, OpenSelector
+    Reboot
 #endif
 };
 enum class Tab { Pad, Panel, Files, Settings };
@@ -44,7 +44,7 @@ class App {
     ViewerHandoff gameView;
     std::string localAddress;
 #else
-    Selector gameView;
+    NtrLaunch gameView;
 #endif
     std::vector<Button> buttons;
     std::string labels[12], status, target, notice, model;
@@ -57,7 +57,7 @@ class App {
     u64 now{}, last{}, nextPoll{}, noticeUntil{}, heldAt{}, lastBattery{}, lastShell{};
     u8 battery{255}, hardware{255};
     u32 held{}, down{}, lastMask{};
-    bool touching{}, scrolling{}, pointing{}, gyroHeld{};
+    bool touching{}, scrolling{}, pointing{}, gyroHeld{}, rebootPending{};
     Tab tab{Tab::Pad};
     LinkState observed{LinkState::Idle};
     const char *tr(Words pair) const { return pair(pref.japanese); }
@@ -84,6 +84,6 @@ class App {
 public:
     explicit App(bool ready);
     ~App();
-    void run();
+    bool run();
 };
 }

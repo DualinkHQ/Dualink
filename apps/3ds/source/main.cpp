@@ -254,13 +254,8 @@ void App::handle(Action act, int value) {
         gameView.exitToHome();
         break;
 #else
-    case Action::Install:
-        gameView.confirm();
-        focus=0;
-        break;
-    case Action::OpenSelector:
-        gameView.openNormally();
-        focus=0;
+    case Action::Reboot:
+        rebootPending=true;
         break;
 #endif
     case Action::Discover:
@@ -483,8 +478,8 @@ void App::tick() {
     compose();
     render();
 }
-void App::run() {
-    if (!top || !bottom || !text) return;
+bool App::run() {
+    if (!top || !bottom || !text) return false;
     aptHookCookie hook{};
     aptHook(&hook, [](APT_HookType event,void *ctx) {
         auto &app=*static_cast<App *>(ctx);
@@ -514,10 +509,13 @@ void App::run() {
             break;
         }
         tick();
+#ifndef DUALINK_DIRECT
+        if (rebootPending) { C3D_FrameSync(); break; }
+#endif
 #ifdef DUALINK_DIRECT
         if (gameView.ready(online)) {
 #else
-        if (gameView.schedule(isNew)) {
+        if (gameView.ready()) {
 #endif
             if (online) link.handoff();
             C3D_FrameSync();
@@ -529,6 +527,7 @@ void App::run() {
     // Waiting for another frame here can stall shutdown indefinitely.
     link.disconnect();
     discovery.closeSocket();
+    return rebootPending;
 }
 }
 
@@ -538,10 +537,17 @@ int main() {
     auto *memory=static_cast<u32 *>(memalign(0x1000,1024*1024));
     bool sockets=memory && R_SUCCEEDED(socInit(memory,1024*1024));
     bool rng=sockets && R_SUCCEEDED(sslcInit(0));
+#ifndef DUALINK_DIRECT
+    bool reboot=false;
+#endif
     if (C3D_Init(C3D_DEFAULT_CMDBUF_SIZE)) {
         if (C2D_Init(2048)) {
             C2D_Prepare();
+#ifndef DUALINK_DIRECT
+            { pad::App app(sockets && rng); reboot=app.run(); }
+#else
             { pad::App app(sockets && rng); app.run(); }
+#endif
             C2D_Fini();
         }
         C3D_Fini();
@@ -550,5 +556,12 @@ int main() {
     if (sockets) socExit();
     free(memory);
     gfxExit();
+#ifndef DUALINK_DIRECT
+    // A failed load after boot services were patched needs a clean console.
+    if (reboot && R_SUCCEEDED(ptmSysmInit())) {
+        PTMSYSM_RebootAsync(0);
+        ptmSysmExit();
+    }
+#endif
     return 0;
 }

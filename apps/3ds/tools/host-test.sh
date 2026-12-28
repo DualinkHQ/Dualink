@@ -14,9 +14,9 @@ g++ "${flags[@]}" tools/check.cpp -o build/host-check
 g++ "${flags[@]}" -DDUALINK_LOOPBACK_TEST -Itools/host -Isource -I"$sdk/include" \
      tools/host/client.cpp source/link.cpp source/storage.cpp -pthread \
      -L"$sdk/library" -lmbedtls -lmbedcrypto -o build/client-test
-g++ "${flags[@]}" -Itools/host -Isource -I"$sdk/include" -include tools/host/application_api.hpp \
-     tools/host/selector-test.cpp source/selector.cpp -L"$sdk/library" -lmbedcrypto -o build/selector-test
+g++ "${flags[@]}" -Isource/ntr tools/host/ntr-payload-test.cpp source/ntr/payload_patch.cpp \
+     -o build/ntr-payload-test
 export UBSAN_OPTIONS=halt_on_error=1
 build/host-check
-python3 tools/host/selector-test.py
+python3 tools/host/ntr-payload-test.py
 python3 tools/host/interoperability.py

@@ -10,11 +10,8 @@ import tempfile
 
 root = Path("build")
 parser = argparse.ArgumentParser()
-mode = parser.add_mutually_exclusive_group()
-mode.add_argument("--local-cia", type=Path)
-mode.add_argument("--direct", action="store_true")
+parser.add_argument("--direct", action="store_true")
 args = parser.parse_args()
-local = args.local_cia
 outdir = root/"direct" if args.direct else root
 title = "000400000fd41b00"
 
@@ -50,30 +47,33 @@ check(header + 3*relocation + code+rodata+data-bss <= start and start+size <= le
       "3DSX boundaries")
 check(binary[start:start+size] == icon, "3DSX metadata mismatch")
 
+def system_calls(data):
+    allowed = set()
+    base = 0x200 + 0x170
+    for i in range(28):
+        word = struct.unpack_from("<I", data, base + i * 4)[0]
+        if 0xF00 <= (word >> 20) <= 0xF7F:
+            index, mask = (word >> 24) & 7, word & 0xFFFFFF
+            allowed.update(index * 24 + bit for bit in range(24) if mask & (1 << bit))
+    return allowed
+
 with tempfile.TemporaryDirectory(dir=root) as temporary:
     base = Path(temporary)
     extracted = base/"exefs"
     logo = base/"launch.lz11"
-    romfs = base/"romfs"
-    extra = ["--romfsdir="+str(romfs)] if local else []
+    exheader = base/"exheader.bin"
     report = subprocess.run([str(root/"tools/ctrtool"), "--exefsdir="+str(extracted),
-                             "--logo="+str(logo), "--decompresscode", *extra, str(local or outdir/"Dualink.cia")],
+                             "--exheader="+str(exheader), "--logo="+str(logo),
+                             "--decompresscode", str(outdir/"Dualink.cia")],
                             check=True, capture_output=True, text=True).stdout
-    if local:
-        installer = romfs/"BootNTRSelector-PabloMK7-Banner.cia"
-        check(list(romfs.rglob("*")) == [installer], "Unexpected local setup files")
-        check(hashlib.sha256(installer.read_bytes()).hexdigest() ==
-              "eed19b0e5c9a47a0f17863bee70d3322b8ac536b98c566762880951e668be82d",
-              "Local selector verification failed")
-    else:
-        check(re.search(r"RomFS size:\s+0x0+\b",report,re.I), "Unwanted RomFS in standard CIA")
+    check(re.search(r"RomFS size:\s+0x0+\b",report,re.I), "Unexpected RomFS in CIA")
     for pattern in (r"CiaHeader:", r"TitleId:\s+"+title, r"Program id:\s+"+title,
                     r"Name:\s+Dualink", r"Logo size:\s+0x0*2000\b", r"IsSnakeOnly:\s+false",
                     r"Main thread priority:\s+48",r"Code stack size:\s+0x00040000",
                     r"Direct SDMC", r"soc:U", r"ssl:C", r"mvd:STD", r"dsp::DSP"):
         check(re.search(pattern,report,re.I), "CIA metadata mismatch: "+pattern)
-    check(bool(re.search(r"\bam:u\b", report)) != args.direct, "Unexpected AM user access")
-    check(not re.search(r"am:(net|sys)\b", report), "unexpected AM service")
+    check(not re.search(r"am:(u|net|sys)\b", report), "Unexpected AM service")
+    check(bool(re.search(r"\bptm:sysm\b", report)) != args.direct, "Unexpected ptm:sysm access")
     expected_logo = (root/"prebuilt_homebrew_logo-padded.lz11").read_bytes()
     check(logo.is_file() and len(expected_logo) == 0x2000 and logo.read_bytes() == expected_logo,
           "CIA launch logo missing or altered")
@@ -82,17 +82,30 @@ with tempfile.TemporaryDirectory(dir=root) as temporary:
     check((extracted/"icon.bin").read_bytes() == icon, "CIA icon mismatch")
     check((extracted/"banner.bin").read_bytes() == artifact("bnr"), "CIA banner mismatch")
     code = (extracted/"code.bin").read_bytes()
+    loader_calls = {51, 52, 82, 84, 85, 102, 112, 113, 114, 123, 125}
+    calls = system_calls(exheader.read_bytes())
+    payloads = sorted(Path("assets/ntr").glob("ntr.hr.*.bin"))
+    check(len(payloads) == 7, "Expected seven NTR-HR payloads")
     if args.direct:
-        check(b"BootNTR" not in code and b"BootNTR" not in binary, "Launcher data present")
+        check(not (loader_calls & calls), "Unexpected loader system calls")
+        check(b"ntr.hr.boot.bin" not in code and b"ntr.hr.boot.bin" not in binary,
+              "NTR loader data present")
+        check(all(payload.read_bytes() not in code and payload.read_bytes() not in binary
+                  for payload in payloads), "NTR payload present in Direct build")
         check(b"Open viewer on PC" in code, "Viewer handoff missing")
-        check("selector.o" not in (outdir/"Dualink.map").read_text(), "Launcher linked")
+        symbols = (outdir/"Dualink.map").read_text()
+        check("ntr_launcher.o" not in symbols and "ntr_launch.o" not in symbols,
+              "NTR loader linked")
+    else:
+        check(loader_calls <= calls, "Loader system calls missing")
+        check(b"ntr.hr.boot.bin" in code, "NTR loader data missing")
+        check(all(payload.read_bytes() in code and payload.read_bytes() in binary
+                  for payload in payloads), "NTR payload missing from standard build")
+        check(b"Open viewer on PC" not in code, "Unexpected viewer handoff in standard build")
     for address, segment, _ in segments:
         check(code[address:address+len(segment)]==segment,"CIA code and ELF disagree")
 
 print("Verified ARM ELF segments, 3DSX, SMDH, CIA, launch logo, ExeFS, banner and title ID",title)
-if local:
-    print("Verified local selector in RomFS",hashlib.sha256(local.read_bytes()).hexdigest())
-    raise SystemExit(0)
 lines=[]
 for extension in ("3dsx","cia"):
     data=artifact(extension)

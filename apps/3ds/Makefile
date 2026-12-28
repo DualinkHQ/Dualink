@@ -13,8 +13,16 @@ CTR := $(DEVKITPRO)/libctru
 ARCH := $(ARM) -O2 -ffunction-sections -fdata-sections -D__3DS__
 INCLUDES := -Ibuild -I../../libs/protocol -I$(TLS)/include -isystem $(CTR)/include -isystem $(PORT)/include
 CXXFLAGS := $(ARCH) $(INCLUDES) -std=gnu++17 -Wall -Wextra -Wformat=2 -fno-rtti -fno-exceptions -MMD -MP
-OBJECTS := $(patsubst source/%.cpp,build/%.o,$(wildcard source/*.cpp))
-DIRECT_OBJECTS := $(patsubst build/%.o,build/direct/%.o,$(filter-out build/selector.o,$(OBJECTS)))
+CFLAGS := $(ARCH) $(INCLUDES) -std=gnu11 -Wall -Wextra -MMD -MP
+ASFLAGS := $(ARM)
+NTR_C := $(wildcard source/ntr/*.c)
+NTR_S := $(wildcard source/ntr/*.s)
+NTR_PAYLOADS := $(wildcard assets/ntr/ntr.hr.*.bin)
+NTR_OBJECTS := $(patsubst source/ntr/%.c,build/ntr/%.o,$(NTR_C)) \
+               $(patsubst source/ntr/%.cpp,build/ntr/%.o,$(wildcard source/ntr/*.cpp)) \
+               $(patsubst source/ntr/%.s,build/ntr/%.o,$(NTR_S))
+OBJECTS := $(patsubst source/%.cpp,build/%.o,$(wildcard source/*.cpp)) $(NTR_OBJECTS)
+DIRECT_OBJECTS := $(patsubst build/%.o,build/direct/%.o,$(filter-out build/ntr_launch.o $(NTR_OBJECTS),$(OBJECTS)))
 LDFLAGS := $(ARM) -specs=3dsx.specs -Wl,-Map,build/Dualink.map -L$(TLS)/library -L$(PORT)/lib -L$(CTR)/lib
 LIBS := -lmbedtls -lmbedcrypto -lturbojpeg -lcitro2d -lcitro3d -lctru -lm
 
@@ -32,6 +40,20 @@ $(TLS)/library/libmbedtls.a: build/.prepared source/tls_config.h
 
 build/%.o: source/%.cpp $(TLS)/library/libmbedtls.a
 	arm-none-eabi-g++ $(CXXFLAGS) -c $< -o $@
+
+build/ntr/%.o: source/ntr/%.c $(TLS)/library/libmbedtls.a
+	mkdir -p build/ntr
+	arm-none-eabi-gcc $(CFLAGS) -c $< -o $@
+
+build/ntr/%.o: source/ntr/%.cpp $(TLS)/library/libmbedtls.a
+	mkdir -p build/ntr
+	arm-none-eabi-g++ $(CXXFLAGS) -c $< -o $@
+
+build/ntr/%.o: source/ntr/%.s
+	mkdir -p build/ntr
+	arm-none-eabi-gcc $(ASFLAGS) -c $< -o $@
+
+build/ntr/ntr_payloads.o: $(NTR_PAYLOADS)
 
 build/direct/%.o: source/%.cpp $(TLS)/library/libmbedtls.a
 	mkdir -p build/direct

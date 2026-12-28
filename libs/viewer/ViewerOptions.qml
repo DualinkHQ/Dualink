@@ -436,10 +436,10 @@ Popup {
                     text: audio.selection === 0 ? box.label("No sound in playback or recordings.", "再生と録画の両方で音声を使いません。")
                         : box.muted ? box.label("Playback is muted. Recording still includes audio.", "再生は消音中です。録画には音声が入ります。")
                         : audio.selection === 1 && box.liveSession && box.monitor.audio === 1
-                            ? box.label("Check that BootNTR Selector started 3.6 HR. In the X + Y menu, check Audio Capture. Some games need a line input.",
-                                "BootNTR Selectorで「3.6 HR」を起動したか、X＋Yメニューの「Audio Capture」がオンか確認してください。ゲームによってはライン入力が必要です。")
-                        : audio.selection === 1 ? box.label("For wireless sound, select 3.6 HR in BootNTR Selector. You can also connect the headphone jack to a PC line input.",
-                            "ワイヤレス音声にはBootNTR Selectorの「3.6 HR」を使います。3DSのイヤホン端子とPCのライン入力をつなぐ方法もあります。")
+                            ? box.label("Check that Dualink loaded NTR-HR 3.6 HR. In the X + Y menu, check Audio Capture. Some games need a line input.",
+                                "DualinkでNTR-HR 3.6 HRを読み込んだか、X＋Yメニューの「Audio Capture」がオンか確認してください。ゲームによってはライン入力が必要です。")
+                        : audio.selection === 1 ? box.label("For wireless sound, load NTR-HR 3.6 HR from Dualink's Play on PC. You can also connect the headphone jack to a PC line input.",
+                            "ワイヤレス音声にはDualinkの「ゲームを映す」でNTR-HR 3.6 HRを読み込みます。3DSのイヤホン端子とPCのライン入力をつなぐ方法もあります。")
                         : box.label("Use a 48 kHz stereo input. Keep the PC speaker volume low to avoid feedback.",
                             "48 kHzのステレオ入力を使用します。ハウリングを防ぐためPCの音量は小さめにしてください。")
                 }

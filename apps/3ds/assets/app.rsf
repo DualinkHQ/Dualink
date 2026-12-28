@@ -37,7 +37,6 @@ AccessControlInfo:
     - 1f000000-1f5fffff:r
   ServiceAccessControl:
     - APT:U
-    - am:u
     - cfg:u
     - dsp::DSP
     - fs:USER
@@ -45,6 +44,7 @@ AccessControlInfo:
     - hid:USER
     - ir:rst
     - mvd:STD
+    - ptm:sysm
     - ptm:u
     - soc:U
     - ssl:C
@@ -80,6 +80,8 @@ AccessControlInfo:
     GetProcessInfo: 43
     ConnectToPort: 45
     SendSyncRequest: 50
+    OpenProcess: 51
+    OpenThread: 52
     GetProcessId: 53
     GetThreadId: 55
     GetResourceLimit: 56
@@ -87,13 +89,21 @@ AccessControlInfo:
     GetResourceLimitCurrentValues: 58
     Break: 60
     OutputDebugString: 61
+    InvalidateProcessDataCache: 82
+    FlushProcessDataCache: 84
+    StartInterProcessDma: 85
+    GetThreadList: 102
+    ControlProcessMemory: 112
+    MapProcessMemory: 113
+    UnmapProcessMemory: 114
+    Backdoor: 123
+    QueryProcessMemory: 125
 
 SystemControlInfo:
   StackSize: 0x40000
   SaveDataSize: 0K
   RemasterVersion: 0
   Dependency:
-    applications: 0x0004013000001502
     configuration: 0x0004013000001702
     codec: 0x0004013000001802
     audio: 0x0004013000001a02

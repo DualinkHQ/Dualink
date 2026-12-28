@@ -86,15 +86,12 @@ void App::compose() {
             button(132,177,178,49,Action::ReturnHome,tr(word::homeMenu));
         }
 #else
-        using S=Selector::State;
-        if (gameView.state()==S::Ready) return;
-        if (gameView.state()==S::Consent) {
-            button(10,177,102,49,Action::Back,tr(word::cancel));
-            button(120,177,190,49,Action::Install,tr(word::install),0,true);
-        } else if (gameView.state()==S::ChooseHR) {
-            button(120,177,190,49,Action::OpenSelector,tr(word::hrOpen),0,true);
-            button(10,177,102,49,Action::Back,tr(word::back));
-        } else if (gameView.state()==S::Checking || gameView.importing()) {
+        using S=NtrLaunch::State;
+        const S state=gameView.state();
+        if (state==S::Ready) return;
+        if (state==S::NeedsReboot) {
+            button(10,177,300,49,Action::Reboot,tr(word::reboot),0,true);
+        } else if (gameView.busy()) {
             button(10,177,300,49,Action::Back,tr(word::cancel));
         } else {
             button(10,177,146,49,Action::Back,tr(word::back));
@@ -179,7 +176,7 @@ void App::compose() {
 #ifdef DUALINK_DIRECT
         button(7,190,185,43,Action::Game,tr(word::notifyPC),0,true);
 #else
-        button(7,190,185,43,Action::Game,tr(isNew?word::playHRButton:word::playPC),0,true);
+        button(7,190,185,43,Action::Game,tr(word::playPC),0,true);
 #endif
         button(199,190,114,43,Action::Disconnect,tr(word::disconnect));
         break;
@@ -207,7 +204,7 @@ void App::drawHome() {
 #ifdef DUALINK_DIRECT
     label(tr(game?word::alreadyStreaming:word::onPc),200,210,366,.45f,soft,true);
 #else
-    label(tr(game?(isNew?word::hrWait:word::onConsole):word::onPc),200,210,366,.45f,soft,true);
+    label(tr(game?word::gameSubtitle:word::onPc),200,210,366,.45f,soft,true);
 #endif
 }
 void App::drawGameView() {
@@ -227,46 +224,29 @@ void App::drawGameView() {
     if (!paired) label(tr(word::returnHelp),160,140,284,.41f,aqua,true);
     else if (gameView.connecting()) label(pref.address,160,140,284,.49f,aqua,true);
 #else
-    using S=Selector::State;
+    using S=NtrLaunch::State;
     const S state=gameView.state();
-    const bool running=state==S::Checking || state==S::Installing;
-    const bool warning=state==S::Invalid || state==S::Unavailable || state==S::Conflict ||
-                       state==S::NoSpace || state==S::Failed || state==S::Manual;
-    label(tr(word::gameState[int(state)]),200,83,364,.63f,ink,true);
-    label(tr(word::gameHelp[int(state)]),200,120,364,.46f,soft,true);
-    if (running) {
-        rect(46,152,308,6,tile);
-        rect(46,152,3.08f*gameView.percent(),6,mint);
-    } else if (gameView.error()) {
-        char code[16];
-        std::snprintf(code,sizeof code,"0x%08lX",static_cast<unsigned long>(gameView.error()));
-        label(code,200,153,300,.45f,aqua,true);
-    } else if (state==S::Consent) label(tr(word::verified),200,155,368,.48f,mint,true);
-    label(tr(warning?word::manualSelector:online?word::gameSend:word::gameManual),
-          200,207,371,.44f,soft,true);
+    const int at=int(state);
+    const bool warning=state==S::WriteFailed || state==S::BootFailed || state==S::NeedsReboot;
+    label(tr(word::gameTitle),200,82,364,.60f,ink,true);
+    label(tr(word::gameState[at]),200,116,364,.48f,warning?aqua:soft,true);
+    if (gameView.busy()) {
+        rect(46,148,308,6,tile);
+        rect(46,148,3.08f*gameView.percent(),6,mint);
+    } else if (warning) {
+        label(gameView.error(),200,150,360,.43f,aqua,true);
+    }
+    label(tr(warning || state==S::Ready ? word::gameHelp[at] : word::gameFooter),
+          200,207,371,.42f,soft,true);
     C2D_TargetClear(bottom,night);
     C2D_SceneBegin(bottom);
     roundBox(10,11,300,151,11,screen);
-    label("BootNTR Selector",160,38,270,.60f,ink,true);
-    label("NTR-HR   v0.3.9.0    /    "+std::string(tr(word::regular)),160,65,272,.45f,mint,true);
+    label("NTR-HR 3.6 HR",160,38,270,.60f,ink,true);
+    label(tr(word::cardSubtitle),160,65,272,.45f,mint,true);
     rect(27,83,266,1,edge);
-    if (state==S::ChooseHR) {
-        label(tr(word::hrSetup),160,107,273,.43f,ink,true);
-        label(tr(word::hrPick),160,135,273,.45f,mint,true);
-    } else if (state==S::Ready) {
-        label(tr(word::gameHelp[int(S::Ready)]),160,120,276,.44f,aqua,true);
-    } else if (state==S::Conflict || state==S::Manual || state==S::Unavailable) {
-        label("HOME     >     BootNTR Selector",160,109,267,.47f,ink,true);
-        label("000400000EB00000",160,135,268,.4f,soft,true);
-    } else if (gameView.bundled()) {
-        label(tr(word::bundledSource),160,99,271,.40f,mint,true);
-        label(tr(word::selectorRole),160,119,273,.42f,ink,true);
-        if (state==S::Consent) label(tr(word::once),160,141,270,.39f,soft,true);
-    } else {
-        label(tr(word::gameSource),160,99,271,.38f,soft,true);
-        label("sdmc:/cias/",160,119,270,.40f,aqua,true);
-        label("BootNTRSelector-PabloMK7-Banner.cia",160,141,278,.40f,ink,true);
-    }
+    label(tr(word::cardRequirement),160,107,273,.43f,ink,true);
+    label(state==S::NeedsReboot?tr(word::reboot):"sdmc:/3ds/Dualink/ntr/",
+          160,137,273,.42f,state==S::NeedsReboot?aqua:soft,true);
 #endif
 }
 void App::drawButtons() {
@@ -287,7 +267,7 @@ void App::drawButtons() {
 #ifdef DUALINK_DIRECT
             label(tr(game?word::existingStream:word::pcSubtitle),b.x+70,b.y+54,194,.4f,
 #else
-            label(tr(game?(isNew?word::playHR:word::playSubtitle):word::pcSubtitle),b.x+70,b.y+54,194,.4f,
+            label(tr(game?word::gameSubtitle:word::pcSubtitle),b.x+70,b.y+54,194,.4f,
 #endif
                   game?mint:pale);
             chevron(b.x+b.w-23,b.y+b.h/2,1,accent);
