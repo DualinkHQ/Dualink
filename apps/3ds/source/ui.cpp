@@ -37,6 +37,8 @@ void App::compose() {
                 button(10,60,40,47,Action::PrevPC,"<");
                 button(56,60,208,47,Action::Pair,std::string(tr(word::choose))+"  "+pc.name,0,true);
                 button(270,60,40,47,Action::NextPC,">");
+            } else if (!target.empty()) {
+                button(10,60,300,47,Action::Retry,std::string(tr(word::retryPC))+"  "+target,0,true);
             }
             if (!pref.address.empty()) {
                 button(10,128,174,43,Action::Reconnect,tr(word::reconnect));
@@ -162,9 +164,9 @@ void App::render() {
         if (observed!=LinkState::Idle) {
             label(tr(word::state[int(observed)]),160,80,304,.57f,ink,true);
         } else {
-            if (discovery.peers.empty())
+            if (discovery.peers.empty() && target.empty())
                 label(tr(canNetwork?word::waitKey:word::unavailable),160,83,304,.46f,soft,true);
-            else {
+            else if (!discovery.peers.empty()) {
                 auto &p=discovery.peers[pcIndex];
                 label(p.ip+"   "+number(pcIndex+1)+" / "+number(discovery.peers.size()),160,117,300,.39f,aqua,true);
             }

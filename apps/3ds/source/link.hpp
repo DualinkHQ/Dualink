@@ -48,12 +48,14 @@ class Link {
     void cleanup();
 public:
     std::atomic<LinkState> state{LinkState::Idle};
+    std::atomic<int> diagnostic{0};
     bool pairing{};
     Link();
     ~Link();
     Link(const Link &) = delete;
     void connectTo(const std::string &ip, const Bytes &key, const Bytes &greeting);
     void disconnect();
+    void requestStop() { stop=true; }
     void suspendInput();
     bool send(Type type, const Bytes &body = {});
     bool pop(Message &message);

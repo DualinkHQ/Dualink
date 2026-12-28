@@ -44,6 +44,7 @@ int entropy(void *, unsigned char *buf, size_t size) {
 }
 struct Channel {
     int fd{-1};
+    int diagnostic=0;
     mbedtls_ctr_drbg_context rng{};
     mbedtls_ssl_context tls{};
     mbedtls_ssl_config config{};
@@ -60,7 +61,7 @@ struct Channel {
     }
     bool dial(const std::string &address, const std::atomic<bool> &stop) {
         fd = socket(AF_INET, SOCK_STREAM, 0);
-        if (fd < 0 || !nonblocking(fd)) return false;
+        if (fd < 0 || !nonblocking(fd)) { diagnostic=errno; return false; }
         sockaddr_in to{};
         to.sin_family = AF_INET;
         to.sin_port = htons(dl::Port);
@@ -68,17 +69,31 @@ struct Channel {
         int yes = 1;
         setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &yes, sizeof yes);
         if (!connect(fd, reinterpret_cast<sockaddr *>(&to), sizeof to)) return true;
-        if (errno != EINPROGRESS && !transient()) return false;
+        if (errno==EISCONN) return true;
+        if (errno != EINPROGRESS && errno!=EALREADY && !transient()) { diagnostic=errno; return false; }
         pollfd p{fd, POLLOUT, 0};
-        for (int t = 0; t < 120 && !stop; ++t) {
+        for (int t = 0; t < 200 && !stop; ++t) {
             int r = poll(&p, 1, 40);
-            if (r < 0 && !transient()) break;
+            if (r < 0 && !transient()) { diagnostic=errno; return false; }
             if (r > 0) {
+                // Confirm completion using the actual peer, independently of
+                // platform-specific SO_ERROR result conventions.
+                sockaddr_in peer{};
+                socklen_t length=sizeof peer;
+                if (getpeername(fd,reinterpret_cast<sockaddr*>(&peer),&length)>=0 &&
+                    peer.sin_addr.s_addr==to.sin_addr.s_addr && peer.sin_port==to.sin_port) return true;
                 int error{};
                 socklen_t n = sizeof error;
-                return (p.revents & POLLOUT) && getsockopt(fd, SOL_SOCKET, SO_ERROR, &error, &n) == 0 && !error;
+                const int status=getsockopt(fd,SOL_SOCKET,SO_ERROR,&error,&n);
+                if (status>=0 && error) { diagnostic=error; return false; }
+                if (p.revents & (POLLERR|POLLHUP|POLLNVAL)) {
+                    diagnostic=status<0?errno:ECONNREFUSED;
+                    return false;
+                }
+                if (p.revents & POLLOUT) return true;
             }
         }
+        diagnostic=ETIMEDOUT;
         return false;
     }
     bool authenticate(const Bytes &key, const std::atomic<bool> &stop) {
@@ -97,7 +112,7 @@ struct Channel {
         while (!stop && osGetTime() - begin < 8000) {
             const int n = mbedtls_ssl_handshake(&tls);
             if (!n) return true;
-            if (!pending(n)) break;
+            if (!pending(n)) { diagnostic=n; return false; }
             svcSleepThread(2000000);
         }
         return false;
@@ -181,6 +196,7 @@ void Link::disconnect() {
 }
 void Link::connectTo(const std::string &ip, const Bytes &key, const Bytes &greeting) {
     cleanup();
+    diagnostic=0;
     if (!usableIP(ip) || (key.size() != 4 && key.size() != 32)) {
         state = LinkState::Invalid;
         return;
@@ -244,9 +260,9 @@ bool Link::deliver(Message message) {
 }
 void Link::run() {
     Channel ch;
-    if (!ch.dial(address, stop)) { state = LinkState::Unreachable; return; }
+    if (!ch.dial(address, stop)) { diagnostic=ch.diagnostic; state = LinkState::Unreachable; return; }
     state = LinkState::Handshake;
-    if (!ch.authenticate(secret, stop)) { state = LinkState::Auth; return; }
+    if (!ch.authenticate(secret, stop)) { diagnostic=ch.diagnostic; state = LinkState::Auth; return; }
     mbedtls_platform_zeroize(secret.data(), secret.size());
     state = LinkState::Approval;
     u32 tx{}, rx{};

@@ -87,6 +87,7 @@ void App::pair(std::string ip, bool reconnect) {
     }
     discovery.closeSocket();
     searching=waitForget=false;
+    pcIndex=0;
     target=ip;
     auto flags=Byte(isNew | media.capabilities(isNew) | (gyro?8:0));
     Bytes hello{flags,battery};
@@ -107,6 +108,8 @@ void App::drop(Words why) {
     tab=Tab::Pad;
     focus=0;
     observed=LinkState::Idle;
+    pcIndex=0;
+    searching=canNetwork && discovery.open();
     say(why);
 }
 void App::resetInput() {
@@ -164,7 +167,13 @@ bool App::read(Message &msg) {
 bool App::sync() {
     auto s=link.state.load();
     if (s!=observed) {
-        if (s>=LinkState::Unreachable) { drop(word::state[int(s)]); return false; }
+        if (s>=LinkState::Unreachable) {
+            const int code=link.diagnostic.load();
+            drop(word::state[int(s)]);
+            if (code) notice+=std::string(s==LinkState::Auth?"  TLS ":"  TCP ")+std::to_string(code);
+            noticeUntil=now+30000;
+            return false;
+        }
         observed=s;
     }
     Message msg;
@@ -193,6 +202,7 @@ void App::handle(Action act, int value) {
         break;
     }
     case Action::Reconnect: pair(pref.address,true); break;
+    case Action::Retry: if (!target.empty()) pair(target,false); break;
     case Action::Forget:
         if (waitForget) {
             say(pref.forget()?word::unpaired:word::notSaved);
@@ -355,9 +365,16 @@ void App::tick() {
         suspend=false;
         discovery.closeSocket();
         searching=false;
-        if (observed!=LinkState::Idle) drop(word::disconnected);
+        drop(word::disconnected);
+        compose();
+        render();
+        return;
     }
-    sync();
+    if (!sync()) {
+        compose();
+        render();
+        return;
+    }
     if (online && now>=lastShell && now-lastShell>=100) reportShell(LidSample::Poll);
     compose();
     if (!buttons.empty()) {
@@ -391,6 +408,12 @@ void App::run() {
         }
         // Never treat a HOME transition or network loss as physical closure.
         if (event==APTHOOK_ONSLEEP) app.reportShell(LidSample::EnterSleep);
+        if (event==APTHOOK_ONSUSPEND && !app.keyboardOpen) {
+            // Cancel connect/handshake while the app still owns its services.
+            app.link.requestStop();
+            app.discovery.closeSocket();
+            app.searching=false;
+        }
         if (event==APTHOOK_ONWAKEUP) app.reportShell(LidSample::Wake);
     },this);
     while (aptMainLoop()) {
@@ -398,11 +421,18 @@ void App::run() {
         if (extra) irrstScanInput();
         held=hidKeysHeld();
         down=hidKeysDown();
-        if (observed==LinkState::Idle && down&KEY_START) break;
+        if (observed==LinkState::Idle && down&KEY_START) {
+            // Only the explicit in-app exit still owns the display.
+            C3D_FrameSync();
+            break;
+        }
         tick();
     }
     aptUnhook(&hook);
-    C3D_FrameSync();
+    // HOME can close the app after GSP ownership has been released.
+    // Waiting for another frame here can stall shutdown indefinitely.
+    link.disconnect();
+    discovery.closeSocket();
 }
 }
 

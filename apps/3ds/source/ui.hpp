@@ -6,7 +6,7 @@
 
 namespace pad {
 enum class Action {
-    None, Discover, Manual, Pair, Reconnect, Forget, Language, PrevPC, NextPC, Disconnect,
+    None, Discover, Manual, Pair, Retry, Reconnect, Forget, Language, PrevPC, NextPC, Disconnect,
     Tab, Left, Right, Drag, Keyboard, Run, Page, SwitchSource, ChooseFile,
     CopyFile, Refresh, Stop, Profile, ToggleMode, Mute, Gyro, Pause
 };
