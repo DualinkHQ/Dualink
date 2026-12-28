@@ -1,6 +1,6 @@
 # Dualink
 
-[English](README.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [简体中文](README.zh-CN.md) · **繁體中文**
+[English](README.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [简体中文](README.zh-CN.md) · **繁體中文** · [Français](README.fr.md)
 
 [官方網站](https://dualink.riyo.me/zh-tw/) · [建置結果](https://github.com/DualinkHQ/Dualink/actions) · [下載](https://github.com/DualinkHQ/Dualink/releases)
 
