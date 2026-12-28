@@ -12,7 +12,7 @@ struct Spec {
     QColor shell{"#235596"},inner{"#223e63"};
     double angle=154,yaw=-7,pitch=17,zoom=1;
     int width=800,height=720;
-    bool preview=false,mapping=false;
+    bool preview=false,mapping=false,fitWindow=false;
 };
 struct Frame {
     QImage housing,ids;

@@ -55,6 +55,7 @@ Item {
         angle: body.lidAngle
         yaw: body.yaw
         pitch: body.pitch
+        fitWindow: body.fitWindow
         zoom: body.fitWindow ? 1 : body.zoom
         mapping: body.mapping
         assignment: body.assignment

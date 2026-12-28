@@ -1,13 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="200" viewBox="0 0 1000 200" preserveAspectRatio="none">
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="320" viewBox="0 0 1600 320" preserveAspectRatio="none">
   <defs>
-    <linearGradient id="mist" x2="0" y2="1">
-      <stop stop-color="#fff" stop-opacity=".82"/>
-      <stop offset="1" stop-color="#ebfbff" stop-opacity="0"/>
+    <linearGradient id="water" x2="0" y2="1">
+      <stop stop-color="#edffff" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#bcf5ff" stop-opacity=".04"/>
     </linearGradient>
   </defs>
-  <g fill="url(#mist)">
-    <path d="M0 132Q24 132 47 141C61 112 86 103 109 112C110 58 170 35 201 83C235 72 254 94 258 120Q293 114 305 151Q357 150 385 200H0Z"/>
-    <path d="M359 200Q402 145 441 166C454 129 486 126 508 146C514 70 601 46 645 98C681 80 714 101 716 137Q761 122 785 169Q825 146 839 200Z"/>
-    <path d="M810 200Q836 153 863 159C868 66 908 43 938 72Q955 87 963 139Q982 132 1000 132V200Z"/>
-  </g>
+  <path fill="url(#water)" d="M0 120C285 35 526 38 800 120S1315 205 1600 120V320H0Z"/>
+  <path fill="url(#water)" opacity=".7" d="M0 159C306 247 531 232 800 159S1294 71 1600 159V320H0Z"/>
+  <path fill="none" stroke="#f2ffff" stroke-opacity=".68" stroke-width="1.2" d="M0 150C306 238 531 223 800 150S1294 62 1600 150"/>
 </svg>

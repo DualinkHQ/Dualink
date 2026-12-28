@@ -23,7 +23,7 @@ Popup {
     property bool liveSession: false
     property int activeSource: 1
     readonly property bool muted: !playback.checked || level.value === 0
-    readonly property string audioStatus: [box.label("Audio off","音声オフ"), box.label("Waiting for audio","音声を待っています"), box.label("Silence","無音"), box.label("Receiving audio","音声受信中"), box.label("Check audio output","再生機器を確認してください"), box.label("Input error","入力エラー"), box.label("Unsupported input","音源非対応")][monitor.audio]
+    readonly property string audioStatus: [box.label("Audio off","音声オフ"), box.label("Waiting for audio","音声を待っています"), box.label("Silence","無音"), box.label("Receiving audio","音声受信中"), box.label("Reconnecting audio output…","音声出力を再接続中…"), box.label("Input error","入力エラー"), box.label("Unsupported input","音源非対応")][monitor.audio]
     function soundTab(): void {
         tabs.currentIndex = 1
         picturePane.contentItem.contentY = 0
@@ -431,10 +431,10 @@ Popup {
                     text: audio.selection === 0 ? box.label("No sound in playback or recordings.", "再生と録画の両方で音声を使いません。")
                         : box.muted ? box.label("Playback is muted. Recording still includes audio.", "再生は消音中です。録画には音声が入ります。")
                         : audio.selection === 1 && box.liveSession && box.monitor.audio === 1
-                            ? box.label("Check that Dualink loaded NTR-HR 3.6 HR. In the X + Y menu, check Audio Capture. Some games need a line input.",
-                                "DualinkでNTR-HR 3.6 HRを読み込んだか、X＋Yメニューの「Audio Capture」がオンか確認してください。ゲームによってはライン入力が必要です。")
-                        : audio.selection === 1 ? box.label("For wireless sound, load NTR-HR 3.6 HR from Dualink's Play on PC. You can also connect the headphone jack to a PC line input.",
-                            "ワイヤレス音声にはDualinkの「ゲームを映す」でNTR-HR 3.6 HRを読み込みます。3DSのイヤホン端子とPCのライン入力をつなぐ方法もあります。")
+                            ? box.label("On the 3DS, press X + Y and turn on Audio Capture. Some games require a line-in cable.",
+                                "3DSでX＋Yを押し、Audio Captureをオンにしてください。ゲームによっては音声ケーブルが必要です。")
+                        : audio.selection === 1 ? box.label("For wired audio, connect the 3DS headphone jack to your PC and select the line input.",
+                            "有線で音を聴くには、3DSのイヤホン端子とPCをつなぎ、音源にライン入力を選びます。")
                         : box.label("Use a 48 kHz stereo input. Keep the PC speaker volume low to avoid feedback.",
                             "48 kHzのステレオ入力を使用します。ハウリングを防ぐためPCの音量は小さめにしてください。")
                 }
@@ -548,8 +548,9 @@ Popup {
             Label {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: box.label("Enable InputRedirection in Rosalina on the 3DS. F8 toggles input. Luma does not confirm delivery.",
-                                "実機の Rosalina で InputRedirection を有効にし、F8 で入力を切り替えます。実機への到達は確認できません。")
+                visible: !box.monitor.armed
+                text: box.label("To control the game from your PC, turn on InputRedirection in the 3DS Rosalina menu. Press F8 to start or stop control.",
+                                "PCでゲームを操作するには、3DSのRosalinaメニューでInputRedirectionをオンにします。F8で操作を開始・停止できます。")
             }
         }
     }

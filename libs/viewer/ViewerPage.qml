@@ -366,21 +366,22 @@ Item {
                     event.accepted = false
                     return
                 }
-                handle.origin = Qt.point(event.x, event.y)
-                handle.globalOrigin = handle.mapToGlobal(event.x, event.y)
+                handle.origin = Qt.point(floating.x, floating.y)
+                handle.globalOrigin = session.dragPosition()
                 handle.dragging = true
                 handle.moved = false
             }
             onPositionChanged: event => {
                 if (!handle.dragging)
                     return
-                const p = handle.mapToGlobal(event.x, event.y)
+                const p = session.dragPosition()
                 if (!handle.moved && Math.hypot(p.x - handle.globalOrigin.x, p.y - handle.globalOrigin.y) < 5)
                     return
                 if (!handle.moved)
                     session.arm(false)
                 handle.moved = true
-                session.moveDevice(floating, p, handle.origin)
+                session.moveDevice(floating, Qt.point(handle.origin.x + p.x - handle.globalOrigin.x,
+                                                      handle.origin.y + p.y - handle.globalOrigin.y))
             }
             onReleased: event => {
                 const restore = handle.dragging && !handle.moved && event.button === Qt.RightButton

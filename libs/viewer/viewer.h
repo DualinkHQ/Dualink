@@ -52,7 +52,8 @@ public:
     Q_INVOKABLE void setQuality(int quality, int mbps, bool automatic);
     Q_INVOKABLE void watchWindow(QObject *window);
     Q_INVOKABLE void sizeDevice(QObject *object, QPointF cursor, qreal steps);
-    Q_INVOKABLE void moveDevice(QObject *object, QPointF global, QPointF origin);
+    Q_INVOKABLE void moveDevice(QObject *window, QPointF position);
+    Q_INVOKABLE QPointF dragPosition() const { return mouseGlobal; }
     Q_INVOKABLE void refreshDevices();
     Q_INVOKABLE void start(const QVariantMap &options);
     Q_INVOKABLE void stop();
@@ -77,6 +78,7 @@ signals:
 
 private:
     bool eventFilter(QObject *window, QEvent *event) override;
+    QPointF mouseGlobal;
     dl::view::Receiver receiver;
     dl::view::Bindings bindings;
     int previousButtons = 0;

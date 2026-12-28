@@ -1,5 +1,12 @@
 # Changes
 
+## 0.0.6
+
+- Device only keeps the whole 3DS in view while you rotate it. Drag the window across monitors with the right mouse button.
+- The Windows viewer reopens the audio output if playback stalls or the default device changes. The video connection stays open.
+- The home screen and viewer use a softer moving background. Switches slide between states.
+- The Controls tab explains how to use F8 to control a game from the PC.
+
 ## 0.0.5
 
 - Select Dualink on the 3DS HOME Menu to see a 3D handheld with the Dualink logo. The icon now fills all four corners in both the CIA and 3DSX builds.

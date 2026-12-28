@@ -47,6 +47,7 @@ void ShellItem::launch(){
     dl::console::Spec spec;
     spec.model=modelIndex;spec.shell=shell;spec.inner=interior;spec.angle=angle;
     spec.yaw=yaw;spec.pitch=pitch;spec.zoom=zoom;spec.mapping=mapping;
+    spec.fitWindow=fitWindow;
     const auto dp=window()->effectiveDevicePixelRatio();
     spec.width=qMax(2,qRound(width()*dp));spec.height=qMax(2,qRound(height()*dp));
     spec.preview=settle.isActive();

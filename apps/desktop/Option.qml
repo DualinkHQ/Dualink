@@ -46,18 +46,42 @@ RowLayout {
             anchors.centerIn: parent
             border.color: toggle.visualFocus ? Theme.blue : toggle.checked ? "#008272" : Theme.dark ? "#637993" : "#869baa"
             border.width: toggle.visualFocus ? 2 : 1
+            id: track
+            property real progress: toggle.checked ? 1 : 0
+            Behavior on progress {
+                enabled: toggle.visible && (root.key === "motion" || Motion.enabled)
+                NumberAnimation { duration: 175; easing.type: Easing.OutCubic }
+            }
             gradient: Gradient {
-                GradientStop { position: 0; color: toggle.checked ? "#007f75" : Theme.dark ? "#0c1e30" : "#889eaf" }
-                GradientStop { position: 1; color: toggle.checked ? "#11cf96" : Theme.dark ? "#435e78" : "#c5d6e0" }
+                GradientStop { position: 0; color: Theme.dark ? "#0c1e30" : "#889eaf" }
+                GradientStop { position: 1; color: Theme.dark ? "#435e78" : "#c5d6e0" }
+            }
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 1
+                radius: 13
+                opacity: track.progress
+                gradient: Gradient {
+                    GradientStop { position: 0; color: "#007f75" }
+                    GradientStop { position: 1; color: "#11cf96" }
+                }
             }
             Glyph {
-                x: toggle.checked ? 6 : 32; y: 6
-                name: toggle.checked ? "check" : "minus"
-                ink: toggle.checked || Theme.dark ? "white" : "#425e76"
+                x: 6; y: 6
+                name: "check"
+                ink: "white"
+                opacity: Math.max(0, 2 * track.progress - 1)
+                width: 16; height: 16
+            }
+            Glyph {
+                x: 32; y: 6
+                name: "minus"
+                ink: Theme.dark ? "white" : "#425e76"
+                opacity: Math.max(0, 1 - 2 * track.progress)
                 width: 16; height: 16
             }
             KeySurface {
-                x: toggle.checked ? parent.width - width - 3 : 3
+                x: 3 + (track.width - width - 6) * track.progress
                 y: 2
                 width: 22; height: 24; radius: 11
                 dark: false; hot: toggle.hovered; pressed: toggle.down; focused: false

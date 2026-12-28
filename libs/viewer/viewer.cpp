@@ -6,6 +6,7 @@
 #include <QGuiApplication>
 #include <QKeySequence>
 #include <QKeyEvent>
+#include <QMouseEvent>
 #include <QMediaDevices>
 #include <QNetworkInterface>
 #include <QQuickWindow>
@@ -170,10 +171,9 @@ void fitWindow(QWindow *window, const QRect &area, QPoint pos, QSize size) {
 }
 }
 
-void GameMonitor::moveDevice(QObject *object, QPointF global, QPointF origin) {
-    auto *window = qobject_cast<QQuickWindow *>(object);
-    if (!window || !window->screen()) return;
-    fitWindow(window, deviceArea(window, global.toPoint()), (global - origin).toPoint(), window->size());
+void GameMonitor::moveDevice(QObject *object, QPointF position) {
+    if (auto *window = qobject_cast<QQuickWindow *>(object))
+        window->setPosition(position.toPoint());
 }
 
 void GameMonitor::sizeDevice(QObject *object, QPointF cursor, qreal steps) {
@@ -192,6 +192,10 @@ void GameMonitor::sizeDevice(QObject *object, QPointF cursor, qreal steps) {
 }
 
 bool GameMonitor::eventFilter(QObject *window, QEvent *event) {
+    // The window may have moved between queuing and delivering a mouse
+    // event. Reconstructing its screen position from local coordinates jumps.
+    if (event->type() == QEvent::MouseButtonPress || event->type() == QEvent::MouseMove)
+        mouseGlobal = static_cast<QMouseEvent *>(event)->globalPosition();
     // Reserve escape keys on the output windows before the focused game
     // surface can accept the event or an application shortcut can re-open it.
     if (event->type() == QEvent::ShortcutOverride || event->type() == QEvent::KeyPress) {

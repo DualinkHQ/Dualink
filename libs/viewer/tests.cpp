@@ -8,11 +8,13 @@
 #include <QtMath>
 #include <cmath>
 #include <QQuickWindow>
+#include <QMouseEvent>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QScreen>
 #include <QQmlApplicationEngine>
 #include <QTemporaryDir>
+#include <tuple>
 #include <QTest>
 #include <QTcpServer>
 #include <QTcpSocket>
@@ -50,6 +52,34 @@ class ViewerTests : public QObject {
     }
 
 private slots:
+    void entireDeviceFitsWindow() {
+        dl::console::Spec s;
+        s.fitWindow = true;
+        s.preview = true;
+        for (int model = 0; model < 6; ++model) {
+            s.model = model;
+            for (const QSize size : {QSize(320, 280), QSize(320, 520), QSize(550, 292)}) {
+                s.width = size.width();
+                s.height = size.height();
+                for (auto [yaw, pitch, angle] : {std::tuple{45, -36, 180}, {65, 54, 154},
+                                                {-28, 32, 139}, {118, 76, 95}, {-165, -42, 0}}) {
+                    s.yaw = yaw;
+                    s.pitch = pitch;
+                    s.angle = angle;
+                    const auto frame = dl::console::render(s);
+                    const auto &image = frame->housing;
+                    for (int x = 0; x < image.width(); ++x) {
+                        QVERIFY(!qAlpha(image.pixel(x, 0)));
+                        QVERIFY(!qAlpha(image.pixel(x, image.height()-1)));
+                    }
+                    for (int y = 0; y < image.height(); ++y) {
+                        QVERIFY(!qAlpha(image.pixel(0, y)));
+                        QVERIFY(!qAlpha(image.pixel(image.width()-1, y)));
+                    }
+                }
+            }
+        }
+    }
     void orbitKeepsMagnification() {
         dl::console::Spec s;
         s.width=540; s.height=300; s.preview=true;
@@ -289,6 +319,26 @@ private slots:
         QCOMPARE(pcm.state, Audible);
         pcm.pump(390000, 0);
         QCOMPARE(pcm.state, Waiting);
+    }
+    void continuousAudio() {
+        Audio pcm;
+        QVERIFY(pcm.open({}, false, false));
+        const QByteArray sound(audioBlock, 1);
+        qint64 now = 0;
+        for (int i = 0; i < 4096; ++i) {
+            now += 4900;
+            pcm.push(i & 255, sound, false);
+            const auto block = pcm.pump(now, 80);
+            if (i >= 3) {
+                QVERIFY(!block.isEmpty());
+                QCOMPARE(pcm.state, Audible);
+            }
+        }
+        pcm.pump(now += 500000, 80);
+        QCOMPARE(pcm.state, Waiting);
+        for (int i = 0; i < 4; ++i) pcm.push(210 + i, sound, false);
+        QVERIFY(!pcm.pump(now + 20000, 80).isEmpty());
+        QCOMPARE(pcm.state, Audible);
     }
     void movie() {
         Movie recording;
@@ -622,6 +672,23 @@ ApplicationWindow {
         QVERIFY(detached->flags().testFlag(Qt::FramelessWindowHint));
         QCOMPARE(detached->transientParent(), nullptr);
         QTest::qWait(300);
+        // A move still queued when the window moved can have stale local coordinates.
+        // Applying the same global pointer position twice must not move it twice.
+        if (QGuiApplication::platformName() == "offscreen") {
+            const QPoint start = detached->position();
+            const QPoint press(110, 120);
+            const QPoint delta(35, 18);
+            const QPoint target = detached->mapToGlobal(press) + delta;
+            QTest::mousePress(detached, Qt::RightButton, {}, press);
+            for (int i = 0; i < 2; ++i) {
+                QMouseEvent move(QEvent::MouseMove, press + delta + QPoint(i, 0), target,
+                                 Qt::NoButton, Qt::RightButton, Qt::NoModifier);
+                QCoreApplication::sendEvent(detached, &move);
+                QTRY_COMPARE(detached->position(), start + delta);
+            }
+            QTest::mouseRelease(detached, Qt::RightButton, {}, press);
+            detached->setPosition(start);
+        }
         if (qEnvironmentVariableIsSet("DUALINK_VIEWER_TEST_OUTPUT")) {
             QTRY_VERIFY_WITH_TIMEOUT(page->property("deviceReady").toBool(), 15000);
             QTest::qWait(200);
