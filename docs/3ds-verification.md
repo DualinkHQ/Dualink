@@ -1,4 +1,4 @@
-# Handheld verification · 0.1.0-alpha.1
+# Handheld verification · 0.0.1
 
 ## Results
 

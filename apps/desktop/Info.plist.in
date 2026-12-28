@@ -5,7 +5,7 @@
 <key>CFBundleExecutable</key><string>Dualink</string>
 <key>CFBundleIdentifier</key><string>io.github.dualinkhq.Dualink</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>0.1.0</string>
+<key>CFBundleVersion</key><string>0.0.1</string>
 <key>NSMicrophoneUsageDescription</key><string>Monitor the audio input selected for the 3DS viewer.</string>
 <key>NSLocalNetworkUsageDescription</key><string>Connect to a handheld on your local network.</string>
 <key>NSHighResolutionCapable</key><true/>

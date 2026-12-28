@@ -6,7 +6,7 @@ Dualink connects a PC and a Nintendo 3DS on a trusted LAN. The desktop app has a
 
 Try **Game viewer → 3D device**. The [console view](docs/console.md) puts live screens on one of six rotating models. Set the two case colors, choose a lid angle, or use a transparent device-only window. On Controller, click a physical button to edit the PC assignment. Use matching desktop and handheld builds for open/closed reporting.
 
-**0.1.0-alpha.1** is experimental and unsigned. Only software tests are available. Neither New nor Old hardware has been validated. See the [verification log](docs/verification.md) and [protocol](docs/wire.md).
+**0.0.1** is an unreleased, unsigned test build. Only software tests are available. Neither New nor Old hardware has been validated. See the [verification log](docs/verification.md) and [protocol](docs/wire.md).
 
 ## First session
 

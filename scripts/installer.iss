@@ -4,7 +4,7 @@
 [Setup]
 AppId=DualinkHQ.Dualink
 AppName=Dualink
-AppVersion=0.1.0-alpha.1
+AppVersion=0.0.1
 AppPublisher=DualinkHQ
 AppPublisherURL=https://dualinkhq.github.io/Website/
 AppSupportURL=https://github.com/DualinkHQ/Dualink/issues
@@ -15,7 +15,7 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\dist
-OutputBaseFilename=Dualink-0.1.0-alpha.1-windows-x64-setup
+OutputBaseFilename=Dualink-0.0.1-windows-x64-setup
 SetupIconFile=..\apps\desktop\dualink.ico
 UninstallDisplayIcon={app}\bin\Dualink.exe
 WizardStyle=modern
@@ -26,7 +26,7 @@ AllowNoIcons=yes
 CloseApplications=no
 RestartApplications=no
 UsePreviousAppDir=no
-VersionInfoVersion=0.1.0.1
+VersionInfoVersion=0.0.1.0
 
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"

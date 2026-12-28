@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(Dualink VERSION 0.1.0 LANGUAGES C CXX)
+project(Dualink VERSION 0.0.1 LANGUAGES C CXX)
 include(cmake/deps.cmake)
 find_package(Qt6 6.8.3 EXACT REQUIRED COMPONENTS Quick QuickControls2 Multimedia Network Test)
 qt_standard_project_setup(REQUIRES 6.8)
