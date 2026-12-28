@@ -99,7 +99,8 @@ Hub::Hub(QObject *parent):QObject(parent),host(new Host(&mailbox)){
     connect(host,&Host::profile,this,[this](int i){set("profile",i);});
     connect(host,&Host::emergency,this,[this]{set("input",false);emit panic();});
     connect(host,&Host::report,this,[this](QVariantMap v){
-        bool reload=status.value("busy").toBool()&&!v["busy"].toBool();
+        bool reload=(status.value("busy").toBool()&&!v["busy"].toBool())||
+                    status.value("revision").toULongLong()!=v["revision"].toULongLong();
         bool lost=status.value("active").toBool()&&!v["active"].toBool();
         if(v.value("active").toBool()&&!status.value("active").toBool()){
             const QStringList ids={"3DS","3DS XL","2DS","New 3DS","New 3DS XL","New 2DS XL"};
@@ -118,6 +119,11 @@ Hub::Hub(QObject *parent):QObject(parent),host(new Host(&mailbox)){
                 storeDevice();
                 emit changed();
             }
+        }
+        if (v.value("remote")!=resources.value("sdNames") || v.value("remoteSizes")!=resources.value("sdSizes")) {
+            resources["sdNames"]=v.value("remote");
+            resources["sdSizes"]=v.value("remoteSizes");
+            emit changed();
         }
         if(v!=status){status=std::move(v);emit updated();}
         if(reload)files();
@@ -213,7 +219,11 @@ void Hub::refresh(){
     files();sync();
 }
 void Hub::files(){
-    Transfer t;t.setRoot(data["share"].toString());resources["files"]=t.inventory();emit changed();
+    Transfer t;t.setRoot(data["share"].toString());
+    auto names=t.inventory();
+    resources["files"]=names;resources["fileSizes"]=t.sizes(names);
+    resources["folderReady"]=t.available();
+    emit changed();
 }
 void Hub::sync(){
     emit changed();
@@ -239,7 +249,8 @@ void Hub::set(QString key,QVariant value){
         data["audio"]=false;
     }
     if(key=="windows"){data[key]=value;refresh();return;}
-    if(key=="local"||key=="share")run("stop");
+    if(key=="local")run("stop");
+    if(key=="share"&&status["busy"].toBool())return;
     if(key=="ip"){
         QHostAddress ip(value.toString().trimmed());
         if(ip.protocol()!=QAbstractSocket::IPv4Protocol||!ip.isPrivateUse()||ip.isLoopback())value="";
@@ -258,7 +269,11 @@ void Hub::set(QString key,QVariant value){
     if((key.startsWith("mode")&&key!="model")||key.startsWith("key"))path=QString("profiles/%1/").arg(profile)+key;
     if(key!="video"&&key!="audio"&&key!="input"&&key!="source")prefs.setValue(path,value);
     if(deviceFields.contains(key))storeDevice();
-    if(key=="share")files();
+    if(key=="share"){
+        resources["sdNames"]=QStringList{};
+        resources["sdSizes"]=QVariantMap{};
+        files();
+    }
     sync();
 }
 void Hub::run(QString op,QString arg){

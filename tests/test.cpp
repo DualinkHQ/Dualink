@@ -113,6 +113,34 @@ private slots:
         QVERIFY(remote->send(Type::Input,QByteArray(24,1)));
         QTest::qWait(150);QCOMPARE(status["buttons"].toUInt(),0u);
     }
+    void changeShareWithoutReconnecting(){
+        QVERIFY(status["active"].toBool());
+        const auto previous=token;
+        cfg["share"]="";
+        host.configure(cfg);
+        QVERIFY(remote->send(Type::Get,"private.txt"));
+        QVERIFY(wait(Type::Cancel));
+        QTemporaryDir second;
+        QVERIFY(second.isValid());
+        cfg["share"]=second.path();
+        host.configure(cfg);
+        QVERIFY(wait(Type::List));
+        const auto file=QStringLiteral("写真.png").toUtf8();
+        QVERIFY(remote->send(Type::Entry,number(12345)+file));
+        QVERIFY(remote->send(Type::Entry,number(12345)+file));
+        QVERIFY(remote->send(Type::Entry,number(12)+"../bad"));
+        QVERIFY(remote->send(Type::EndList));
+        QTRY_COMPARE(status["remote"].toStringList(),QStringList{QString::fromUtf8(file)});
+        QCOMPARE(status["remoteSizes"].toMap().value(QString::fromUtf8(file)).toUInt(),12345u);
+        QVERIFY(!status["listing"].toBool());
+        cfg["share"]=home.path();
+        host.configure(cfg);
+        QVERIFY(wait(Type::List));
+        QVERIFY(remote->send(Type::EndList));
+        QTRY_VERIFY(status["remote"].toStringList().isEmpty());
+        QCOMPARE(previous,token);
+        QVERIFY(status["active"].toBool());
+    }
     void transfers(){
         QVERIFY(remote&&remote->ok());
         QByteArray data(20017,'z');data[0]='A';data[172]=0;
@@ -137,6 +165,13 @@ private slots:
         }
         QCOMPARE(received,data);
         auto digest=wait(Type::Digest);QVERIFY(digest);QCOMPARE(digest->body,hash);remote->send(Type::Done);
+        QVERIFY(wait(Type::List));
+        remote->send(Type::Entry,begin);
+        remote->send(Type::EndList);
+        QTRY_COMPARE(status["file"].toString(),QString("OK"));
+        QCOMPARE(status["fileName"].toString(),QString("sample.bin"));
+        QCOMPARE(status["revision"].toULongLong(),2ULL);
+        QVERIFY(status["toSD"].toBool());
         remote->send(Type::Get,"../file");QVERIFY(wait(Type::Cancel));
     }
     void reconnectAndRevoke(){

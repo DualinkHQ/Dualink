@@ -26,9 +26,22 @@ static bool regular(const QFileInfo &f){
     return !f.isSymbolicLink()&&!f.isJunction()&&f.isFile()&&f.size()<=MaxFile;
 }
 void Transfer::setRoot(QString directory){
-    clear();
+    reset();
     path=directory.isEmpty()?QString():QDir(directory).canonicalPath();
     root=QDir(path);
+}
+void Transfer::reset(){
+    clear();
+    status.clear();filename.clear();remote.clear();remoteSizes.clear();
+    listWait.invalidate();
+}
+QVariantMap Transfer::sizes(const QStringList &names) const {
+    QVariantMap result;
+    if(validRoot())for(const auto &name:names){
+        const QFileInfo file(root.filePath(name));
+        if(safeName(name.toUtf8())&&regular(file))result.insert(name,file.size());
+    }
+    return result;
 }
 bool Transfer::validRoot() const {
     return !path.isEmpty()&&!root.isRoot()&&QDir(path).canonicalPath()==path;
@@ -50,14 +63,22 @@ void Transfer::clear(){
 }
 void Transfer::cancel(Transport &peer,QString why){
     peer.send(Type::Cancel,why.toUtf8().left(128));
+    listWait.invalidate();
     clear();status=why;
 }
 void Transfer::command(Transport &peer,QString cmd,QString name){
     if(cmd=="cancel"){cancel(peer,"Cancelled");return;}
     if(!validRoot()){cancel(peer,"Select a shared subfolder");return;}
-    if(cmd=="list"){remote.clear();peer.send(Type::List);return;}
+    if(cmd=="list"){
+        if(!busy()&&!listing()){
+            remote.clear();remoteSizes.clear();
+            if(peer.send(Type::List))listWait.start();
+            if(status=="List timeout")status.clear();
+        }
+        return;
+    }
     if(busy()||!safeName(name.toUtf8())){cancel(peer,"Busy or invalid name");return;}
-    last.start();status=name;
+    last.start();filename=name;toSD=cmd=="push";status.clear();
     if(cmd=="pull"){
         if(QFileInfo::exists(root.filePath(name))){cancel(peer,"Already exists");return;}
         requested=name;
@@ -86,7 +107,7 @@ void Transfer::command(Transport &peer,QString cmd,QString name){
 }
 void Transfer::receive(Transport &peer,const Message &m){
     auto &b=m.body;
-    if(m.type==Type::Cancel){clear();status="Cancelled: "+QString::fromUtf8(b);return;}
+    if(m.type==Type::Cancel){listWait.invalidate();clear();status="Peer cancelled";return;}
     if(!validRoot()){cancel(peer,"Share disabled");return;}
     last.start();
     switch(m.type){
@@ -94,9 +115,13 @@ void Transfer::receive(Transport &peer,const Message &m){
         for(auto &name:inventory()) peer.send(Type::Entry,number(quint32(QFileInfo(root.filePath(name)).size()))+name.toUtf8());
         peer.send(Type::EndList);return;
     case Type::Entry:
-        if(remote.size()<100&&safeName(b.mid(4))&&unpack(b)<=MaxFile) remote<<QString::fromUtf8(b.mid(4));
+        if(listing()&&remote.size()<100&&safeName(b.mid(4))&&unpack(b)<=MaxFile){
+            auto name=QString::fromUtf8(b.mid(4));
+            if(!remoteSizes.contains(name))remote<<name;
+            remoteSizes.insert(name,unpack(b));
+        }
         return;
-    case Type::EndList:return;
+    case Type::EndList:listWait.invalidate();remote.sort(Qt::CaseInsensitive);return;
     case Type::Get:
         if(safeName(b)) {command(peer,"push",QString::fromUtf8(b));return;}
         break;
@@ -104,6 +129,7 @@ void Transfer::receive(Transport &peer,const Message &m){
         if((phase==Idle||phase==WaitBegin)&&safeName(b.mid(4))&&unpack(b)<=MaxFile){
             const QString name=QString::fromUtf8(b.mid(4));
             if(phase==WaitBegin&&name!=requested) break;
+            filename=name;toSD=false;status.clear();
             size=unpack(b); requested=name;
             if(QFileInfo::exists(root.filePath(name))||QFileInfo(root.filePath(name)).isSymbolicLink()){
                 cancel(peer,"Already exists");return;
@@ -111,7 +137,7 @@ void Transfer::receive(Transport &peer,const Message &m){
             if(QStorageInfo(path).bytesAvailable()<qint64(size)+4096){cancel(peer,"No space");return;}
             dest=std::make_unique<QTemporaryFile>(root.filePath(".dualink-XXXXXX"));
             if(!dest->open()){cancel(peer,"No write permission");return;}
-            phase=Receiving;status=name;peer.send(Type::Ready);return;
+            phase=Receiving;peer.send(Type::Ready);return;
         }
         break;
     case Type::Ready:if(phase==WaitReady){phase=Sending;return;}break;
@@ -124,17 +150,25 @@ void Transfer::receive(Transport &peer,const Message &m){
         if(phase==Receiving&&count==size&&hash.result()==b&&dest->flush()){
             dest->close();
             if(!dest->rename(root.filePath(requested))) {cancel(peer,"Cannot commit");return;}
-            dest->setAutoRemove(false);clear();status="OK";peer.send(Type::Done);return;
+            dest->setAutoRemove(false);clear();status="OK";++revision;peer.send(Type::Done);return;
         }
         break;
     case Type::Done:
-        if(phase==WaitDone){clear();status="OK";return;}
+        if(phase==WaitDone){
+            clear();status="OK";++revision;
+            if(!listing())command(peer,"list","");
+            return;
+        }
         break;
     default:break;
     }
     cancel(peer,"Invalid transfer or digest");
 }
 void Transfer::tick(Transport &peer){
+    if(listing()&&listWait.elapsed()>10000){
+        listWait.invalidate();
+        if(!busy())status="List timeout";
+    }
     if(!busy()) return;
     if(last.elapsed()>15000||!validRoot()){cancel(peer,"Transfer expired");return;}
     if(phase!=Sending||peer.backlog()>16384||last.elapsed()<16) return;

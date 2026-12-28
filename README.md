@@ -8,6 +8,8 @@ Try **Game viewer → 3D device**. The [console view](docs/console.md) puts live
 
 **0.0.1** is an unreleased, unsigned test build. An earlier build displayed both screens from a New 3DS XL. The new launcher handoff and installation flow still need device testing. See the [verification log](docs/verification.md) and [protocol](docs/wire.md).
 
+Controller keeps the 3D controls next to the selected mapping. Edit both shortcut pages in Action panel. In Files, choose a PC folder, connect a console and drag files between the two lists or use the directional transfer button. The PC folder can be changed without reconnecting. Only direct children are shared.
+
 ## Multiple devices
 
 Use **Add device** on Home for each additional console. Pair with a PIN or save an IP for viewing only. Select the device before reconnecting. **Manage** renames or removes that console. Switching ends the current session after confirmation and disables input and sharing. Pairing keys, addresses, case colors and shared folders are kept per device.

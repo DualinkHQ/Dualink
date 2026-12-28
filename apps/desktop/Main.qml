@@ -38,12 +38,14 @@ ApplicationWindow {
     readonly property bool waiting: !!Hub.live.state && Hub.live.state !== "idle" && Hub.live.state !== "error"
     property bool resumeGame: false
     property bool startPair: false
+    property bool connectingForFiles: false
     Settings {
         category: "geometry"
         property alias width: root.width
         property alias height: root.height
     }
     function go(index: int): void {
+        if (index !== 2) connectingForFiles=false
         root.page = index
     }
     function play(): void {
@@ -194,6 +196,9 @@ ApplicationWindow {
         function onPanic(): void { root.stop() }
         function onUpdated(): void {
             if (Hub.live.state === "confirm") root.go(2)
+            if (root.connectingForFiles && Hub.live.active) root.go(5)
+            if (Hub.live.state === "idle" && root.page === 2 && !change.visible)
+                root.connectingForFiles=false
             root.readyToLaunch()
         }
         function onGameRequested(): void {
@@ -264,7 +269,13 @@ ApplicationWindow {
             Remote { onRequestStart: pair => root.remote(pair); onEditNetwork: network.open() }
             Controls { onConfigureDevice: appearance.open() }
             Panel {}
-            Files {}
+            Files {
+                onConnectHandheld: {
+                    root.connectingForFiles=true
+                    if (root.waiting) root.go(2)
+                    else root.remote(!Hub.live.paired)
+                }
+            }
             SettingsPage {}
         }
     }
