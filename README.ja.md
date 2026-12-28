@@ -1,8 +1,10 @@
 # Dualink
 
-[English](README.md) · [公式サイト](https://dualink.riyo.me/) · [ビルド結果](https://github.com/DualinkHQ/Dualink/actions) · [配布](https://github.com/DualinkHQ/Dualink/releases)
+[English](README.md) · **日本語** · [한국어](README.ko.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md)
 
-同じ LAN の PC と 3DS をつなぐ無料の独立した homebrew プロジェクトです。任天堂との提携はありません。初回版は未署名の実験版です。New 3DS LLで3.6 HRを起動した利用者から、ゲーム配信で60 fpsの表示と音声再生の報告があります。新版のNTR-HR読み込みは実機未確認です。[検証表](docs/verification.md)も確認してください。
+[公式サイト](https://dualink.riyo.me/ja/) · [ビルド結果](https://github.com/DualinkHQ/Dualink/actions) · [GitHub Releases](https://github.com/DualinkHQ/Dualink/releases)
+
+同じ LAN の PC と 3DS をつなぐ無料の独立した homebrew プロジェクトです。任天堂との提携はありません。初の公開版は v0.0.4 です。更新情報にはDualinkの署名があり、WindowsインストーラーにはAuthenticode署名がありません。New 3DS LLで3.6 HRを起動した利用者から、ゲーム配信で60 fpsの表示と音声再生の報告があります。新版のNTR-HR読み込みは実機未確認です。[検証表](docs/verification.md)も確認してください。
 
 「ゲームビューア」→「3D 本体」で6機種の[本体ビュー](docs/console.md)を使えます。内外の色、開き角度、背景透過の「本体のみ」表示を選べます。PC用の割り当ては「コントローラー」のボタンを直接クリックして編集します。開閉状態を送るには PC 版と 3DS 版を同時に更新してください。
 
