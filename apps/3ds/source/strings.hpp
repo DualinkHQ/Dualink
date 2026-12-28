@@ -15,8 +15,8 @@ constexpr Words pcSubtitle{"Touchpad, panel and files","タッチパッド・パ
 constexpr Words ways{"Choose a mode","使い方を選択"};
 constexpr Words onPc{"Use this system to control your computer.","この本体からPCをリモート操作します。"};
 constexpr Words back{"Back","戻る"};
-#ifdef DUALINK_DIRECT
-constexpr Words playPC{"Game viewer","ゲームビューア"};
+constexpr Words playPC{"Play on PC","ゲームを映す"};
+constexpr Words gameViewer{"Game viewer","ゲームビューア"};
 constexpr Words existingStream{"View an active stream","起動済みの配信を表示"};
 constexpr Words alreadyStreaming{"NTR-HR must already be running.","NTR-HRが起動している場合に使えます。"};
 constexpr Words viewFromPC{"Use this IP in the PC game viewer.","PCのゲームビューアに下のIPを入力します。"};
@@ -27,8 +27,6 @@ constexpr Words endControl{"Returning ends PC control.","HOMEに戻るとPC操�
 constexpr Words localExit{"No PC connection needed to exit.","PC未接続でもHOMEに戻れます。"};
 constexpr Words guideBack{"Back to Dualink","Dualinkに戻る"};
 constexpr Words homeMenu{"Return to HOME","HOMEに戻る"};
-#else
-constexpr Words playPC{"Play on PC","ゲームを映す"};
 constexpr Words gameSubtitle{"Loads NTR-HR, then exits to HOME.","NTR-HRを読み込み、HOMEに戻ります。"};
 constexpr Words gameTitle{"Load NTR-HR 3.6 HR","NTR-HR 3.6 HRを読み込む"};
 constexpr Words reboot{"Restart console","本体を再起動"};
@@ -53,7 +51,6 @@ constexpr Words gameHelp[] = {
 constexpr Words gameFooter{"A connected PC is notified when NTR-HR starts.","接続中のPCには起動時にビューア切替を通知します。"};
 constexpr Words cardSubtitle{"Bundled payload · regular mode","同梱ペイロード / 通常モード"};
 constexpr Words cardRequirement{"Requires Luma3DS v13+ (3GX loader).","Luma3DS v13以降（3GXローダー）が必要です。"};
-#endif
 constexpr Words state[] = {
     {"Choose your PC","接続先を選択"},
     {"Connecting…","接続中…"},

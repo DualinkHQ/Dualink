@@ -16,18 +16,16 @@ if [[ -z "${DEVKITPRO:-}" ]]; then
     fi
 fi
 if [[ -n "${DEVKITPRO:-}" ]]; then
-    make -j"$jobs" all direct
+    make -j"$jobs" all
 elif command -v docker >/dev/null; then
     python3 tools/prepare.py
     docker run --rm --user "$(id -u):$(id -g)" --network none \
         -v "$(realpath ../..):/repo" -w /repo/apps/3ds \
         devkitpro/devkitarm@sha256:116afba8df8453961de2936ffab20dd441edf4d682856c1ec8b0e53d7ed0bbf5 \
-        make -j"$jobs" all direct
+        make -j"$jobs" all
 else
     echo "Install devkitPro 3ds-dev and 3ds-libjpeg-turbo in WSL, or enable Docker with WSL integration." >&2
     exit 1
 fi
 python3 tools/package.py
 python3 tools/verify.py
-python3 tools/package.py --direct
-python3 tools/verify.py --direct

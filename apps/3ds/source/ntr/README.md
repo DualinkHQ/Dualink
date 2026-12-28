@@ -1,6 +1,6 @@
 # Bundled NTR-HR 3.6 HR loader
 
-This directory lets Dualink load the NTR-HR 3.6 HR runtime without BootNTR Selector. It is used only by the standard build.
+This directory lets Dualink load the NTR-HR 3.6 HR runtime without BootNTR Selector.
 
 ## Sources
 
@@ -23,4 +23,4 @@ Licenses: [BootNTR (MIT)](../../third_party/bootntr.txt), [NTR-HR (GPL-2.0)](../
 
 `ntr_launch.cpp` creates `sdmc:/3ds/Dualink/ntr/` and `sdmc:/3ds/Dualink/ntr/plugin/`, relocates the same embedded paths as BootNTR's `pathPatcher.c` (`ntr/payload_patch.cpp`) and writes the seven patched files there. It then calls the ported `bnBootNTR()`. The NTR-HR runtime reads its components and `ntr_settings.ini` from `sdmc:/3ds/Dualink/ntr/`.
 
-The loader requires Luma3DS v13 or newer with the 3GX loader (`plg:ldr`), the same environment as BootNTR Selector v0.3.9.0, and the extra system calls declared in `assets/app.rsf` (`OpenProcess`, `OpenThread`, `InvalidateProcessDataCache`, `FlushProcessDataCache`, `StartInterProcessDma`, `GetThreadList`, `ControlProcessMemory`, `MapProcessMemory`, `UnmapProcessMemory`, `Backdoor`, `QueryProcessMemory`) plus `ptm:sysm` for the restart prompt. The Direct build links neither these objects nor the payloads. The loader has not been tested on hardware; the payload relocation and output files are checked by `tools/host/ntr-payload-test.cpp` (run from `apps/3ds` by `tools/host-test.sh`).
+The loader requires Luma3DS v13 or newer with the 3GX loader (`plg:ldr`), the same environment as BootNTR Selector v0.3.9.0, and the extra system calls declared in `assets/app.rsf` (`OpenProcess`, `OpenThread`, `InvalidateProcessDataCache`, `FlushProcessDataCache`, `StartInterProcessDma`, `GetThreadList`, `ControlProcessMemory`, `MapProcessMemory`, `UnmapProcessMemory`, `Backdoor`, `QueryProcessMemory`) plus `ptm:sysm` for the restart prompt. The loader has not been tested on hardware; the payload relocation and output files are checked by `tools/host/ntr-payload-test.cpp` (run from `apps/3ds` by `tools/host-test.sh`).

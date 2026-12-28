@@ -26,7 +26,7 @@ int main() {
     assert(viewer.ready());
     viewer.cancel();
     assert(!viewer.ready());
-    std::cout << "Direct local viewer guide, Back and Return to HOME passed\n";
+    std::cout << "Local viewer guide, Back and Return to HOME passed\n";
     assert(dl::vectorTest());
     const dl::Header gameBytes{'D','L',1,17,0,0,0,5,0,0,0,0};
     assert(dl::header(dl::Type::Game,5,0)==gameBytes);
