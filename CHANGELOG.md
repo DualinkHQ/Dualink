@@ -2,6 +2,8 @@
 
 ## 0.0.1 (unreleased)
 
+Added a homebrew launch logo to the CIA and check its exact contents during packaging. The previous build had an empty launch logo region.
+
 Put mappings beside the controller and compacted both pages of the action panel. Added file sizes, filtering, drop targets, explicit progress, automatic list refresh and in-session folder changes.
 
 Rounded the desktop window and input controls, replaced platform file and color dialogs, added Lucide SVG icons, animated navigation and clarified the session indicator. The handheld models now have separate lid and base dimensions and aligned hinge pivots.

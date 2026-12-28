@@ -43,22 +43,28 @@ check(binary[start:start+size] == icon, "3DSX metadata mismatch")
 with tempfile.TemporaryDirectory(dir=root) as temporary:
     base = Path(temporary)
     extracted = base/"exefs"
+    logo = base/"launch.lz11"
     report = subprocess.run([str(root/"tools/ctrtool"), "--exefsdir="+str(extracted),
-                             "--decompresscode", str(root/"Dualink.cia")],
+                             "--logo="+str(logo), "--decompresscode", str(root/"Dualink.cia")],
                             check=True, capture_output=True, text=True).stdout
     for pattern in (r"CiaHeader:", r"TitleId:\s+"+title, r"Program id:\s+"+title,
-                    r"Name:\s+Dualink", r"Logo size:\s+0x0+\b", r"IsSnakeOnly:\s+false",
+                    r"Name:\s+Dualink", r"Logo size:\s+0x0*2000\b", r"IsSnakeOnly:\s+false",
                     r"Main thread priority:\s+48",r"Code stack size:\s+0x00040000",
                     r"Direct SDMC", r"soc:U", r"ssl:C", r"mvd:STD", r"dsp::DSP", r"am:u\b"):
         check(re.search(pattern,report,re.I), "CIA metadata mismatch: "+pattern)
     check(not re.search(r"am:(net|sys)\b", report), "unexpected AM service")
+    expected_logo = (root/"prebuilt_homebrew_logo-padded.lz11").read_bytes()
+    check(logo.is_file() and len(expected_logo) == 0x2000 and logo.read_bytes() == expected_logo,
+          "CIA launch logo missing or altered")
+    check(re.search(r"Logo hash:\s+"+hashlib.sha256(expected_logo).hexdigest(),report,re.I),
+          "NCCH launch logo hash mismatch")
     check((extracted/"icon.bin").read_bytes() == icon, "CIA icon mismatch")
     check((extracted/"banner.bin").read_bytes() == artifact("bnr"), "CIA banner mismatch")
     code = (extracted/"code.bin").read_bytes()
     for address, segment, _ in segments:
         check(code[address:address+len(segment)]==segment,"CIA code and ELF disagree")
 
-print("Verified ARM ELF segments, 3DSX, SMDH, CIA, ExeFS, banner and title ID",title)
+print("Verified ARM ELF segments, 3DSX, SMDH, CIA, launch logo, ExeFS, banner and title ID",title)
 lines=[]
 for extension in ("3dsx","cia"):
     data=artifact(extension)

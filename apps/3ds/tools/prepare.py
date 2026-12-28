@@ -24,6 +24,11 @@ def fetch(url, digest):
     return path
 
 if "--cia" in sys.argv:
+    # HOME reads this asset before the application starts. The SMDH and
+    # banner shown when selecting a title are separate files.
+    fetch("https://raw.githubusercontent.com/yellows8/ctr-logobuilder/"
+          "3f69b644d8c26d69da0de8e479140c12fdbd5f2b/prebuilt_homebrew_logo-padded.lz11",
+          "39289fce78aba33683a3727d3ce689480df09231d429b47fa82afd022e0b7b77")
     for binary, version, checksum in (
         ("makerom", "0.19.0", "287b809dec064e0ad597e3d272c49ecb7eed41693d5ee6fef9d8a8aa24c2497e"),
         ("ctrtool", "1.3.0", "f553194b0ab2b539457160231cf5651c554e148f17ec960fae63424e82582aa8")
