@@ -12,5 +12,6 @@ This software is based in part on the work of the Independent JPEG Group.
 | GCC 16.1 runtime | [Runtime Library Exception](https://www.gnu.org/licenses/gcc-exception-3.1.html) |
 | newlib | [License notices](newlib.txt) |
 | bannertool 1.2.3 | [MIT](bannertool.txt). Build tool for a silent, original banner. |
+| CIA launch screen | [yellows8, ctr-logobuilder](https://github.com/yellows8/ctr-logobuilder/tree/3f69b644d8c26d69da0de8e479140c12fdbd5f2b). The author provides the prebuilt homebrew logo for use with makerom. Used unmodified. |
 
 The system font and DSP component stay on the user's device. The package includes no firmware, game, console keys or external streaming runtime.
