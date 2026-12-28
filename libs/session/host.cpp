@@ -123,7 +123,8 @@ void Host::negotiate(){
     resetPacing();
     frames=fps=decoded=decodedFps=0;
     bytes=kbps=0;lastStats=now;
-    sound=false;loopback.stop();
+    sound=false;lastSound=-1;loopback.stop();
+    if(detail=="Audio")detail.clear();
     if(codec&&(flags&4)&&cfg["audio"].toBool()){
         sound=loopback.start(cfg["output"].toInt());
         if(!sound)detail="Audio";
@@ -241,12 +242,18 @@ void Host::streamAudio(){
     lastAudio=now;
     auto pcm=loopback.read();
     if(pcm.isEmpty()||tls->backlog()>49152)return;
+    const int scale=qBound(0,cfg.value("volume",80).toInt(),100);
+    bool signal=false;
     for(int i=0;i+1<pcm.size();i+=2){
-        auto scale=cfg.value("volume",80).toInt();
         auto s=qFromLittleEndian<qint16>(pcm.constData()+i);
-        qToLittleEndian<qint16>(qint16(s*scale/100),pcm.data()+i);
+        const auto sample=qint16(s*scale/100);
+        if(qAbs(int(sample))>4)signal=true;
+        qToLittleEndian<qint16>(sample,pcm.data()+i);
     }
-    bytes+=pcm.size();tls->send(Type::Audio,number(quint32(now))+pcm);
+    if(tls->send(Type::Audio,number(quint32(now))+pcm)){
+        bytes+=pcm.size();
+        if(signal)lastSound=now;
+    }
 }
 void Host::tick(){
     now=clock.elapsed();
@@ -300,6 +307,7 @@ void Host::stats(){
         {"active",active},{"lid",lid},{"paired",keys.saved.size()==32},{"code",QString::fromLatin1(keys.temporary)},
         {"ttl",int(qMax<qint64>(0,expires-now)/1000)},{"buttons",input.previous},{"pad",input.padActive},
         {"codec",codec},{"audio",sound},{"fps",fps},{"encode",encodeMs},{"rtt",rtt},{"kbps",kbps},{"skips",skips},
+        {"audioSignal",sound && lastSound>=0 && now-lastSound<800},
         {"decodedFps",decodedFps},{"frameRtt",video.turnaround},{"targetFps",target},
         {"quality",quality},{"queue",int(video.sent.size())},{"stats",system},{"progress",transfer.percent()},
         {"busy",transfer.busy()},{"file",transfer.status},{"remote",transfer.remote},

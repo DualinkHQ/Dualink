@@ -19,6 +19,20 @@ Popup {
     property string localIp
     signal addressEdited(string address)
     signal editNetwork()
+    signal reconnectSound()
+    property bool liveSession: false
+    property int activeSource: 1
+    readonly property bool muted: !playback.checked || level.value === 0
+    readonly property string audioStatus: japanese
+        ? ["音声オフ", "音声を待っています", "無音", "音声受信中", "再生機器を確認してください", "入力エラー", "音源非対応"][monitor.audio]
+        : ["Audio off", "Waiting for audio", "Silence", "Receiving audio", "Check audio output", "Input error", "Unsupported input"][monitor.audio]
+    function soundTab(): void {
+        tabs.currentIndex = 1
+        picturePane.contentItem.contentY = 0
+    }
+    function applyVolume(): void {
+        monitor.setVolume(playback.checked ? Math.round(level.value) : 0)
+    }
     onAboutToShow: { tabs.currentIndex = 0; advanced.checked = false; ipField.reset(); streamPane.contentItem.contentY = 0 }
     property url directory: monitor.defaultFolder
     property int filterMode: 1
@@ -32,11 +46,13 @@ Popup {
                                      "LS →", "LS ←", "LS ↑", "LS ↓", "RS →", "RS ←", "RS ↑", "RS ↓"]
 
     function configuration(): var {
+        activeSource = audio.selection
+        applyVolume()
         return {
             peer: box.peer, local: box.localIp, modern: box.modern, port: port.value,
             request: request.checked, mode: codec.currentIndex, quality: Math.round(quality.value),
             mbps: bandwidth.value, priority: priority.currentIndex, wide: wide.checked, automatic: autoTune.checked,
-            source: audio.currentIndex, monitor: playback.checked
+            source: activeSource, monitor: activeSource > 0
         }
     }
     function label(en: string, ja: string): string { return japanese ? ja : en }
@@ -169,6 +185,8 @@ Popup {
         property alias automatic: autoTune.checked
         property alias wide: wide.checked
         property alias request: request.checked
+        property alias soundLevel: level.value
+        property alias listen: playback.checked
     }
 
     PathPicker {
@@ -348,6 +366,7 @@ Popup {
             }
         }
         ScrollView {
+            id: picturePane
             visible: tabs.currentIndex === 1
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -356,21 +375,73 @@ Popup {
             ColumnLayout {
                 width: parent.width - 14
                 spacing: 12
-                Label { text: box.label("Audio source", "音源"); font.bold: true }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label { text: box.label("3DS audio", "ゲーム音声"); font.bold: true }
+                    Label {
+                        visible: box.liveSession
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignRight
+                        elide: Text.ElideRight
+                        text: box.audioStatus
+                        color: box.monitor.audio === 3 ? (box.dark ? "#52d7bc" : "#137561") : box.ink
+                    }
+                }
                 DropSelect { dark: box.dark;
                     id: audio
+                    objectName: "viewerAudioSource"
                     Layout.fillWidth: true
-                    model: [box.label("Off", "なし"), "NTR-HR · PCM"].concat(box.monitor.sources)
-                    currentIndex: 1
+                    model: [box.label("Off", "なし"), box.label("Wireless · NTR-HR (PCM)", "ワイヤレス · NTR-HR（PCM）")].concat(box.monitor.sources)
+                    // ComboBox selects row zero whenever its model is rebuilt,
+                    // including on translation or audio device discovery.
+                    property int selection: 1
+                    function syncSelection(): void { currentIndex = selection }
+                    Component.onCompleted: syncSelection()
+                    onModelChanged: Qt.callLater(syncSelection)
+                    onActivated: index => selection = index
+                }
+                VButton {
+                    objectName: "applyAudioSource"
+                    visible: box.liveSession && audio.selection !== box.activeSource
+                    enabled: box.monitor.movie !== 1
+                    primary: true
+                    dark: box.dark
+                    text: enabled ? box.label("Reconnect with this source", "再接続して音源を変更")
+                                  : box.label("Stop recording to change source", "録画を停止してから変更してください")
+                    onClicked: box.reconnectSound()
                 }
                 RowLayout {
-                    ChoiceCheck { id: playback; text: box.label("Monitor", "再生"); checked: true }
-                    Slider {
-                        Layout.fillWidth: true
-                        from: 0; to: 100; value: 65
-                        Accessible.name: box.label("Volume", "音量")
-                        onMoved: box.monitor.setVolume(Math.round(value))
+                    enabled: box.liveSession ? box.activeSource > 0 : audio.selection > 0
+                    ChoiceCheck {
+                        id: playback
+                        objectName: "viewerPlayback"
+                        text: box.label("Play on PC", "PC で再生")
+                        checked: true
+                        onToggled: box.applyVolume()
                     }
+                    Slider {
+                        id: level
+                        Layout.fillWidth: true
+                        from: 0; to: 100; value: 65; stepSize: 1
+                        enabled: playback.checked
+                        Accessible.name: box.label("Volume", "音量")
+                        onMoved: box.applyVolume()
+                    }
+                    Label { text: (playback.checked ? Math.round(level.value) : 0) + "%" }
+                }
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    color: box.dark ? "#b1bfd4" : "#51647c"
+                    text: audio.selection === 0 ? box.label("No sound in playback or recordings.", "再生と録画の両方で音声を使いません。")
+                        : box.muted ? box.label("Playback is muted. Recording still includes audio.", "再生は消音中です。録画には音声が入ります。")
+                        : audio.selection === 1 && box.liveSession && box.monitor.audio === 1
+                            ? box.label("Check that BootNTR Selector started 3.6 HR. In the X + Y menu, check Audio Capture. Some games need a line input.",
+                                "BootNTR Selectorで「3.6 HR」を起動したか、X＋Yメニューの「Audio Capture」がオンか確認してください。ゲームによってはライン入力が必要です。")
+                        : audio.selection === 1 ? box.label("For wireless sound, select 3.6 HR in BootNTR Selector. You can also connect the headphone jack to a PC line input.",
+                            "ワイヤレス音声にはBootNTR Selectorの「3.6 HR」を使います。3DSのイヤホン端子とPCのライン入力をつなぐ方法もあります。")
+                        : box.label("Use a 48 kHz stereo input. Keep the PC speaker volume low to avoid feedback.",
+                            "48 kHzのステレオ入力を使用します。ハウリングを防ぐためPCの音量は小さめにしてください。")
                 }
                 Label { text: box.label("Display & capture", "表示と保存"); font.bold: true }
                 DropSelect { dark: box.dark;
@@ -398,13 +469,6 @@ Popup {
                         textFormat: Text.PlainText
                         text: box.directory.toString()
                     }
-                }
-                Label {
-                    Layout.fillWidth: true
-                    wrapMode: Text.Wrap
-                    text: box.japanese
-                        ? ["音声オフ", "音声待機", "無音", "音声受信", "再生不可", "入力エラー", "音源非対応"][box.monitor.audio]
-                        : ["Audio off", "Waiting for audio", "Silence", "Audio in", "No output", "Input error", "Unsupported input"][box.monitor.audio]
                 }
             }
         }

@@ -46,6 +46,28 @@ PageBody {
     }
     Option { key: "input"; label: Theme.t("Allow PC control","PC 操作を許可") }
     Option { key: "audio"; label: Theme.t("Share system audio","音声を共有"); enabled: Hub.cfg.video }
+    Label {
+        objectName: "remoteAudioStatus"
+        Layout.fillWidth: true
+        wrapMode: Text.Wrap
+        color: Hub.cfg.audio && Hub.live.audioSignal ? (Theme.dark ? "#54d8ba" : "#147961") : Theme.dim
+        text: !Hub.cfg.video ? Theme.t("Turn on Share picture to send PC audio to the 3DS.", "PCの音を3DSに送るには「映像を共有」をオンにします。")
+            : !Hub.cfg.audio ? Theme.t("Shares all sound on the selected output.", "選んだ再生デバイスの音がすべて3DSに送られます。")
+            : !Hub.live.active ? Theme.t("Audio starts when the 3DS connects.", "3DSの接続後に音声共有が始まります。")
+            : !(Hub.live.flags & 4) ? Theme.t("The 3DS could not start its DSP audio service.", "3DSで音声機能（DSP）を開始できません。")
+            : !Hub.live.codec ? Theme.t("On the 3DS, switch from controller mode to PC remote.", "3DS側を操作専用からPCリモートに切り替えてください。")
+            : !Hub.live.audio ? Theme.t("Cannot capture audio. Check the playback device below.", "音声を取得できません。下の再生デバイスを確認してください。")
+            : Hub.cfg.volume === 0 ? Theme.t("Volume is set to zero.", "送信音量が0です。")
+            : Hub.live.audioSignal ? Theme.t("Sending audio. Check the 3DS volume and mute setting.", "音声を送信中です。3DSの音量と消音設定を確認してください。")
+            : Theme.t("Waiting for sound. Choose the output playing your audio.", "音声を待っています。PCで音が出ている再生デバイスを選んでください。")
+    }
+    ColumnLayout {
+        visible: Hub.cfg.video && Hub.cfg.audio
+        Layout.fillWidth: true
+        spacing: 10
+        Option { key: "output"; kind: "choice"; label: Theme.t("Playback device","再生デバイス"); choices: Hub.info.outputs }
+        Option { key: "volume"; label: Theme.t("Send volume","送信音量"); kind: "range"; suffix: " %" }
+    }
     CmdButton {
         text: remotePage.advanced ? Theme.t("Hide advanced settings","詳細設定を閉じる") : Theme.t("More sharing options","共有の詳細設定")
         onClicked: remotePage.advanced=!remotePage.advanced
@@ -100,8 +122,5 @@ PageBody {
     Option { visible: !Hub.cfg.lowLatency; key: "auto"; label: Theme.t("Adaptive quality","画質を自動調整") }
     Option { visible: !Hub.cfg.lowLatency; key: "quality"; label: Theme.t("Quality limit","画質上限"); kind: "range"; low: 20; high: 90 }
     Option { visible: !Hub.cfg.lowLatency; key: "fps"; label: Theme.t("Frame rate limit","フレームレート上限"); kind: "range"; low: 1; high: 60; suffix: " fps" }
-    Section { text: Theme.t("System audio","システム音声") }
-    Option { key: "output"; kind: "choice"; label: Theme.t("Playback device","再生デバイス"); choices: Hub.info.outputs }
-    Option { key: "volume"; label: Theme.t("Volume","音量"); kind: "range"; suffix: " %" }
     }
 }

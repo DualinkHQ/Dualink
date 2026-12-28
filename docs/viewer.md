@@ -42,6 +42,8 @@ Choose **3D device** in the layout list to see the stream on a console model. **
 
 For a real stream, enable Luma InputRedirection on your console and press **F8** in the active viewer. The keyboard, connected pad, on-screen buttons and lower touchscreen are combined. Click and hold a model button to hold that control. Drag on the lower display to send a touch path. In the main window or full screen, drag empty space or use the right button to rotate. Scroll to zoom. Double-click empty space to reset the view. Switching windows, losing focus and changing modes disarm input. Press F8 again in the desired window.
 
+In all five flat layouts, choose **Screens only** to hide the main UI. This preserves the selected layout, swap setting and filter, and remembers each layout’s width. Right-drag to move, scroll to resize, then press Esc or F11, right-click or use Return to restore the main viewer.
+
 Choose **Device only** while viewing the 3D model to hide the main window and keep just the console in a transparent frameless window. The desktop compositor must support window transparency. The full model fits inside the window. The wheel resizes the entire window around the pointer, within the current monitor’s usable area.
 
 | Action in Device only | Control |
@@ -68,6 +70,8 @@ Gamepads use XInput on Windows, the Xbox-style joydev layout at `/dev/input/js0`
 Use **••• → Split windows** to open two clean OBS window-capture sources. Drag a window with the left mouse button while input is off, resize from its lower right corner, and right-click or press Escape to close. F11 opens the current arrangement full-screen. In full-screen and Device only, press Esc or F11 to return, or move the mouse to reveal the Return button at the top right. F8 toggles input in a detached window. The Vivid option uses a GPU color filter. No filter changes game rendering resolution.
 
 ## Sound and files
+
+Open **Sound** in the viewer to check playback and the audio source. For wireless sound, choose **3.6 HR** in BootNTR Selector and check **Audio Capture** in the NTR-HR menu (X + Y). Availability depends on the game. If changing sources during a session, stop any recording and choose **Reconnect with this source**.
 
 The default audio selection requests the stream's PCM. A line input must be explicitly selected in Settings before reconnecting. The device must support stereo signed 16-bit PCM at 48 kHz. Monitoring and its volume affect speakers only. Select audio off to record without sound. If the selected input is missing, the viewer does not automatically switch microphones. Video can continue when audio is unavailable.
 

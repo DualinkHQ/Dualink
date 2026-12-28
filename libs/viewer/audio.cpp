@@ -25,10 +25,16 @@ bool Audio::open(const QAudioDevice &device, bool useLine, bool enableMonitor) {
     }
     if (monitor) {
         const auto speaker = QMediaDevices::defaultAudioOutput();
-        if (!speaker.isNull() && speaker.isFormatSupported(format)) {
+        // WASAPI's shared mix often uses 44.1 kHz float. Qt converts our
+        // 48 kHz PCM stream even when the endpoint does not list it natively.
+        if (!speaker.isNull()) {
             output = std::make_unique<QAudioSink>(speaker, format);
             output->setBufferSize(11520);
             dest = output->start();
+            if (!dest || output->error() == QAudio::OpenError) {
+                dest = nullptr;
+                output.reset();
+            }
         }
     }
     state = Waiting;

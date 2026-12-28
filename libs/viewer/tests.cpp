@@ -443,6 +443,7 @@ ApplicationWindow {
         const auto first = control->read(168);
         QCOMPARE(qFromLittleEndian<quint32>(first.data()+104), 93u);
         QCOMPARE(qFromLittleEndian<quint32>(first.data()+108), 18u * 131072u);
+        QCOMPARE(qFromLittleEndian<quint32>(first.data()+120),2u);
         click(settings);
         QTRY_VERIFY(options->property("opened").toBool());
         QTRY_VERIFY(edit->isVisible());
@@ -509,6 +510,36 @@ ApplicationWindow {
         auto *options = window->findChild<QObject *>("viewerOptions");
         auto *layout = window->findChild<QObject *>("viewerLayout");
         QVERIFY(settings && options && layout);
+        auto *sound = window->findChild<QQuickItem *>("viewerSound");
+        QVERIFY(sound && sound->isVisible());
+        QTest::mouseClick(window, Qt::LeftButton, {}, sound->mapToScene(sound->boundingRect().center()).toPoint());
+        QTRY_VERIFY(options->property("opened").toBool());
+        auto *source = window->findChild<QQuickItem *>("viewerAudioSource");
+        auto *play = window->findChild<QQuickItem *>("viewerPlayback");
+        QVERIFY(source && source->isVisible() && play && play->isVisible());
+        QCOMPARE(source->property("currentIndex").toInt(),1);
+        // Explicit Off must survive a translation just as the default does.
+        source->setProperty("currentIndex",0);
+        QVERIFY(QMetaObject::invokeMethod(source,"activated",Q_ARG(int,0)));
+        page->setProperty("japanese",false);
+        monitor->refreshDevices();
+        QTest::qWait(50);
+        QCOMPARE(source->property("currentIndex").toInt(),0);
+        source->setProperty("currentIndex",1);
+        QVERIFY(QMetaObject::invokeMethod(source,"activated",Q_ARG(int,1)));
+        page->setProperty("japanese",true);
+        monitor->refreshDevices();
+        QTRY_COMPARE(source->property("currentIndex").toInt(),1);
+        QTRY_VERIFY(play->isEnabled());
+        QVERIFY(window->grabWindow().save(artifact("sound.png")));
+        QTest::qWait(100);
+        const bool wasMuted=options->property("muted").toBool();
+        for(int i=0;i<2;++i){
+            QTest::mouseClick(window,Qt::LeftButton,{},play->mapToScene({10,play->height()/2}).toPoint());
+            QTRY_COMPARE(options->property("muted").toBool(), i == 0 ? !wasMuted : wasMuted);
+        }
+        QVERIFY(QMetaObject::invokeMethod(options, "close"));
+        QTRY_VERIFY(!options->property("visible").toBool());
         QTest::mouseClick(window, Qt::LeftButton, {}, settings->mapToScene(settings->boundingRect().center()).toPoint());
         QTRY_VERIFY(options->property("opened").toBool());
         QVERIFY(window->grabWindow().save(artifact("settings.png")));
@@ -620,6 +651,39 @@ ApplicationWindow {
         QTest::mouseClick(detached, Qt::RightButton, {}, {148,196});
         QTRY_VERIFY(window->isVisible());
         QVERIFY(!detached->isVisible());
+        auto *hide = window->findChild<QQuickItem *>("onlyConsole");
+        auto *clean = detached->findChild<QQuickItem *>("cleanStage");
+        QVERIFY(hide && clean);
+        for (int mode=0;mode<5;++mode) {
+            layout->setProperty("currentIndex",mode);
+            options->setProperty("swapped",mode%2==0);
+            options->setProperty("filterMode",mode%3);
+            QTest::qWait(65);
+            QVERIFY(hide->isVisible());
+            QTest::mouseClick(window,Qt::LeftButton,{},hide->mapToScene(hide->boundingRect().center()).toPoint());
+            QTRY_VERIFY(detached->isVisible());
+            QVERIFY(!window->isVisible());
+            QCOMPARE(clean->property("layoutMode").toInt(),mode);
+            QCOMPARE(clean->property("swapped").toBool(),mode%2==0);
+            QCOMPARE(clean->property("filterMode").toInt(),mode%3);
+            const auto ratio=clean->property("contentRatio").toDouble();
+            QVERIFY(qAbs(detached->width()-ratio*detached->height())<3);
+            auto *first=clean->findChild<QQuickItem *>("primarySurface");
+            auto *second=clean->findChild<QQuickItem *>("secondarySurface");
+            QVERIFY(first && first->isVisible() && second);
+            QCOMPARE(second->isVisible(),mode<3);
+            QCOMPARE(first->property("panel").toInt(),mode<3?int(mode%2==0):mode-3);
+            QTest::qWait(80);
+            const auto image=detached->grabWindow();
+            QVERIFY(!image.isNull());
+            if(qEnvironmentVariableIsSet("DUALINK_VIEWER_TEST_OUTPUT"))
+                QVERIFY(image.save(artifact(QString("clean-%1.png").arg(mode))));
+            if(mode%2==0)QTest::mouseClick(detached,Qt::RightButton,{}, {110,95});
+            else detached->close();
+            QTRY_VERIFY(window->isVisible()&&!detached->isVisible());
+            QCOMPARE(layout->property("currentIndex").toInt(),mode);
+            QVERIFY(!monitor->armed());
+        }
         layout->setProperty("currentIndex", 0);
         QVERIFY(QMetaObject::invokeMethod(page, "stopAll"));
         for (int i = 0; i < 4; ++i) {
