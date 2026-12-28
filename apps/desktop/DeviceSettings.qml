@@ -151,8 +151,8 @@ Popup {
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
                         text: Theme.model === 2 ? Theme.t("The original 2DS has a fixed body.","初代 2DS は一体型のため角度は固定です。")
-                            : Theme.t("Dualink reports open or closed only. The open angle is manual. Sleep may interrupt Wi-Fi. NTR sends no hinge data.",
-                            "実機の Dualink から開閉の2状態を受信します。開いた角度は手動です。スリープ中は通信が途切れる場合があり、NTR では取得できません。")
+                            : Theme.t("While connected to Dualink, the model follows the lid switch. Set the opening angle here.",
+                            "3DS版と接続中は、本体の開閉に合わせてモデルが動きます。開く角度はここで調整できます。")
                         color: Theme.dim; font.pixelSize: 12; lineHeight: 1.25
                     }
                     CmdButton { text: Theme.t("Reset view","向きを戻す"); onClicked: { preview.home(); Hub.set("openAngle",155) } }

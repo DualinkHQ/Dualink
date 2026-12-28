@@ -95,6 +95,41 @@ public:
         image=QImage(width,height,QImage::Format_ARGB32_Premultiplied);image.fill(Qt::transparent);
         result->ids=QImage(width,height,QImage::Format_Grayscale8);result->ids.fill(255);
         buffer.resize(size_t(width)*height);
+        // In device-only mode reserve enough room for the entire orbit.
+        // Keep one magnification for a given window, model and hinge angle.
+        const float span = s.model == 2 || s.mapping ? d.depth : 2.f * d.reach();
+        scale = float(s.zoom) * .92f * std::min(width / d.width, height / span);
+        if (s.fitWindow) {
+            const float baseScale = scale;
+            const float originalPitchCos = cp, originalPitchSin = sp;
+            const float originalYawCos = cy, originalYawSin = sy;
+            scale = 1;
+            float maxWidth = 0, maxHeight = 0;
+            // The case is symmetric about the centreline. The margin covers
+            // protruding controls and intermediate angles between samples.
+            for (int yaw = 0; yaw <= 180; yaw += 6) {
+                cy = std::cos(yaw * Pi / 180);
+                sy = std::sin(yaw * Pi / 180);
+                for (int pitch = -42; pitch <= 78; pitch += 6) {
+                    cp = std::cos(pitch * Pi / 180);
+                    sp = std::sin(pitch * Pi / 180);
+                    const auto box = projectedBounds();
+                    maxWidth = std::max(maxWidth, float(box.width()));
+                    maxHeight = std::max(maxHeight, float(box.height()));
+                }
+            }
+            cp = originalPitchCos;
+            sp = originalPitchSin;
+            cy = originalYawCos;
+            sy = originalYawSin;
+            scale = std::min(baseScale, .96f * std::min(width / maxWidth, height / maxHeight));
+        }
+        const QPointF center = projectedBounds().center();
+        ox = width * .5f - center.x();
+        oy = height * .5f - center.y();
+    }
+    QRectF projectedBounds() {
+        const auto &s = spec;
         float minx=9999,miny=9999,maxx=-9999,maxy=-9999;
         // Include the fixed barrel and rear shoulders in the envelope even
         // when the upper shell has folded over the touch display.
@@ -113,11 +148,7 @@ public:
                     }
         }
         top=false;
-        // Size the camera from the physical case, never from the current
-        // silhouette. Only the centering offsets follow the projected bounds.
-        const float span=s.model==2 || s.mapping ? d.depth : 2.f*d.reach();
-        scale=float(s.zoom)*.92f*std::min(width/d.width,height/span);
-        ox=width*.5f-scale*(minx+maxx)*.5f;oy=height*.5f-scale*(miny+maxy)*.5f;
+        return QRectF(QPointF(minx,miny), QPointF(maxx,maxy));
     }
     Point rotate(Point v) const {
         float y=v.y(),z=v.z();

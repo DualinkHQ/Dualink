@@ -4,14 +4,22 @@
 #include <algorithm>
 
 namespace dl::view {
-bool Audio::open(const QAudioDevice &device, bool useLine, bool enableMonitor) {
-    reset();
-    monitor = enableMonitor;
+static QAudioFormat playbackFormat() {
     QAudioFormat format;
     format.setChannelCount(2);
     format.setSampleRate(48000);
     format.setSampleFormat(QAudioFormat::Int16);
+    return format;
+}
+
+bool Audio::open(const QAudioDevice &device, bool useLine, bool enableMonitor) {
+    closeOutput();
+    line.reset();
+    source = nullptr;
+    reset();
+    monitor = enableMonitor;
     if (useLine) {
+        const auto format = playbackFormat();
         if (device.isNull() || !device.isFormatSupported(format)) {
             state = Unsupported;
             return false;
@@ -23,20 +31,7 @@ bool Audio::open(const QAudioDevice &device, bool useLine, bool enableMonitor) {
             return false;
         }
     }
-    if (monitor) {
-        const auto speaker = QMediaDevices::defaultAudioOutput();
-        // WASAPI's shared mix often uses 44.1 kHz float. Qt converts our
-        // 48 kHz PCM stream even when the endpoint does not list it natively.
-        if (!speaker.isNull()) {
-            output = std::make_unique<QAudioSink>(speaker, format);
-            output->setBufferSize(11520);
-            dest = output->start();
-            if (!dest || output->error() == QAudio::OpenError) {
-                dest = nullptr;
-                output.reset();
-            }
-        }
-    }
+    if (monitor) openOutput(0);
     state = Waiting;
     return true;
 }
@@ -48,9 +43,74 @@ void Audio::reset() {
     previous = -1;
     phase = 0;
     lastSound = -1;
-    if (output) {
-        output->reset();
-        dest = output->start();
+    lastProgress = -1;
+}
+
+void Audio::closeOutput() {
+    dest = nullptr;
+    output.reset();
+    lastProgress = -1;
+    processed = 0;
+}
+
+void Audio::openOutput(qint64 now) {
+    closeOutput();
+    nextOutputCheck = now + 1000000;
+    const auto device = QMediaDevices::defaultAudioOutput();
+    if (device.isNull()) return;
+    const auto format = playbackFormat();
+    outputId = device.id();
+    output = std::make_unique<QAudioSink>(device, format);
+    output->setBufferSize(11520);
+    dest = output->start();
+    if (!dest || output->state() == QAudio::StoppedState)
+        closeOutput();
+}
+
+void Audio::play(QByteArrayView pcm, qint64 now, int volume) {
+    // Keep reception, recording and resampling independent of the speaker.
+    if (output && (output->state() == QAudio::StoppedState ||
+                   output->state() == QAudio::SuspendedState ||
+                   (output->error() != QAudio::NoError && output->error() != QAudio::UnderrunError)))
+        closeOutput();
+
+    if (now >= nextOutputCheck) {
+        nextOutputCheck = now + 1000000;
+        if (!output || outputId != QMediaDevices::defaultAudioOutput().id())
+            openOutput(now);
+    }
+    if (!dest) {
+        monitorQueue.clear();
+        state = NoOutput;
+        return;
+    }
+
+    monitorQueue.append(pcm);
+    if (monitorQueue.size() > 19200) monitorQueue = monitorQueue.right(9600);
+    qint64 progress = output->processedUSecs();
+    if (lastSound < 0) {
+        lastProgress = -1;
+    } else if (lastProgress < 0 || progress != processed) {
+        lastProgress = now;
+    } else if (now - lastProgress > 1000000 && !monitorQueue.isEmpty()) {
+        // Some backends stay Active but stop draining the buffer after an
+        // endpoint change. Reopen just the output, with a bounded retry rate.
+        openOutput(now);
+        progress = 0;
+        if (!dest) {
+            state = NoOutput;
+            return;
+        }
+    }
+    processed = progress;
+    output->setVolume(float(volume) / 100);
+    const auto amount = std::min<qsizetype>(monitorQueue.size(), output->bytesFree() / 4 * 4);
+    if (amount <= 0) return;
+    const auto written = dest->write(monitorQueue.constData(), amount);
+    if (written > 0) monitorQueue.remove(0, written);
+    if (written < 0) {
+        closeOutput();
+        state = NoOutput;
     }
 }
 
@@ -114,18 +174,7 @@ QByteArray Audio::pump(qint64 now, int volume) {
         reset();
         state = Waiting;
     }
-    if (monitor && !dest) state = NoOutput;
-    if (dest) {
-        output->setVolume(float(volume) / 100);
-        monitorQueue += pcm;
-        if (monitorQueue.size() > 19200) monitorQueue = monitorQueue.right(9600);
-        const auto amount = std::min<qsizetype>(monitorQueue.size(), output->bytesFree() / 4 * 4);
-        if (amount > 0) {
-            const auto written = dest->write(monitorQueue.constData(), amount);
-            if (written > 0) monitorQueue.remove(0, written);
-            else if (written < 0) state = NoOutput;
-        }
-    }
+    if (monitor) play(pcm, now, volume);
     return pcm;
 }
 }

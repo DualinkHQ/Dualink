@@ -16,6 +16,7 @@ class ShellItem : public QQuickItem {
     Q_PROPERTY(double yaw MEMBER yaw NOTIFY poseChanged FINAL)
     Q_PROPERTY(double pitch MEMBER pitch NOTIFY poseChanged FINAL)
     Q_PROPERTY(double zoom MEMBER zoom NOTIFY poseChanged FINAL)
+    Q_PROPERTY(bool fitWindow MEMBER fitWindow NOTIFY poseChanged FINAL)
     Q_PROPERTY(bool mapping MEMBER mapping NOTIFY poseChanged FINAL)
     Q_PROPERTY(QString assignment MEMBER assignment NOTIFY labelChanged FINAL)
     Q_PROPERTY(bool ready READ ready NOTIFY rendered FINAL)
@@ -47,6 +48,6 @@ private:
     int modelIndex=4;
     QColor shell{"#264f82"},interior{"#183654"};
     double angle=154,yaw=-7,pitch=17,zoom=1;
-    bool mapping=false;
+    bool mapping=false, fitWindow=false;
     QString assignment;
 };

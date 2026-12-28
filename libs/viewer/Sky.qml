@@ -7,9 +7,9 @@ Rectangle {
     readonly property bool drifting: Motion.enabled && visible && Window.visibility !== Window.Minimized && Window.visibility !== Window.Hidden
     clip: true
     gradient: Gradient {
-        GradientStop { position: 0; color: sky.dark ? "#143577" : "#55beff" }
-        GradientStop { position: 0.62; color: sky.dark ? "#1564a0" : "#a1edff" }
-        GradientStop { position: 1; color: sky.dark ? "#113f75" : "#defbff" }
+        GradientStop { position: 0; color: sky.dark ? "#102946" : "#64b5ed" }
+        GradientStop { position: 0.62; color: sky.dark ? "#15527e" : "#a1ddf4" }
+        GradientStop { position: 1; color: sky.dark ? "#124368" : "#e2f7ff" }
     }
 
     // The two layers slide independently. Animate their transforms without
@@ -22,7 +22,7 @@ Rectangle {
         fillMode: width < height ? Image.PreserveAspectCrop : Image.Stretch
         source: "air.svg"
         sourceSize: Qt.size(2048, 840)
-        opacity: sky.dark ? 0.58 : 1
+        opacity: sky.dark ? 0.37 : .83
         SequentialAnimation on x {
             running: sky.drifting
             loops: Animation.Infinite
@@ -41,7 +41,7 @@ Rectangle {
         width: sky.width * 2
         height: sky.height * .50
         y: sky.height - height
-        opacity: sky.dark ? .21 : .50
+        opacity: sky.dark ? .18 : .45
         Repeater {
             model: 2
             Image {
