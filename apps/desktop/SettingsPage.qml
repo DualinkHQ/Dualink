@@ -20,7 +20,7 @@ PageBody {
         color: Theme.dim
     }
     Label { text: "Ctrl + Shift + F12    " + Theme.t("Stop all input","すべての操作を停止"); color: Theme.dim }
-    Section { text: "Dualink   0.1.0-alpha.1" }
+    Section { text: "Dualink   " + Qt.application.version }
     Label {
         Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.dim; lineHeight: 1.4
         text: "MIT · Mbed TLS 3.6.8 (Apache 2.0) · OpenH264 2.7.0 (BSD)\nQt 6.8.3 (LGPLv3) · FFmpeg 7.1 (LGPLv2.1+)\n"

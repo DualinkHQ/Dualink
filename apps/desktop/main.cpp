@@ -16,7 +16,7 @@ int main(int argc,char **argv){
     QGuiApplication app(argc,argv);
     app.setApplicationName("Dualink");
     app.setOrganizationName("DualinkHQ");
-    app.setApplicationVersion("0.1.0-alpha.1");
+    app.setApplicationVersion("0.0.1");
     app.setWindowIcon(QIcon(":/qt/qml/Dualink/Desktop/dualink.png"));
     QQuickStyle::setStyle("Basic");
     QImageReader::setAllocationLimit(128);
