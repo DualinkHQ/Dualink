@@ -27,14 +27,19 @@ void Selector::releaseService() {
     if (transfer) { AM_CancelCIAInstall(transfer); transfer=0; }
     if (service) { amExit(); service=false; }
 }
-void Selector::finish(State result) {
+void Selector::closePackage() {
     if (file) { fclose(file); file=nullptr; }
+    if (mounted) { romfsUnmount("dlsetup"); mounted=false; }
+}
+void Selector::finish(State result) {
+    closePackage();
     releaseService();
     package.reset();
     step=result;
 }
 void Selector::cancel() {
     finish(State::Idle);
+    fromBundle=false;
     offset=errorCode=0;
 }
 bool Selector::canSwitch() {
@@ -81,7 +86,15 @@ void Selector::begin() {
     auto found=inspect();
     releaseService();
     if (found!=State::Missing) { finish(found); return; }
-    file=fopen(path,"rb");
+    // Only look for setup media if the title is absent. The regular CIA
+    // and 3DSX keep the existing SD-only flow.
+    if (!envIsHomebrew() && R_SUCCEEDED(romfsMountSelf("dlsetup"))) {
+        mounted=true;
+        file=fopen(embedded,"rb");
+        fromBundle=file!=nullptr;
+        if (!file) closePackage();
+    }
+    if (!file) file=fopen(path,"rb");
     if (!file) { finish(State::Missing); return; }
     if (fseek(file,0,SEEK_END) || ftell(file)!=static_cast<long>(length) || fseek(file,0,SEEK_SET)) {
         finish(State::Invalid); return;
@@ -118,8 +131,7 @@ void Selector::advance() {
             std::array<u8,32> actual{};
             if (fgetc(file)!=EOF || ferror(file) || mbedtls_sha256_finish(&digest,actual.data()) ||
                 actual!=expected) { finish(State::Invalid); return; }
-            fclose(file);
-            file=nullptr;
+            closePackage();
             step=State::Consent;
         }
         return;

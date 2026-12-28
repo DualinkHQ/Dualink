@@ -1,5 +1,5 @@
 #pragma once
-// Unit-test substitutes for AM and APT only. No install, launch or IPC runs on a host.
+// Unit-test substitutes for AM, APT and RomFS. No install, launch or IPC runs on a host.
 #include <3ds.h>
 #include <cassert>
 #include <cstring>
@@ -15,9 +15,22 @@ namespace simulation {
 inline constexpr u64 selectorId=0x000400000eb00000ULL;
 inline bool active=true, registered=true, permitted=true, installed=false, pending=false;
 inline bool shortWrite=false, finishFail=false, collision=false;
+inline bool homebrew=false, romfs=false, mounted=false;
 inline u16 version=2263;
 inline int flags=0, sessions=0, installs=0, cancellations=0, completions=0, launches=0;
 inline std::vector<u8> bytes;
+}
+inline bool envIsHomebrew() { return simulation::homebrew; }
+inline Result romfsMountSelf(const char *name) {
+    assert(!simulation::mounted && !std::strcmp(name,"dlsetup"));
+    if (!simulation::romfs) return -1;
+    simulation::mounted=true;
+    return 0;
+}
+inline Result romfsUnmount(const char *name) {
+    assert(simulation::mounted && !std::strcmp(name,"dlsetup"));
+    simulation::mounted=false;
+    return 0;
 }
 inline int envGetSystemRunFlags() { return simulation::flags; }
 inline bool aptIsActive() { return simulation::active; }

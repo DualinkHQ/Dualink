@@ -2,6 +2,8 @@
 
 ## 0.0.1 (unreleased)
 
+Added an optional local packaging step for one-time game streaming setup with a verified, user-supplied BootNTR Selector. Standard builds exclude it.
+
 Added a homebrew launch logo to the CIA and check its exact contents during packaging. The previous build had an empty launch logo region.
 
 Put mappings beside the controller and compacted both pages of the action panel. Added file sizes, filtering, drop targets, explicit progress, automatic list refresh and in-session folder changes.

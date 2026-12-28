@@ -12,7 +12,7 @@ namespace word {
 constexpr Words controlPC{"Control PC","PCを操作する"};
 constexpr Words playPC{"Play on PC","ゲームを映す"};
 constexpr Words pcSubtitle{"Touchpad, panel and files","タッチパッド・パネル・ファイル"};
-constexpr Words playSubtitle{"Open BootNTR Selector","BootNTR Selectorを開く"};
+constexpr Words playSubtitle{"Stream both screens","上下画面をPCへ配信"};
 constexpr Words ways{"Choose a mode","使い方を選択"};
 constexpr Words onPc{"Use this system to control your computer.","この本体からPCをリモート操作します。"};
 constexpr Words onConsole{"View a game running on this system.","この本体で遊ぶゲームをPCに映します。"};
@@ -20,8 +20,8 @@ constexpr Words back{"Back","戻る"};
 constexpr Words install{"Install & open","導入して開く"};
 constexpr Words gameState[] = {
     {"",""},
-    {"Checking the SD file","SDのファイルを確認中"},
-    {"Install BootNTR Selector?","BootNTR Selectorを導入しますか？"},
+    {"Checking streaming setup","配信の準備を確認中"},
+    {"Set up game streaming?","ゲーム配信を設定しますか？"},
     {"Installing on SD","SDカードに導入中"},
     {"Opening BootNTR Selector","BootNTR Selectorを開きます"},
     {"Set up game streaming","ゲーム配信の準備"},
@@ -35,7 +35,7 @@ constexpr Words gameState[] = {
 constexpr Words gameHelp[] = {
     {"",""},
     {"Matching the official release with SHA-256.","配布元のSHA-256と照合しています。"},
-    {"This adds a separate app to your HOME Menu.","HOMEメニューに別のアプリを追加します。"},
+    {"Adds BootNTR Selector to your HOME Menu.","HOMEにBootNTR Selectorを追加します。"},
     {"Keep the system open and the SD card inserted.","本体を閉じたりSDを抜いたりしないでください。"},
     {"Start the game after the selector is ready.","準備が完了したらゲームを起動します。"},
     {"Put the official regular CIA in the folder below.","下の場所に配布元の通常版CIAを置きます。"},
@@ -49,6 +49,9 @@ constexpr Words gameHelp[] = {
 constexpr Words gameSend{"Dualink will notify the connected PC and exit.","接続中のPCに通知してDualinkを終了します。"};
 constexpr Words gameManual{"Open the viewer manually on the PC.","PC側でビューアを手動で開いてください。"};
 constexpr Words verified{"SHA-256 verified","SHA-256 一致"};
+constexpr Words bundledSource{"Included in this copy of Dualink","このDualinkに同梱済み"};
+constexpr Words selectorRole{"Starts NTR-HR to send game video.","ゲーム映像を送るNTR-HRを起動します。"};
+constexpr Words once{"One-time setup","初回のみインストール"};
 constexpr Words gameSource{"Official file on your SD card","配布元のファイルを置く場所"};
 constexpr Words manualSelector{"If installed, open BootNTR Selector manually.","導入済みなら手動でBootNTR Selectorを開きます。"};
 constexpr Words regular{"Regular edition","通常版"};
