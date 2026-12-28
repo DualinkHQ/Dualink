@@ -1,27 +1,43 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import Dualink.Viewer
 ColumnLayout {
     id: root
+    required property bool wide
     signal requestStart(bool pair)
     signal editNetwork()
     readonly property string state: Hub.live.state ?? "idle"
     readonly property bool standby: state === "idle" || state === "error"
     Layout.fillWidth: true
     spacing: 12
-    Rectangle {
+    Sheet {
         Layout.fillWidth: true
-        implicitHeight: details.implicitHeight+32
-        color: Theme.side
-        radius: 12
+        implicitHeight: details.implicitHeight+36
+        dark: Theme.dark
         ColumnLayout {
             id: details
             anchors.fill: parent
-            anchors.margins: 16
-            spacing: 12
+            anchors.margins: 18
+            spacing: root.wide && root.width > 318 ? 15 : 10
+            Row {
+                visible: root.wide
+                Layout.alignment: Qt.AlignHCenter
+                spacing: 10
+                readonly property int size: root.width > 318 ? 82 : 58
+                Image { source: "icons/connect.svg"; sourceSize: Qt.size(192,192); width: parent.size; height: width }
+                Glyph {
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: Hub.live.active ? "circle-check" : "arrow-left-right"
+                    ink: Hub.live.active ? Theme.green : Theme.blue; width: 29; height: 29
+                }
+                Image { source: "icons/remote.svg"; sourceSize: Qt.size(192,192); width: parent.size; height: width }
+            }
             Label {
                 Layout.fillWidth: true
-                font.pixelSize: 18; font.weight: Font.DemiBold
+                font.pixelSize: Math.round(19*Theme.scale); font.weight: Font.Bold
+                horizontalAlignment: root.wide ? Text.AlignHCenter : Text.AlignLeft
+                wrapMode: Text.Wrap
                 textFormat: Text.PlainText
                 color: Hub.live.active ? Theme.green : Theme.ink
                 text: Hub.live.active ? (Hub.live.device + Theme.t(" connected"," と接続中"))
@@ -34,8 +50,9 @@ ColumnLayout {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 lineHeight: 1.23
+                horizontalAlignment: root.wide ? Text.AlignHCenter : Text.AlignLeft
                 color: Theme.dim
-                text: Hub.live.active ? Theme.t("Choose what to share below. To play a game, select Play on PC on your console.","下で共有する内容を選びます。ゲームに切り替えるときは本体の「ゲームを映す」を押します。")
+                text: Hub.live.active ? Theme.t("Choose what to share. To play a game, select Play on PC on your console.","共有する内容を選びます。ゲームに切り替えるときは本体の「ゲームを映す」を押します。")
                     : root.state === "confirm" ? Theme.t("Approve only the device you just paired.","いま自分で接続した本体か確認してください。")
                     : root.standby ? Theme.t("Open Dualink on the console and choose Control PC.","本体の Dualink を開き、「PC を操作する」を選びます。")
                     : Hub.live.code ? Theme.t("Choose this PC on the 3DS and enter this PIN.","3DS でこの PC を選び、次の PIN を入力してください。")
@@ -43,16 +60,21 @@ ColumnLayout {
             }
             RowLayout {
                 visible: !!Hub.live.code && root.state === "listening"
-                spacing: 16
-                Label { text: "PIN"; color: Theme.dim; font.bold: true }
-                Label { text: Hub.live.code ?? ""; color: Theme.blue; font.pixelSize: 36; font.weight: Font.Bold; font.letterSpacing: 7 }
-                Label { text: (Hub.live.ttl ?? 0)+Theme.t(" s left"," 秒"); color: Theme.dim }
+                Layout.alignment: Qt.AlignHCenter
+                spacing: 12
+                Label { text: "PIN"; color: Theme.dim; font.bold: true; font.pixelSize: 15 }
+                Label { text: Hub.live.code ?? ""; color: Theme.blue; font.pixelSize: root.wide ? 31 : 36; font.weight: Font.Bold; font.letterSpacing: 7 }
+                Label { text: (Hub.live.ttl ?? 0)+Theme.t(" s left"," 秒"); color: Theme.dim; font.pixelSize: 14 }
             }
             RowLayout {
-                spacing: 6
+                Layout.fillWidth: true
+                spacing: 8
                 CmdButton {
+                    Layout.fillWidth: root.wide
+                    objectName: "startPairing"
+                    accent: "#00825d"
                     visible: root.standby
-                    accent: true
+                    primary: true
                     text: Hub.live.paired ? Theme.t("Reconnect","再接続") : Theme.t("Show PIN","PIN を表示")
                     onClicked: root.requestStart(!Hub.live.paired)
                 }
@@ -61,11 +83,17 @@ ColumnLayout {
                     text: Theme.t("New PIN","新しい PIN")
                     onClicked: root.requestStart(true)
                 }
-                CmdButton { visible: root.state === "confirm"; accent: true; text: Theme.t("Allow","許可"); onClicked: Hub.run("yes") }
-                CmdButton { visible: !root.standby; text: Hub.live.active ? Theme.t("Disconnect","切断") : Theme.t("Cancel","キャンセル"); onClicked: Hub.run("stop") }
-                Item { Layout.fillWidth: true }
-                Label { visible: !Hub.info.review; text: "PC  "+Hub.cfg.local; color: Theme.dim; font.pixelSize: 12 }
-                CmdButton { quiet: true; text: Theme.t("Network","接続設定"); onClicked: root.editNetwork() }
+                CmdButton { Layout.fillWidth: root.wide; visible: root.state === "confirm"; primary: true; text: Theme.t("Allow","許可"); onClicked: Hub.run("yes") }
+                CmdButton { Layout.fillWidth: root.wide; visible: !root.standby; text: Hub.live.active ? Theme.t("Disconnect","切断") : Theme.t("Cancel","キャンセル"); onClicked: Hub.run("stop") }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Label { Layout.fillWidth: true; text: "PC   "+Hub.cfg.local; color: Theme.dim; font.pixelSize: 13 }
+                CmdButton {
+                    symbol: "sliders-horizontal"; quiet: true; horizontalPadding: 7; verticalPadding: 5
+                    text: Theme.t("Network","接続設定")
+                    onClicked: root.editNetwork()
+                }
             }
         }
     }

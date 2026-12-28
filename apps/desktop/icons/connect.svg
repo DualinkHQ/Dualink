@@ -1,1 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><path d="M7 4h10a2 2 0 0 1 2 2v5H5V6a2 2 0 0 1 2-2Zm-2 9h14l2 5a1.5 1.5 0 0 1-1.5 2h-15A1.5 1.5 0 0 1 3 18Zm6 3h2" fill="none" stroke="#111" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="body" x2="0" y2="1">
+      <stop stop-color="#95edff"/><stop offset=".5" stop-color="#16b6f9"/><stop offset="1" stop-color="#1671d3"/>
+    </linearGradient>
+  </defs>
+  <rect x="10" y="18" width="108" height="55" rx="11" fill="url(#body)" stroke="#215aa8" stroke-width="4"/>
+  <rect x="24" y="26" width="80" height="38" rx="5" fill="#eefcff"/>
+  <g fill="none" stroke="#0f91d7" stroke-linecap="round" stroke-width="6">
+    <path d="M43 41q21-20 42 0m-34 8q13-12 26 0m-14 8h2"/>
+  </g>
+  <path d="M13 75h102l9 28q2 10-9 10H13Q2 113 4 103Z" fill="url(#body)" stroke="#215aa8" stroke-width="4"/>
+  <rect x="38" y="80" width="52" height="24" rx="4" fill="#effbff"/>
+  <path d="M15 93h15m-7-7v14m78-2h1m6-10h1" stroke="#145ba6" stroke-width="6" stroke-linecap="round"/>
+</svg>

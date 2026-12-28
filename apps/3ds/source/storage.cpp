@@ -54,7 +54,7 @@ bool Preferences::load() {
             address = ip;
             key.assign(bytes+24, bytes+56);
         }
-        japanese = bytes[3] & 1;
+        language = storedLanguage(bytes[3], bytes[21]);
         gyro = bytes[3] & 2;
         muted = bytes[3] & 4;
         video = bytes[3] & 8;
@@ -67,7 +67,11 @@ bool Preferences::save() const {
     initDirs();
     FILE *f = fopen(staging, "wb");
     if (!f) return false;
-    Byte bytes[56]{'D','L','1',Byte(japanese | gyro<<1 | muted<<2 | video<<3),Byte(profile)};
+    // DL1 leaves bytes 21..23 unused between the IPv4 string and the key.
+    // Preserve the legacy JP bit so old builds can still read these settings.
+    const bool jp = language == Language::Japanese;
+    Byte bytes[56]{'D','L','1',Byte(jp | gyro<<1 | muted<<2 | video<<3),Byte(profile)};
+    bytes[21] = static_cast<Byte>(language);
     if (key.size() == 32 && usableIP(address)) {
         bytes[5] = address.size();
         memcpy(bytes+6,address.data(),address.size());

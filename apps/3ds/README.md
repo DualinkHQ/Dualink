@@ -6,6 +6,12 @@ Start Dualink and choose **Control PC** for remote desktop, buttons, panels and 
 
 The NTR-HR loader has not been tested on hardware. The 3DSX and CIA are unsigned homebrew builds. Use only in an existing compatible environment. If loading fails after system services were patched, Dualink asks to restart the console.
 
+## Display language
+
+On first launch, Dualink uses the system language when supported. Choose **Language** on the home screen or in **Settings** to switch between English, 日本語, 한국어, 简体中文 and 繁體中文. The selection is stored on the SD card independently of the PC. B closes the list without changing the selection. The system keyboard still uses the console's regional input methods.
+
+The app embeds a [Noto Sans CJK subset](third_party/NOTICE.md) in both formats. To rebuild it after editing the translations, download [NotoSansCJKjp-Regular.otf](https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/OTF/Japanese/NotoSansCJKjp-Regular.otf) and run `python3 tools/ui_font.py path/to/NotoSansCJKjp-Regular.otf` with mkbcfnt 2.3.0 on PATH. The script checks the pinned source digest. Run it without arguments to check the bundled font offline.
+
 ## Installation
 
 - **HOME Menu** — use `Dualink.cia` in an existing homebrew setup that accepts it. Check your installed titles before using the provisional ID **000400000FD41B00**. If it belongs to any other app, stop and use the 3DSX. No central registry guarantees that this ID is free. The product code and ID are in [app.rsf](assets/app.rsf).
@@ -76,7 +82,7 @@ The build downloads pinned archives and verifies SHA-256 before use. The icon an
 | --- | --- | --- |
 | Old 3DS, 3DS XL, 2DS | 400×240 JPEG, 320×240 single-touch UI, physical controls, optional gyro and NDSP | Measure sustained frame rate, CPU, memory, audio underruns and battery. Check that MVD is never requested. |
 | New 3DS, New 3DS XL, New 2DS XL | Same features plus conditional C-stick, ZL/ZR, and a hardware AVC trial | Confirm MVD service access, RGB565 colors, orientation and fallback. Repeat under both launch formats. |
-| Keyboard and UI | UTF-8 with the shared system font and regional system keyboard | Check glyph coverage, English/Japanese, wake, HOME and reconnection. |
+| Keyboard and UI | Embedded UI font with system fallback for custom text and regional system keyboard | Check all five selections, wake, HOME and reconnection. |
 | Lid | Binary PTM data on folding models, separate APT sleep / wake reports | Check real contact, sleep switch on original 2DS, and notification delivery before Wi-Fi stops. |
 | Audio | PCM16LE mono at 24 kHz, two packets to prime, bounded NDSP ring | Test silence, gaps, mute, latency and device changes. |
 | Files | SHA-256, one active transfer, 8 KiB chunks | Check free-space reporting, low space, same-name rejection, cancellation and retry on SD. |

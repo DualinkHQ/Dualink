@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="144" height="144" viewBox="0 0 144 144">
+  <defs>
+    <path id="frame" d="M43 7H29Q7 7 7 29V43M101 7h14q22 0 22 22v14M137 101v14q0 22-22 22h-14M43 137H29Q7 137 7 115v-14"/>
+  </defs>
+  <g fill="none" stroke-linecap="round">
+    <use xlink:href="#frame" stroke="#20fac6" stroke-width="14" opacity=".33"/>
+    <use xlink:href="#frame" stroke="#00866e" stroke-width="8"/>
+    <use xlink:href="#frame" stroke="#13ecad" stroke-width="6"/>
+    <use xlink:href="#frame" stroke="#adffee" stroke-width="2"/>
+  </g>
+</svg>

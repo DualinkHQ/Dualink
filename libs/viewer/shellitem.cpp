@@ -3,6 +3,8 @@
 #include <QSGTransformNode>
 #include <QQuickWindow>
 #include <QPainter>
+#include <QSvgRenderer>
+#include <QFile>
 #include <QtConcurrent/QtConcurrentRun>
 
 ShellItem::ShellItem(QQuickItem *p):QQuickItem(p){
@@ -100,7 +102,57 @@ QImage enlarge(const QImage &input){
     }
     return out;
 }
-QImage standby(int panel,const QString &assignment){
+// Standby artwork is shared between the idle home and device previews.
+// Build it once instead of rasterizing SVGs during every orbit or resize.
+QImage splash(){
+    QImage img(400,240,QImage::Format_RGB32);
+    QPainter p(&img);
+    p.setRenderHint(QPainter::Antialiasing);
+    QLinearGradient sky(0,0,0,240);
+    sky.setColorAt(0,QColor("#0b5eda"));
+    sky.setColorAt(0.68,QColor("#00b4ed"));
+    sky.setColorAt(1,QColor("#75f2ff"));
+    p.fillRect(img.rect(),sky);
+    QSvgRenderer air(QStringLiteral(":/qt/qml/Dualink/Viewer/air.svg"));
+    air.render(&p,QRectF(img.rect()));
+    QFont title;
+    title.setPixelSize(62);
+    title.setWeight(QFont::Bold);
+    p.setFont(title);
+    p.setPen(QColor("#137bb7"));
+    p.drawText(img.rect().translated(0,4),Qt::AlignCenter,QStringLiteral("Dualink"));
+    p.setPen(Qt::white);
+    p.drawText(img.rect(),Qt::AlignCenter,QStringLiteral("Dualink"));
+    return img;
+}
+QImage menuPreview(){
+    QImage img(320,240,QImage::Format_RGB32);
+    QPainter p(&img);
+    p.fillRect(img.rect(),QColor("#e9f4fc"));
+    p.setPen(QColor("#c1dbea"));
+    for(int x=0;x<320;x+=16)p.drawLine(x,0,x,240);
+    for(int y=0;y<240;y+=16)p.drawLine(0,y,320,y);
+    p.setRenderHint(QPainter::Antialiasing);
+    const char *symbols[]={"monitor-play","mouse-pointer-2","gamepad-2","layout-grid","folder","settings"};
+    const char *colors[]={"#158edd","#40bf5b","#ff6055","#a360ef","#f9ac21","#6383a8"};
+    for(int i=0;i<6;++i){
+        const QRectF tile(36+88*(i%3),39+88*(i/3),72,72);
+        p.setPen(QPen(i ? QColor("#acc7dc") : QColor("#00c895"),i ? 2 : 5));
+        p.setBrush(Qt::white);
+        p.drawRoundedRect(tile,16,16);
+        QFile file(QStringLiteral(":/qt/qml/Dualink/Viewer/lucide/")+QLatin1String(symbols[i])+".svg");
+        if(file.open(QFile::ReadOnly)){
+            QSvgRenderer icon(file.readAll().replace("currentColor",colors[i]));
+            icon.render(&p,tile.adjusted(10,10,-10,-10));
+        }
+    }
+    return img;
+}
+QImage standby(int panel,const QString &assignment,bool preview){
+    if(preview && assignment.isEmpty()){
+        static const QImage top=splash(), bottom=menuPreview();
+        return panel ? bottom : top;
+    }
     QImage img(panel?320:400,240,QImage::Format_RGB32);
     QPainter p(&img);
     QLinearGradient grad(0,0,img.width(),240);
@@ -144,7 +196,7 @@ QSGNode *ShellItem::updatePaintNode(QSGNode *old,UpdatePaintNodeData *){
     for(int i:{1,0}){
         if(!frame->visible[i])continue;
         auto img=owner?owner->image(i):QImage{};
-        if(img.isNull())img=standby(i,assignment);
+        if(img.isNull())img=standby(i,assignment,!owner || !owner->ready());
         else if(smooth()&&img.width()<=800&&img.height()<=480){
             const auto &plane=frame->plane[i];
             const auto extent=plane.map(QPointF(0,1))-plane.map(QPointF(0,0));

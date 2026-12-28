@@ -22,37 +22,49 @@ RowLayout {
     Layout.fillWidth: true
     spacing: 12
     Label {
-        Layout.preferredWidth: Math.max(150,root.width * 0.31)
+        Layout.preferredWidth: root.kind === "switch" ? implicitWidth : Math.round(174 * Theme.scale)
+        Layout.fillWidth: root.kind === "switch"
+        Layout.minimumWidth: root.kind === "switch" ? 0 : 125
         text: root.label
         color: Theme.ink
-        elide: Text.ElideRight
+        wrapMode: Text.Wrap
     }
-    Item { Layout.fillWidth: true; visible: root.kind === "switch" }
     Switch {
         id: toggle
         visible: root.kind === "switch"
         Accessible.name: root.label
         checked: !!root.value
         onClicked: root.save(checked)
-        implicitWidth: 48
-        implicitHeight: 34
+        implicitWidth: 56
+        implicitHeight: 35
         opacity: enabled ? 1 : 0.48
         indicator: Rectangle {
-            width: 44; height: 25; radius: 13
+            width: 54; height: 28; radius: 14
             anchors.centerIn: parent
-            color: toggle.checked ? Theme.main : Theme.dark ? "#505867" : "#a9b2bf"
-            border.color: toggle.visualFocus ? Theme.blue : "transparent"
-            border.width: 2
-            Rectangle {
-                x: 3 + toggle.visualPosition * 19
-                y: 3
-                width: 19; height: 19; radius: 10; color: "white"
-                Behavior on x { enabled: Hub.cfg.motion && !toggle.down; NumberAnimation { duration: 110 } }
+            border.color: toggle.visualFocus ? Theme.blue : toggle.checked ? "#008272" : Theme.dark ? "#637993" : "#869baa"
+            border.width: toggle.visualFocus ? 2 : 1
+            gradient: Gradient {
+                GradientStop { position: 0; color: toggle.checked ? "#007f75" : Theme.dark ? "#0c1e30" : "#889eaf" }
+                GradientStop { position: 1; color: toggle.checked ? "#11cf96" : Theme.dark ? "#435e78" : "#c5d6e0" }
+            }
+            Glyph {
+                x: toggle.checked ? 6 : 32; y: 6
+                name: toggle.checked ? "check" : "minus"
+                ink: toggle.checked || Theme.dark ? "white" : "#425e76"
+                width: 16; height: 16
+            }
+            KeySurface {
+                x: 3 + toggle.visualPosition * 26
+                y: 2
+                width: 22; height: 24; radius: 11
+                dark: false; hot: toggle.hovered; pressed: toggle.down; focused: false
+                Behavior on x { enabled: Motion.enabled && !toggle.down; NumberAnimation { duration: 110 } }
             }
         }
     }
     DropSelect { dark: Theme.dark;
         id: dropdown
+        objectName: root.key ? root.key + "Choice" : ""
         visible: root.kind === "choice"
         Layout.fillWidth: true
         Layout.minimumWidth: 60
@@ -71,7 +83,8 @@ RowLayout {
         maximumLength: 512
         onEditingFinished: root.save(root.kind === "number" ? Math.max(root.low,Math.min(root.high,parseInt(text)||0)) : text)
     }
-    Slider {
+    LevelSlider {
+        dark: Theme.dark
         visible: root.kind === "range"
         Layout.fillWidth: true
         Accessible.name: root.label

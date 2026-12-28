@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include "ui.hpp"
+#include <3ds/util/utf.h>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -75,6 +76,12 @@ void App::button(int x,int y,int w,int h,Action action,std::string caption,int v
 }
 void App::compose() {
     buttons.clear();
+    if (choosingLanguage) {
+        for (int i=0;i<languageCount;++i)
+            button(16,6+i*38,288,33,Action::SetLanguage,languageNames[i],i,i==int(pref.language));
+        button(16,199,288,35,Action::Back,tr(word::back));
+        return;
+    }
     if (ntr.active()) {
         using S=NtrLaunch::State;
         const S state=ntr.state();
@@ -132,7 +139,7 @@ void App::compose() {
     case Tab::Panel:
         for (int i=0; i<6; ++i) {
             auto &s=labels[6*page+i];
-            button(7+104*(i%3),46+72*(i/3),98,66,Action::Run,s.empty()?"â€”":s,page*6+i);
+            button(7+104*(i%3),46+72*(i/3),98,66,Action::Run,s.empty()?"—":s,page*6+i);
         }
         button(7,190,306,43,Action::Page,"<     "+number(page+1)+"  /  2     >");
         break;
@@ -170,7 +177,23 @@ void App::compose() {
 void App::label(const std::string &s,float x,float y,float maxWidth,float scale,u32 color,bool center) {
     if (s.empty()) return;
     C2D_Text t{};
-    C2D_TextParse(&t,text,s.c_str());
+    // Prefer the embedded subset for UI text. User names and file names
+    // can contain other characters available only in the system font.
+    C2D_Font font=uiFont;
+    bool wide=false;
+    for (size_t i=0;font && i<s.size();) {
+        if (static_cast<unsigned char>(s[i])<128) { ++i; continue; }
+        uint32_t code{};
+        const auto length=decode_utf8(&code,reinterpret_cast<const uint8_t *>(s.data()+i));
+        if (length<=0 || C2D_FontGlyphIndexFromCodePoint(font,code)==C2D_FontGetInfo(font)->alterCharIndex) {
+            font=nullptr;
+            break;
+        }
+        wide=true;
+        i+=length;
+    }
+    if (font && wide) scale*=1.22f;
+    C2D_TextFontParse(&t,font,text,s.c_str());
     float w=0,h=0;
     C2D_TextGetDimensions(&t,scale,scale,&w,&h);
     float fit=w>maxWidth ? maxWidth/w : 1;
@@ -178,6 +201,14 @@ void App::label(const std::string &s,float x,float y,float maxWidth,float scale,
     C2D_DrawText(&t,C2D_WithColor,x,y-h/2,0.5f,scale*fit,scale,color);
 }
 void App::drawHome() {
+    // Stay on the home screen only, never redraw over a live stream.
+    for (int i=0;i<7;++i) {
+        const int size=6+(i*11)%18;
+        const int x=int((now/64+i*67)%452)-26;
+        const int y=52+(i*37)%94;
+        roundBox(x,y,size,size,3,screen);
+        roundBox(x+1,y+1,size-2,size-2,2,night);
+    }
     const bool game=focus==1;
     monitor(57,69,1.02f,game?mint:pale);
     handheld(253,65,1.f,game?mint:aqua);
@@ -243,7 +274,7 @@ void App::render() {
     C2D_TextBufClear(text);
     C2D_TargetClear(top,night);
     C2D_SceneBegin(top);
-    const bool playing=!ntr.active() && online && pref.video && media.draw(now);
+    const bool playing=!choosingLanguage && !ntr.active() && online && pref.video && media.draw(now);
     if (!playing) {
         rect(0,43,400,1,tile);
         roundBox(15,10,24,24,6,ocean);
@@ -258,6 +289,16 @@ void App::render() {
         rect(348,16,29,14,edge); rect(377,20,3,6,edge);
         rect(350,18,25,10,night);
         if (battery<=5) rect(350,18,5*battery,10,mint);
+        if (choosingLanguage) {
+            label(tr(word::languages),200,94,365,.72f,ink,true);
+            label(languageNames[focus<languageCount ? focus : int(pref.language)],200,143,366,.66f,mint,true);
+            label(tr(word::controls),200,201,372,.50f,soft,true);
+            C2D_TargetClear(bottom,night);
+            C2D_SceneBegin(bottom);
+            drawButtons();
+            C3D_FrameEnd(0);
+            return;
+        }
         if (ntr.active()) {
             drawGameView();
             drawButtons();

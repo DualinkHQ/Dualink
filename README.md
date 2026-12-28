@@ -12,6 +12,12 @@ Try **Game viewer → 3D device**. The [console view](docs/console.md) puts live
 
 Controller keeps the 3D controls next to the selected mapping. Edit both shortcut pages in Action panel. In Files, choose a PC folder, connect a console and drag files between the two lists or use the directional transfer button. The PC folder can be changed without reconnecting. Only direct children are shared.
 
+## Language and motion
+
+Choose **Settings → Language** on the PC, or **Language** on the 3DS home screen or Settings tab. Each device remembers its own choice of English, 日本語, 한국어, 简体中文 or 繁體中文. Both start with the system language, falling back to English. The PC also has a **System** option.
+
+On the PC, use the arrow keys and Enter to navigate the HOME Menu. Turn off **Settings → Animations** to stop the moving sky and transitions. A small [fallback font](licenses/Noto.txt) is bundled for systems without CJK fonts. To refresh the subset after editing translations, use `python scripts/ui-font.py path/to/NotoSansCJKjp-Regular.otf` with fonttools 4.65.0 and the [same pinned font as the handheld](apps/3ds/README.md#display-language).
+
 ## Multiple devices
 
 Use **Add device** on Home for each additional console. Pair with a PIN or save an IP for viewing only. Select the device before reconnecting. **Manage** renames or removes that console. Switching ends the current session after confirmation and disables input and sharing. Pairing keys, addresses, case colors and shared folders are kept per device.

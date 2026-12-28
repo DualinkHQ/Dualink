@@ -21,13 +21,13 @@ Popup {
     padding: 23
     width: Math.min(parent.width-32,890)
     height: Math.min(parent.height-24,578)
-    background: Rectangle { radius: 16; color: Theme.bg; border.color: Theme.rule }
+    background: Sheet { dark: Theme.dark }
     ColumnLayout {
         anchors.fill: parent
         spacing: 16
         RowLayout {
-            Label { text: Theme.t("Device appearance","本体の表示設定"); font.pixelSize: 21; font.bold: true; Layout.fillWidth: true }
-            CmdButton { text: Theme.t("Done","完了"); accent: true; onClicked: root.close() }
+            PageTitle { text: Theme.t("Device appearance","本体の表示設定"); icon: "connect"; small: true }
+            CmdButton { text: Theme.t("Done","完了"); primary: true; onClicked: root.close() }
         }
         RowLayout {
             spacing: 20
@@ -48,7 +48,6 @@ Popup {
                     innerColor: Theme.inside
                     lidAngle: Theme.angle
                     interactive: false
-                    japanese: Theme.ja
                     dark: Theme.dark
                     demo: false
                 }
@@ -85,11 +84,11 @@ Popup {
                     }
                     RowLayout {
                         CmdButton {
-                            text: Theme.t("Outer shell","外装"); accent: !root.inside; Layout.fillWidth: true
+                            text: Theme.t("Outer shell","外装"); primary: !root.inside; Layout.fillWidth: true
                             onClicked: root.inside=false
                         }
                         CmdButton {
-                            text: Theme.t("Interior","内装"); accent: root.inside; Layout.fillWidth: true
+                            text: Theme.t("Interior","内装"); primary: root.inside; Layout.fillWidth: true
                             onClicked: root.inside=true
                         }
                     }
@@ -134,7 +133,8 @@ Popup {
                         Label { text: Theme.t("Lid angle","開き角度"); font.bold: true; Layout.fillWidth: true }
                         Label { text: Math.round(Theme.angle)+"°"; color: Theme.blue }
                     }
-                    Slider {
+                    LevelSlider {
+                        dark: Theme.dark
                         Layout.fillWidth: true
                         visible: Theme.model !== 2
                         enabled: !(Theme.liveLid && Hub.live.lid === 1)
@@ -142,11 +142,10 @@ Popup {
                         from: 0; to: 180; stepSize: 1; value: Hub.cfg.openAngle
                         onMoved: Hub.set("openAngle",value)
                     }
-                    Switch {
+                    Option {
                         visible: Theme.model !== 2
-                        checked: Hub.cfg.lidSync
-                        text: Theme.t("Follow open / closed state","実機の開閉に追従")
-                        onClicked: Hub.set("lidSync",checked)
+                        key: "lidSync"
+                        label: Theme.t("Follow open / closed state","実機の開閉に追従")
                     }
                     Label {
                         Layout.fillWidth: true
@@ -165,7 +164,7 @@ Popup {
         id: picker
         objectName: "colorPicker"
         dark: Theme.dark
-        japanese: Theme.ja
+        language: Theme.language
         motion: Motion.enabled
         onPicked: value => Hub.set(root.colorKey,value.toString())
     }

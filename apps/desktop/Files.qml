@@ -84,7 +84,7 @@ Item {
         id: picker
         objectName: "sharePicker"
         dark: Theme.dark
-        japanese: Theme.ja
+        language: Theme.language
         motion: Motion.enabled
         volumes: Hub.info.drives
         foldersOnly: true
@@ -120,7 +120,7 @@ Item {
         readonly property bool dropHere: page.dragging && sd!==page.fromSD && page.onTarget
         Layout.fillWidth: true; Layout.preferredWidth: 1
         Layout.fillHeight: true
-        color: dropHere ? Theme.tint : Theme.bg
+        color: dropHere ? Theme.tint : Theme.paper
         radius: 16
         border.width: dropHere ? 2 : 1
         border.color: dropHere ? Theme.blue : Theme.rule
@@ -130,8 +130,11 @@ Item {
             spacing: 0
             Rectangle {
                 Layout.fillWidth: true
-                Layout.preferredHeight: page.compact ? 62 : 72
-                color: Theme.side
+                Layout.preferredHeight: page.compact ? 54 : 68
+                gradient: Gradient {
+                    GradientStop { position: 0; color: Theme.chromeTop }
+                    GradientStop { position: 1; color: Theme.side }
+                }
                 topLeftRadius: 15; topRightRadius: 15
                 RowLayout {
                     anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 10
@@ -182,19 +185,25 @@ Item {
                     visible: !pane.available || !pane.names.length
                     anchors.centerIn: parent
                     width: Math.min(292,parent.width-30)
-                    spacing: page.compact ? 9 : 13
+                    spacing: page.compact ? 6 : 13
                     readonly property bool connect: pane.sd && !page.online
                     readonly property bool choose: !pane.sd && !page.shared
                     readonly property bool loading: pane.sd && page.listing && page.ready
-                    Rectangle {
+                    Item {
                         Layout.alignment: Qt.AlignHCenter
-                        implicitWidth: page.compact ? 46 : 58
+                        implicitWidth: page.compact ? 48 : 80
                         implicitHeight: implicitWidth
-                        radius: 17
-                        color: pane.sd ? Qt.alpha(Theme.green,0.11) : Theme.tint
+                        Image {
+                            visible: !stateIcon.visible
+                            anchors.fill: parent
+                            source: pane.sd ? "icons/sd.svg" : "icons/files.svg"
+                            sourceSize: Qt.size(160,160)
+                        }
                         Glyph {
+                            id: stateIcon
+                            visible: blank.loading || (!!page.query && pane.available)
                             anchors.centerIn: parent
-                            name: blank.loading ? "refresh-cw" : blank.connect ? "wifi" : page.query && pane.available ? "search" : pane.sd ? "hard-drive" : "folder-open"
+                            name: blank.loading ? "refresh-cw" : "search"
                             width: 27; height: 27; ink: pane.sd ? Theme.green : Theme.blue
                             RotationAnimator on rotation { from: 0; to: 360; duration: 1200; running: blank.loading && Motion.enabled; loops: Animation.Infinite }
                         }
@@ -227,7 +236,7 @@ Item {
                         Layout.alignment: Qt.AlignHCenter
                         text: blank.choose ? Theme.t("Select folder","フォルダを選択") : Theme.t("Connect","接続する")
                         symbol: blank.choose ? "folder" : "radio"
-                        accent: blank.choose || page.shared
+                        primary: blank.choose || page.shared
                         onClicked: { if (blank.choose) picker.choose(""); else page.connectHandheld() }
                     }
                 }
@@ -308,12 +317,11 @@ Item {
     }
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: page.compact ? 19 : 31
+        anchors.margins: page.compact ? 16 : 26
         spacing: page.compact ? 12 : 18
         RowLayout {
             spacing: 9
-            Label { text: Theme.t("File transfer","ファイル転送"); font.pixelSize: Math.round(25*Theme.scale); font.weight: Font.DemiBold }
-            Item { Layout.fillWidth: true }
+            PageTitle { icon: "files"; text: Theme.t("File transfer","ファイル転送"); small: page.compact }
             RoundedField {
                 id: search
                 visible: page.shared
@@ -350,12 +358,12 @@ Item {
         }
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: page.compact ? 60 : 72
-            radius: 14; color: Theme.side
+            implicitHeight: page.compact && Theme.scale <= 1.15 ? 58 : 70
+            radius: 14; color: Theme.side; border.color: Theme.rule
             readonly property bool feedback: !!page.status && !page.dismissed && !page.busy
             id: tray
             RowLayout {
-                anchors.fill: parent; anchors.margins: 13; spacing: 12
+                anchors.fill: parent; anchors.margins: 10; spacing: 12
                 Glyph {
                     name: tray.feedback ? page.status==="OK" ? "circle-check" : "circle-alert" : page.selected || page.busy ? (page.busy ? Hub.live.toSD : !page.fromSD) ? "arrow-right" : "arrow-left" : "arrow-left-right"
                     ink: tray.feedback ? page.status==="OK" ? Theme.green : Theme.alert : Theme.blue
@@ -389,7 +397,7 @@ Item {
                     objectName: "copySelection"
                     visible: !!page.selected && !page.busy && page.online
                     text: page.fromSD ? Theme.t("Receive on PC","PC に受信") : Theme.t("Send to SD","SD に送信")
-                    accent: page.canCopy; enabled: page.canCopy
+                    primary: page.canCopy; enabled: page.canCopy
                     onClicked: page.transfer()
                 }
                 CmdButton { visible: page.busy; text: Theme.t("Cancel","中断"); danger: true; onClicked: Hub.run("cancel") }

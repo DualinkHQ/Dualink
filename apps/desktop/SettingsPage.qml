@@ -1,15 +1,28 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import Dualink.Viewer
 PageBody {
+    icon: "settings"
+    maxWidth: 880
     heading: Theme.t("Settings","設定")
-    Option { label: Theme.t("Language","表示言語"); kind: "choice"; key: "language"; choices: [Theme.t("System","システム"),"English","日本語"] }
-    Option { label: Theme.t("Appearance","外観"); kind: "choice"; key: "theme"; choices: [Theme.t("System","システム"),Theme.t("Light","ライト"),Theme.t("Dark","ダーク")] }
-    Option { label: Theme.t("Text size","文字の大きさ"); key: "scale"; kind: "range"; low: 85; high: 145; step: 5; suffix: "%" }
-    Option { label: Theme.t("Animations","アニメーション"); key: "motion" }
+    Sheet {
+        dark: Theme.dark
+        Layout.fillWidth: true
+        implicitHeight: preferences.implicitHeight + 32
+        ColumnLayout {
+            id: preferences
+            anchors.fill: parent; anchors.margins: 16
+            spacing: 10
+            Option { label: Theme.t("Language","表示言語"); kind: "choice"; key: "language"; objectName: "languageOption"; choices: [Theme.t("System","システム")].concat(I18n.names) }
+            Option { label: Theme.t("Appearance","外観"); kind: "choice"; key: "theme"; choices: [Theme.t("System","システム"),Theme.t("Light","ライト"),Theme.t("Dark","ダーク")] }
+            Option { label: Theme.t("Text size","文字の大きさ"); key: "scale"; kind: "range"; low: 85; high: 145; step: 5; suffix: "%" }
+            Option { label: Theme.t("Animations","アニメーション"); key: "motion" }
+        }
+    }
     Section { text: Theme.t("Diagnostics","診断") }
     Option { label: Theme.t("NTR version","NTR のバージョン"); key: "runtime"; kind: "text"; hint: Theme.t("Unknown","不明") }
-    Label { text: Hub.info.platform; color: Theme.dim }
+    Label { text: Hub.info.platform; color: Theme.dim; Layout.fillWidth: true; wrapMode: Text.Wrap }
     Label {
         textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap; lineHeight: 1.5
         text: (Hub.info.review ? "" : Hub.cfg.local + "   TCP 49380 / UDP 49381\n")
@@ -20,11 +33,11 @@ PageBody {
             + "    " + Theme.t("Skipped ","破棄 ") + Hub.live.skips + "\n" + Hub.live.stats : Theme.t("No active host session","PC への接続はありません"))
         color: Theme.dim
     }
-    Label { text: "Ctrl + Shift + F12    " + Theme.t("Stop all input","すべての操作を停止"); color: Theme.dim }
+    Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: "Ctrl + Shift + F12    " + Theme.t("Stop all input","すべての操作を停止"); color: Theme.dim }
     Section { text: "Dualink   " + Qt.application.version }
     Label {
         Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.dim; lineHeight: 1.4
-        text: "Lucide SVG (ISC / MIT) · licenses/Lucide.txt\nMIT · Mbed TLS 3.6.8 (Apache 2.0) · OpenH264 2.7.0 (BSD)\nQt 6.8.3 (LGPLv3) · FFmpeg 7.1 (LGPLv2.1+)\n"
+        text: "Lucide SVG (ISC / MIT) · licenses/Lucide.txt\nDualink UI CJK (OFL 1.1) · licenses/Noto.txt\nMIT · Mbed TLS 3.6.8 (Apache 2.0) · OpenH264 2.7.0 (BSD)\nQt 6.8.3 (LGPLv3) · FFmpeg 7.1 (LGPLv2.1+)\n"
             + Theme.t("Notices & corresponding sources","ライセンスと対応ソース") + "   licenses/Qt/README.md"
     }
     RowLayout {

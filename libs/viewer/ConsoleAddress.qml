@@ -5,7 +5,8 @@ import QtQuick.Layouts
 ColumnLayout {
     id: row
     required property GameMonitor monitor
-    required property bool japanese
+    required property int language
+    function t(en: string, ja: string): string { return I18n.text(language,en,ja) }
     required property bool dark
     required property string address
     required property string fieldName
@@ -51,8 +52,8 @@ ColumnLayout {
             rightPadding: 12
             selectByMouse: true
             inputMethodHints: Qt.ImhPreferNumbers | Qt.ImhNoPredictiveText
-            Accessible.name: row.japanese ? "3DS の IP アドレス" : "3DS IP address"
-            placeholderText: row.japanese ? "例  192.168.1.25" : "e.g. 192.168.1.25"
+            Accessible.name: row.t("3DS IP address","3DS の IP アドレス")
+            placeholderText: row.t("e.g. 192.168.1.25","例  192.168.1.25")
 
             invalid: row.invalid
             onTextEdited: { row.invalid = false; row.saved = false }
@@ -64,7 +65,7 @@ ColumnLayout {
             enabled: !row.saved || row.value !== row.address
             dark: row.dark
             primary: enabled
-            text: row.saved ? (row.japanese ? "適用済み" : "Applied") : (row.japanese ? "適用" : "Apply")
+            text: row.saved ? (row.t("Applied","適用済み")) : (row.t("Apply","適用"))
             onClicked: row.commit()
         }
     }
@@ -74,6 +75,6 @@ ColumnLayout {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
         color: row.error
-        text: row.japanese ? "3DS のローカル IPv4 アドレスを入力してください。" : "Enter the local IPv4 address shown on your 3DS."
+        text: row.t("Enter the local IPv4 address shown on your 3DS.","3DS のローカル IPv4 アドレスを入力してください。")
     }
 }

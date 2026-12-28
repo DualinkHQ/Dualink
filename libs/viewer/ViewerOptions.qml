@@ -11,7 +11,7 @@ Popup {
     exit: Dismiss {}
     id: box
     required property GameMonitor monitor
-    required property bool japanese
+    required property int language
     required property bool dark
     required property bool modern
     property var volumes: []
@@ -23,9 +23,7 @@ Popup {
     property bool liveSession: false
     property int activeSource: 1
     readonly property bool muted: !playback.checked || level.value === 0
-    readonly property string audioStatus: japanese
-        ? ["音声オフ", "音声を待っています", "無音", "音声受信中", "再生機器を確認してください", "入力エラー", "音源非対応"][monitor.audio]
-        : ["Audio off", "Waiting for audio", "Silence", "Receiving audio", "Check audio output", "Input error", "Unsupported input"][monitor.audio]
+    readonly property string audioStatus: [box.label("Audio off","音声オフ"), box.label("Waiting for audio","音声を待っています"), box.label("Silence","無音"), box.label("Receiving audio","音声受信中"), box.label("Check audio output","再生機器を確認してください"), box.label("Input error","入力エラー"), box.label("Unsupported input","音源非対応")][monitor.audio]
     function soundTab(): void {
         tabs.currentIndex = 1
         picturePane.contentItem.contentY = 0
@@ -36,6 +34,7 @@ Popup {
     onAboutToShow: { tabs.currentIndex = 0; advanced.checked = false; ipField.reset(); streamPane.contentItem.contentY = 0 }
     property url directory: monitor.defaultFolder
     property int filterMode: 1
+    property int screenPriority: 0
     property bool swapped: false
     readonly property color ink: dark ? "#eef2fa" : "#162132"
     readonly property var targetNames: ["A", "B", "Select", "Start", "D →", "D ←", "D ↑", "D ↓",
@@ -51,11 +50,11 @@ Popup {
         return {
             peer: box.peer, local: box.localIp, modern: box.modern, port: port.value,
             request: request.checked, mode: codec.currentIndex, quality: Math.round(quality.value),
-            mbps: bandwidth.value, priority: priority.currentIndex, wide: wide.checked, automatic: autoTune.checked,
+            mbps: bandwidth.value, priority: box.screenPriority, wide: wide.checked, automatic: autoTune.checked,
             source: activeSource, monitor: activeSource > 0
         }
     }
-    function label(en: string, ja: string): string { return japanese ? ja : en }
+    function label(en: string, ja: string): string { return I18n.text(language,en,ja) }
     function duration(x: real): string { return x < 0 ? "—" : x.toFixed(2) + " ms" }
     function adjust(): void {
         monitor.setQuality(Math.round(quality.value), bandwidth.value, autoTune.checked)
@@ -73,8 +72,8 @@ Popup {
             width: 20; height: 20
             radius: 6
             y: (choice.height-height)/2
-            color: choice.checked ? "#3066dc" : box.dark ? "#181d27" : "white"
-            border.color: choice.checked || choice.visualFocus ? "#5484f5" : box.dark ? "#77889d" : "#adbace"
+            color: choice.checked ? "#008577" : box.dark ? "#181d27" : "white"
+            border.color: choice.checked || choice.visualFocus ? "#00a890" : box.dark ? "#77889d" : "#adbace"
             Glyph {
                 anchors.centerIn: parent
                 visible: choice.checked
@@ -129,15 +128,13 @@ Popup {
             text: tab.text
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
-            color: tab.checked ? (box.dark ? "#bad3ff" : "#184ab7") : box.ink
+            color: tab.checked ? (box.dark ? "#8befff" : "#006b9c") : box.ink
             font.weight: tab.checked ? Font.DemiBold : Font.Normal
             elide: Text.ElideRight
         }
-        background: Rectangle {
-            radius: 10
-            color: tab.checked ? (box.dark ? "#364a6c" : "#ffffff") : tab.hovered ? (box.dark ? "#2b3546" : "#e4ebf5") : "transparent"
-            border.color: tab.visualFocus ? "#497ff4" : "transparent"
-            Behavior on color { enabled: Motion.enabled; ColorAnimation { duration: 120 } }
+        background: KeySurface {
+            dark: box.dark; pressed: tab.down; hot: tab.checked || tab.hovered
+            subtle: !tab.checked; focused: tab.visualFocus
         }
     }
     component Preset: VButton {
@@ -160,18 +157,14 @@ Popup {
     palette.windowText: box.ink
     palette.button: box.dark ? "#323b4b" : "#f0f3f8"
     palette.buttonText: box.ink
-    palette.highlight: "#295fdf"
+    palette.highlight: "#0075b9"
     palette.highlightedText: "white"
     palette.mid: box.dark ? "#53617a" : "#cbd2e0"
     padding: 20
     anchors.centerIn: parent
     width: Math.min(540, parent.width - 30)
     height: Math.min(670, parent.height - 24)
-    background: Rectangle {
-        radius: 13
-        color: box.dark ? "#20242e" : "#ffffff"
-        border.color: box.dark ? "#343947" : "#dce0e9"
-    }
+    background: Sheet { dark: box.dark }
     Settings {
         category: "viewer"
         property alias filterMode: box.filterMode
@@ -180,7 +173,7 @@ Popup {
         property alias stream: codec.currentIndex
         property alias quality: quality.value
         property alias bandwidth: bandwidth.value
-        property alias priority: priority.currentIndex
+        property alias priority: box.screenPriority
         property alias port: port.value
         property alias automatic: autoTune.checked
         property alias wide: wide.checked
@@ -193,7 +186,7 @@ Popup {
         id: folder
         objectName: "recordingPicker"
         dark: box.dark
-        japanese: box.japanese
+        language: box.language
         motion: Motion.enabled
         foldersOnly: true
         volumes: box.volumes
@@ -244,7 +237,7 @@ Popup {
                     Layout.fillWidth: true
                     monitor: box.monitor
                     address: box.peer
-                    japanese: box.japanese
+                    language: box.language
                     dark: box.dark
                     onAccepted: value => box.addressEdited(value)
                 }
@@ -328,12 +321,14 @@ Popup {
                         Label { text: box.label("Screen", "優先画面") }
                         DropSelect { dark: box.dark;
                             id: priority
+                            objectName: "viewerPriority"
+                            savedIndex: box.screenPriority
+                            onActivated: index => box.screenPriority = index
                             Layout.fillWidth: true
-                            model: box.japanese ? ["上を優先", "下を優先", "上のみ", "下のみ"]
-                                                : ["Prefer top", "Prefer bottom", "Top only", "Bottom only"]
+                            model: [box.label("Prefer top","上を優先"), box.label("Prefer bottom","下を優先"), box.label("Top only","上のみ"), box.label("Bottom only","下のみ")]
                         }
                         Label { text: box.label("JPEG quality", "JPEG 画質") + "   " + Math.round(quality.value) }
-                        Slider {
+                        LevelSlider {
                             id: quality
                             from: 10; to: 100; stepSize: 1; value: 82
                             Layout.fillWidth: true
@@ -415,11 +410,11 @@ Popup {
                     ChoiceCheck {
                         id: playback
                         objectName: "viewerPlayback"
-                        text: box.label("Play on PC", "PC で再生")
+                        text: box.label("Play through PC", "PC で再生")
                         checked: true
                         onToggled: box.applyVolume()
                     }
-                    Slider {
+                    LevelSlider {
                         id: level
                         Layout.fillWidth: true
                         from: 0; to: 100; value: 65; stepSize: 1
@@ -446,8 +441,8 @@ Popup {
                 Label { text: box.label("Display & capture", "表示と保存"); font.bold: true }
                 DropSelect { dark: box.dark;
                     Layout.fillWidth: true
-                    model: box.japanese ? ["ニアレスト", "リニア", "鮮やか · GPU"] : ["Nearest", "Linear", "Vivid · GPU"]
-                    currentIndex: box.filterMode
+                    model: [box.label("Nearest","ニアレスト"), box.label("Linear","リニア"), box.label("Vivid · GPU","鮮やか · GPU")]
+                    savedIndex: box.filterMode
                     onActivated: box.filterMode = currentIndex
                 }
                 ChoiceCheck {

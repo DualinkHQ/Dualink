@@ -32,8 +32,15 @@ void Hub::loadProfile(int i){
     }
 }
 Hub::Hub(QObject *parent):QObject(parent),host(new Host(&mailbox)){
-    const bool ja=QLocale::system().language()==QLocale::Japanese;
-    resources={{"systemJa",ja},{"platform",Native::capability()},{"keys",outputs()},
+    const QLocale locale=QLocale::system();
+    int language=1;
+    switch(locale.language()){
+        case QLocale::Japanese: language=2; break;
+        case QLocale::Korean: language=3; break;
+        case QLocale::Chinese: language=locale.script()==QLocale::TraditionalHanScript ? 5 : 4; break;
+        default: break;
+    }
+    resources={{"systemLanguage",language},{"platform",Native::capability()},{"keys",outputs()},
         {"dark",QGuiApplication::styleHints()->colorScheme()==Qt::ColorScheme::Dark},
         {"review",qApp->arguments().contains("--review")}};
     connect(QGuiApplication::styleHints(),&QStyleHints::colorSchemeChanged,this,[this](Qt::ColorScheme s){resources["dark"]=s==Qt::ColorScheme::Dark;emit changed();});
@@ -75,7 +82,7 @@ Hub::Hub(QObject *parent):QObject(parent),host(new Host(&mailbox)){
         }
     }
     data["source"]=0;data["output"]=0;
-    for(auto bounds:QList<std::tuple<QString,int,int>>{{"language",0,2},{"theme",0,2},{"model",0,2},
+    for(auto bounds:QList<std::tuple<QString,int,int>>{{"language",0,5},{"theme",0,2},{"model",0,2},
         {"quality",20,90},{"fps",1,60},{"volume",0,100},{"scale",85,145},{"dead",0,100},
         {"deviceMode",0,6},{"lastDevice",-1,5},{"openAngle",0,180}})
         data[std::get<0>(bounds)]=qBound(std::get<1>(bounds),data[std::get<0>(bounds)].toInt(),std::get<2>(bounds));
@@ -250,6 +257,7 @@ void Hub::set(QString key,QVariant value){
         if(!c.isValid())return;
         value=c.name();
     }
+    if(key=="language")value=qBound(0,value.toInt(),5);
     if(key=="profile"){loadProfile(value.toInt());value=profile;}
     if(key=="source"||key=="windows"){
         capture(false);
@@ -302,6 +310,18 @@ void Hub::choose(QString k,QUrl url){
     if(k=="share" && file.isDir() && !file.isRoot())set(k,file.canonicalFilePath());
     else if(k.startsWith("value") && file.isFile() && file.isExecutable())set(k,file.absoluteFilePath());
 }
+void Hub::setDefaultLabels(const QStringList &labels){
+    if(labels.size()!=12)return;
+    bool different=false;
+    for(int i=0;i<labels.size();++i){
+        const auto key="label"+QString::number(i);
+        // Saving a label explicitly (including an empty one) makes it user data.
+        if(prefs.contains(key)||data[key].toString()==labels[i])continue;
+        data[key]=labels[i];
+        different=true;
+    }
+    if(different)sync();
+}
 void Hub::swapSlots(int a,int b){
     if(a<0||a>11||b<0||b>11)return;
     for(auto key:QStringList{"label","kind","value","icon"}){
@@ -310,4 +330,3 @@ void Hub::swapSlots(int a,int b){
     }
     sync();
 }
-

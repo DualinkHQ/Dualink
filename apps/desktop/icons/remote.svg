@@ -1,1 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><path d="M12 17H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v6M8 20h4m-2-3v3m4-8 2 9 2-3 3-2Z" fill="none" stroke="#111" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="glass" x2=".25" y2="1">
+      <stop stop-color="#d8ff6b"/><stop offset=".48" stop-color="#86df42"/><stop offset="1" stop-color="#1daf69"/>
+    </linearGradient>
+    <linearGradient id="rim" x2="0" y2="1">
+      <stop stop-color="#f2ffad"/><stop offset=".54" stop-color="#a7f355"/><stop offset="1" stop-color="#38b74e"/>
+    </linearGradient>
+    <linearGradient id="arrow" x2=".7" y2="1">
+      <stop stop-color="white"/><stop offset=".65" stop-color="#fff"/><stop offset="1" stop-color="#c6edff"/>
+    </linearGradient>
+  </defs>
+  <rect x="9" y="19" width="98" height="79" rx="15" fill="#047755"/>
+  <rect x="9" y="14" width="98" height="79" rx="15" fill="url(#rim)" stroke="#379635" stroke-width="2"/>
+  <rect x="16" y="22" width="84" height="64" rx="9" fill="url(#glass)" stroke="#50b936" stroke-width="2"/>
+  <path d="M17 60V32q0-9 8-9h66q8 0 8 9v6Q75 54 17 60" fill="#fff" opacity=".27"/>
+  <g fill="none" stroke="#1e974c" stroke-width="5" stroke-linecap="round">
+    <path d="M27 44q15-15 30 0M34 52q8-8 16 0"/><circle cx="42" cy="60" r="1.5"/>
+  </g>
+  <g stroke="#135867" stroke-width="4.5" stroke-linejoin="round">
+    <path d="m58 50 59 30-25 6 18 22-13 11-18-23-11 20Z" fill="#26778b"/>
+    <path d="m57 45 59 30-25 6 18 22-13 11-18-23-11 20Z" fill="url(#arrow)"/>
+  </g>
+</svg>

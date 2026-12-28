@@ -11,7 +11,7 @@ enum class Action {
     None, Discover, Manual, Pair, Retry, Reconnect, Forget, Language, PrevPC, NextPC, Disconnect,
     Tab, Left, Right, Drag, Keyboard, Run, Page, SwitchSource, ChooseFile,
     CopyFile, Refresh, Stop, Profile, ToggleMode, Mute, Gyro, Pause,
-    Control, Game, Back, Reboot
+    Control, Game, Back, Reboot, SetLanguage
 };
 enum class Tab { Pad, Panel, Files, Settings };
 struct Button {
@@ -25,6 +25,7 @@ struct Button {
 class App {
     C3D_RenderTarget *top{}, *bottom{};
     C2D_TextBuf text{};
+    C2D_Font uiFont{};
     Preferences pref;
     Link link;
     Storage storage{link};
@@ -36,6 +37,8 @@ class App {
     std::string labels[12], status, target, notice, model;
     bool isNew{}, gyro{}, extra{}, batteryService{}, online{}, searching{}, waitForget{}, fromSD{}, paused{};
     bool keyboardOpen{}, suspend{}, canNetwork{}, home{true};
+    bool choosingLanguage{};
+    int previousFocus{};
     int focus{}, page{}, pcIndex{}, fileIndex{}, active{-1}, previousX{}, previousY{};
     Action pressedAction{Action::None};
     int dx{}, dy{}, wheel{}, scrollTravel{}, travel{}, mouse{}, drag{};
@@ -46,7 +49,7 @@ class App {
     bool touching{}, scrolling{}, pointing{}, gyroHeld{}, rebootPending{};
     Tab tab{Tab::Pad};
     LinkState observed{LinkState::Idle};
-    const char *tr(Words pair) const { return pair(pref.japanese); }
+    const char *tr(const Words &pair) const { return pair(pref.language); }
     void say(Words pair);
     void save();
     void pair(std::string address, bool reconnect);
