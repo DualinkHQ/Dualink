@@ -6,6 +6,7 @@ import re
 import struct
 import subprocess
 import tempfile
+import ui_font
 
 root = Path("build")
 title = "000400000fd41b00"
@@ -78,6 +79,11 @@ with tempfile.TemporaryDirectory(dir=root) as temporary:
     code = (extracted/"code.bin").read_bytes()
     loader_calls = {51, 52, 82, 84, 85, 102, 112, 113, 114, 123, 125}
     calls = system_calls(exheader.read_bytes())
+    font = ui_font.font.read_bytes()
+    ui_font.verify(font)
+    check(font in code and font in binary, "Missing embedded UI font")
+    for name in ("日本語", "한국어", "简体中文", "繁體中文"):
+        check(name.encode("utf-8") in code and name.encode("utf-8") in binary, "Language missing: " + name)
     payloads = sorted(Path("assets/ntr").glob("ntr.hr.*.bin"))
     check(len(payloads) == 7, "Expected seven NTR-HR payloads")
     check(loader_calls <= calls, "Loader system calls missing")

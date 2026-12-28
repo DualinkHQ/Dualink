@@ -7,14 +7,14 @@ Popup {
     id: picker
 
     property bool dark: false
-    property bool japanese: false
+    property int language: 1
     property bool motion: true
     signal picked(color value)
 
     readonly property color ink: dark ? "#f3f5fa" : "#162132"
     readonly property color muted: dark ? "#a6afc2" : "#5e697a"
     readonly property color rule: dark ? "#3a4250" : "#dce2eb"
-    readonly property color blue: dark ? "#90b7ff" : "#245bdb"
+    readonly property color blue: dark ? "#82e2ff" : "#006b9c"
     property color original: "#295fdf"
     property real hue: 0
     property real saturation: 1
@@ -47,7 +47,7 @@ Popup {
         close()
     }
     function clamp(n: real): real { return Math.max(0, Math.min(n, 1)) }
-    function t(en: string, ja: string): string { return japanese ? ja : en }
+    function t(en: string, ja: string): string { return I18n.text(language,en,ja) }
 
     parent: Overlay.overlay
     anchors.centerIn: parent
@@ -60,11 +60,7 @@ Popup {
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
     onOpened: plane.forceActiveFocus(Qt.OtherFocusReason)
     Overlay.modal: Rectangle { radius: Qt.platform.os === "windows" && Window.visibility === Window.Windowed ? 16 : 0; color: picker.dark ? "#76000000" : "#45101b32" }
-    background: Rectangle {
-        radius: 14
-        color: picker.dark ? "#1c2029" : "#ffffff"
-        border.color: picker.rule
-    }
+    background: Sheet { dark: picker.dark }
     enter: Transition {
         NumberAnimation { property: "opacity"; from: 0; to: 1; duration: picker.motion ? 120 : 0 }
         NumberAnimation { property: "scale"; from: 0.975; to: 1; duration: picker.motion ? 150 : 0; easing.type: Easing.OutCubic }

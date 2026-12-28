@@ -11,8 +11,8 @@ Item {
     property int selected: 0
     readonly property bool compact: width < 800 || height < 580
     readonly property bool tight: width < 740 || Theme.scale > 1.15
-    readonly property int margin: compact ? 18 : 36
-    readonly property int gap: compact ? 18 : 30
+    readonly property int margin: compact ? 16 : 26
+    readonly property int gap: compact ? 14 : 24
     readonly property int fieldGap: compact ? 10 : 16
     readonly property var inputs: Theme.model >= 3 ? [0,1,2,3,4,5,6,7,8,9,10,11,14,15,16,17,18,19,20,21,22,23]
                                                  : [0,1,2,3,4,5,6,7,8,9,10,11,16,17,18,19]
@@ -80,12 +80,12 @@ Item {
             }
             Item { Layout.fillWidth: true; Layout.minimumWidth: 0 }
         }
-        background: Rectangle {
-            radius: 10
-            color: tab.checked ? Theme.bg : tab.hovered ? Theme.tint : "transparent"
-            border.width: tab.visualFocus ? 2 : 1
-            border.color: tab.visualFocus ? Theme.blue : tab.checked ? Theme.rule : "transparent"
-            Behavior on color { enabled: Motion.enabled; ColorAnimation { duration: 90 } }
+        background: KeySurface {
+            dark: Theme.dark
+            subtle: !tab.checked
+            pressed: tab.down
+            hot: tab.hovered || tab.checked
+            focused: tab.visualFocus
         }
     }
 
@@ -107,40 +107,15 @@ Item {
                 font.weight: Font.DemiBold
             }
         }
-        Slider {
-            id: slider
+        LevelSlider {
+            dark: Theme.dark
             Layout.fillWidth: true
-            implicitHeight: 32
             Accessible.name: adjustment.label
             from: adjustment.low
             to: adjustment.high
             stepSize: adjustment.step
             value: Number(Hub.cfg[adjustment.field] ?? 0)
             onMoved: Hub.set(adjustment.field, value)
-            background: Rectangle {
-                x: slider.leftPadding
-                y: slider.topPadding + (slider.availableHeight - height) / 2
-                width: slider.availableWidth
-                height: 5
-                radius: 3
-                color: Theme.rule
-                Rectangle {
-                    width: parent.width * slider.visualPosition
-                    height: parent.height
-                    radius: 3
-                    color: Theme.main
-                }
-            }
-            handle: Rectangle {
-                implicitWidth: 18
-                implicitHeight: 18
-                x: slider.leftPadding + slider.visualPosition * (slider.availableWidth - width)
-                y: slider.topPadding + (slider.availableHeight - height) / 2
-                color: slider.pressed ? Theme.tint : Theme.bg
-                radius: 9
-                border.width: slider.visualFocus ? 4 : 3
-                border.color: slider.visualFocus ? Theme.blue : Theme.main
-            }
         }
     }
 
@@ -156,14 +131,10 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: false
             spacing: controller.tight ? 10 : 14
-            Label {
-                text: Theme.t("Controller","コントローラー")
-                color: Theme.ink
-                font.pixelSize: Math.round((controller.compact ? 23 : 27) * Theme.scale)
-                font.weight: Font.DemiBold
-                elide: Text.ElideRight
-                Layout.fillWidth: true
-                Layout.minimumWidth: 0
+            PageTitle {
+                icon: "pad"
+                small: controller.compact || controller.tight
+                text: Theme.pageNames[3]
             }
             Label {
                 visible: !controller.tight
@@ -199,12 +170,11 @@ Item {
             Layout.minimumHeight: 0
             spacing: controller.gap
 
-            Rectangle {
+            Sheet {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.minimumWidth: 0
-                radius: 17
-                color: Theme.side
+                dark: Theme.dark
                 ColumnLayout {
                     anchors.fill: parent
                     anchors.margins: controller.compact ? 10 : 16
@@ -262,13 +232,12 @@ Item {
                         mapping: true
                         assignment: controller.names[controller.selected] + "\n" + controller.assignment
                         interactive: false
-                        japanese: Theme.ja
                         dark: Theme.dark
                         demo: false
                         held: Hub.live.buttons ?? 0
                         selected: controller.selected
-                        pitch: 8
-                        yaw: 0
+                        initialPitch: 8
+                        initialYaw: 0
                         Accessible.role: Accessible.Graphic
                         Accessible.name: Theme.models[Theme.model] + " · " + controller.controlName(controller.selected)
                                          + " → " + controller.assignment
@@ -301,6 +270,7 @@ Item {
                     implicitHeight: tabs.implicitHeight + 8
                     radius: 14
                     color: Theme.side
+                    border.color: Theme.rule
                     TabBar {
                         id: tabs
                         objectName: "controllerTabs"
@@ -473,4 +443,3 @@ Item {
         }
     }
 }
-

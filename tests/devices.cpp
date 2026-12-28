@@ -22,6 +22,26 @@ private slots:
         old.setValue("shell4","#bc1900");
         old.sync();
     }
+    void languageAndCustomLabels(){
+        {
+            Hub h;
+            const int system=h.info()["systemLanguage"].toInt();
+            QVERIFY(system>=1 && system<=5);
+            for(int i=0;i<=5;++i){
+                h.set("language",i);
+                QCOMPARE(h.config()["language"].toInt(),i);
+            }
+            h.set("label1",QStringLiteral("My custom key"));
+            const QStringList defaults(12,QStringLiteral("播放"));
+            h.setDefaultLabels(defaults);
+            QCOMPARE(h.config()["label0"].toString(),defaults.first());
+            QCOMPARE(h.config()["label1"].toString(),QStringLiteral("My custom key"));
+        }
+        Hub saved;
+        QCOMPARE(saved.config()["language"].toInt(),5);
+        QCOMPARE(saved.config()["label1"].toString(),QStringLiteral("My custom key"));
+        saved.set("language",0);
+    }
     void separateProfiles(){
         Hub h;
         QCOMPARE(h.info()["selected"].toInt(),0);

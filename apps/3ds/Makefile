@@ -21,7 +21,7 @@ NTR_PAYLOADS := $(wildcard assets/ntr/ntr.hr.*.bin)
 NTR_OBJECTS := $(patsubst source/ntr/%.c,build/ntr/%.o,$(NTR_C)) \
                $(patsubst source/ntr/%.cpp,build/ntr/%.o,$(wildcard source/ntr/*.cpp)) \
                $(patsubst source/ntr/%.s,build/ntr/%.o,$(NTR_S))
-OBJECTS := $(patsubst source/%.cpp,build/%.o,$(wildcard source/*.cpp)) $(NTR_OBJECTS)
+OBJECTS := build/ui_font.o $(patsubst source/%.cpp,build/%.o,$(wildcard source/*.cpp)) $(NTR_OBJECTS)
 LDFLAGS := $(ARM) -specs=3dsx.specs -Wl,-Map,build/Dualink.map -L$(TLS)/library -L$(PORT)/lib -L$(CTR)/lib
 LIBS := -lmbedtls -lmbedcrypto -lturbojpeg -lcitro2d -lcitro3d -lctru -lm
 
@@ -52,6 +52,9 @@ build/ntr/%.o: source/ntr/%.s
 	arm-none-eabi-gcc $(ASFLAGS) -c $< -o $@
 
 build/ntr/ntr_payloads.o: $(NTR_PAYLOADS)
+
+build/ui_font.o: source/ui_font.s assets/ui.bcfnt | build/.prepared
+	arm-none-eabi-gcc $(ASFLAGS) -c $< -o $@
 
 build/Dualink.elf: $(OBJECTS) Makefile
 	arm-none-eabi-g++ $(LDFLAGS) $(OBJECTS) $(LIBS) -o $@

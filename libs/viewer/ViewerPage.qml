@@ -21,7 +21,10 @@ Item {
             color: entry.highlighted || entry.hovered ? (page.dark ? "#324966" : "#e4eefe") : "transparent"
         }
     }
+    property url pageIcon
+    // Keep the standalone viewer's existing Japanese toggle.
     property bool japanese: false
+    property int language: japanese ? 2 : 1
     property bool dark: false
     property bool newModel: false
     property int deviceModel: 0
@@ -37,6 +40,7 @@ Item {
     property bool networkError: false
     property string targetAddress: ""
     readonly property bool streaming: session.ready
+    property int selectedLayout: 0
     readonly property bool deviceSelected: layout.currentIndex === 5
     readonly property bool deviceReady: floating.visible ? standalone.deviceReady : stage.deviceReady
     readonly property bool onlyDevice: floating.visible
@@ -47,7 +51,7 @@ Item {
     readonly property color ink: dark ? "#f4f6fa" : "#172439"
     readonly property color muted: dark ? "#a7b2c6" : "#53617a"
     readonly property bool running: session.link > 0 && session.link !== 6 && session.link !== 7
-    readonly property bool large: width >= 780
+    readonly property bool large: width >= Math.max(900, 60 * soundButton.font.pixelSize)
     readonly property string stateText: {
         if (networkError || session.link === 6)
             return label("Choose the PC network your 3DS is using.", "3DS と同じネットワークを選択してください。")
@@ -64,7 +68,7 @@ Item {
             return label("Waiting for your 3DS…", "3DS の映像を待っています…")
         return label("Disconnected", "未接続")
     }
-    function label(en: string, ja: string): string { return japanese ? ja : en }
+    function label(en: string, ja: string): string { return I18n.text(language,en,ja) }
     function startDemo(): void {
         stopAll()
         demo = true
@@ -122,6 +126,7 @@ Item {
     }
     function showDevice(): void {
         session.arm(false)
+        selectedLayout = 5
         layout.currentIndex = 5
     }
     function deviceOnly(): void {
@@ -265,7 +270,7 @@ Item {
         id: options
         volumes: page.volumes
         objectName: "viewerOptions"
-        japanese: page.japanese
+        language: page.language
         dark: page.dark
         peer: page.targetAddress
         localIp: page.localIp
@@ -287,7 +292,7 @@ Item {
         property int deviceWidth: 680
         property int deviceHeight: 720
         property var cleanWidths: [960, 550, 1100, 800, 640]
-        property alias mode: layout.currentIndex
+        property alias mode: page.selectedLayout
         property alias topWidth: topView.width
         property alias topHeight: topView.height
         property alias lowerWidth: bottomView.width
@@ -303,7 +308,6 @@ Item {
             shellColor: page.shellColor
             innerColor: page.innerColor
             lidAngle: page.lidAngle
-            japanese: page.japanese
             dark: page.dark
             demo: page.demo
             enhance: options.filterMode !== 0
@@ -394,7 +398,7 @@ Item {
         ViewerExit {
             anchors.fill: parent
             visible: floating.visible
-            japanese: page.japanese
+            language: page.language
             onLeave: page.restoreViewer()
         }
     }
@@ -439,7 +443,7 @@ Item {
         ViewerExit {
             anchors.fill: parent
             visible: screenWindow.visible && screenWindow.combined
-            japanese: page.japanese
+            language: page.language
             onLeave: page.closeOutput(screenWindow)
         }
         onActiveChanged: if (!active && session.armed) session.arm(false)
@@ -453,15 +457,22 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: page.large ? 26 : 16
+        anchors.margins: page.large && page.height > 530 ? 24 : 15
         spacing: 15
         RowLayout {
             Layout.fillWidth: true
             spacing: 10
+            Image {
+                visible: !!page.pageIcon.toString()
+                source: page.pageIcon
+                sourceSize: Qt.size(128,128)
+                Layout.preferredWidth: page.large ? 44 : 34
+                Layout.preferredHeight: Layout.preferredWidth
+            }
             Label {
-                text: page.label("Play on PC", "ゲームを映す")
+                text: page.label("Game viewer", "ゲームビューア")
                 color: page.ink
-                font.pixelSize: page.large ? 23 : 20
+                font.pixelSize: page.large ? 25 : 21
                 font.weight: Font.DemiBold
                 elide: Text.ElideRight
             }
@@ -480,6 +491,7 @@ Item {
                 color: page.muted
             }
             VButton {
+                id: soundButton
                 objectName: "viewerSound"
                 symbol: options.muted || session.audio === 0 && page.running ? "volume-x" : "volume-2"
                 dark: page.dark
@@ -511,7 +523,7 @@ Item {
             Layout.fillHeight: true
             visible: !session.ready
             dark: page.dark
-            japanese: page.japanese
+            language: page.language
             monitor: session
             address: page.targetAddress
             stateText: page.stateText
@@ -527,7 +539,13 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: 12
-            color: page.deviceSelected ? (page.dark ? "#0d1017" : "#eff3f8") : "#0e1523"
+            color: page.deviceSelected ? "transparent" : "#0e1523"
+            Sky {
+                anchors.fill: parent
+                visible: page.deviceSelected
+                dark: page.dark
+                radius: 14
+            }
             ViewerStage {
                 id: stage
                 anchors.fill: parent
@@ -584,10 +602,10 @@ Item {
             DropSelect { dark: page.dark;
                 id: layout
                 objectName: "viewerLayout"
-                Layout.preferredWidth: page.large ? 180 : 138
-                model: page.japanese ? ["片方を大きく", "縦並び", "横並び", "上画面のみ", "下画面のみ", "3D 本体"]
-                    : ["Focus", "Stacked", "Side by side", "Top only", "Bottom only", "3D device"]
-                onActivated: session.arm(false)
+                savedIndex: page.selectedLayout
+                Layout.preferredWidth: page.large ? 180 : 142
+                model: [page.label("Focus","片方を大きく"), page.label("Stacked","縦並び"), page.label("Side by side","横並び"), page.label("Top only","上画面のみ"), page.label("Bottom only","下画面のみ"), page.label("3D device","3D 本体")]
+                onActivated: index => { page.selectedLayout = index; session.arm(false) }
                 implicitHeight: 38
             }
             VButton {
@@ -600,7 +618,9 @@ Item {
             VButton {
                 objectName: "onlyConsole"
                 dark: page.dark
-                text: page.deviceSelected ? page.label("Device only", "本体のみ") : page.label("Screens only", "映像のみ")
+                symbol: !page.large ? "shrink" : ""
+                Accessible.name: page.deviceSelected ? page.label("Device only", "本体のみ") : page.label("Screens only", "映像のみ")
+                text: page.large ? Accessible.name : ""
                 hint: page.deviceSelected ? page.label("Right drag to move · Left drag to rotate · Wheel to resize · Esc or F11 to return",
                                  "右ドラッグで移動 · 左ドラッグで回転 · ホイールで拡大縮小 · Esc または F11 で戻る")
                     : page.label("Hide the UI · Right drag to move · Wheel to resize · Esc or F11 to return",

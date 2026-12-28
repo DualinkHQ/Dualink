@@ -8,6 +8,8 @@
 #include <malloc.h>
 
 extern "C" {
+extern const unsigned char ui_font_data[];
+extern const unsigned int ui_font_size;
 // Software keyboard, libjpeg and the system font all use the application stack.
 u32 __stacksize__ = 256*1024;
 }
@@ -16,6 +18,7 @@ App::App(bool ready) : canNetwork(ready) {
     top = C2D_CreateScreenTarget(GFX_TOP,GFX_LEFT);
     bottom = C2D_CreateScreenTarget(GFX_BOTTOM,GFX_LEFT);
     text = C2D_TextBufNew(2048);
+    uiFont = C2D_FontLoadFromMem(ui_font_data,ui_font_size);
     buttons.reserve(16);
     bool newer{};
     if (R_SUCCEEDED(APT_CheckNew3DS(&newer))) isNew = newer;
@@ -27,7 +30,13 @@ App::App(bool ready) : canNetwork(ready) {
     }
     static constexpr const char *names[]={"3DS","3DS XL","New 3DS","2DS","New 3DS XL","New 2DS XL"};
     model=hardware<6 ? names[hardware] : isNew ? "New 3DS family" : "3DS family";
-    pref.japanese=language==CFG_LANGUAGE_JP;
+    switch (language) {
+    case CFG_LANGUAGE_JP: pref.language=Language::Japanese; break;
+    case CFG_LANGUAGE_KO: pref.language=Language::Korean; break;
+    case CFG_LANGUAGE_ZH: pref.language=Language::Simplified; break;
+    case CFG_LANGUAGE_TW: pref.language=Language::Traditional; break;
+    default: pref.language=Language::English; break;
+    }
     pref.load();
     media.mute(pref.muted);
     if (isNew) {
@@ -41,6 +50,7 @@ App::~App() {
     link.disconnect();
     discovery.closeSocket();
     if (text) C2D_TextBufDelete(text);
+    if (uiFont) C2D_FontFree(uiFont);
     if (gyro) HIDUSER_DisableGyroscope();
     if (extra) irrstExit();
     if (batteryService) ptmuExit();
@@ -105,6 +115,7 @@ void App::drop(Words why) {
     storage.reset();
     for (auto &caption:labels) caption.clear();
     status.clear();
+    choosingLanguage=false;
     online=paused=false;
     tab=Tab::Pad;
     focus=0;
@@ -197,6 +208,11 @@ void App::handle(Action act, int value) {
         searching=canNetwork && discovery.open();
         break;
     case Action::Back:
+        if (choosingLanguage) {
+            choosingLanguage=false;
+            focus=previousFocus;
+            break;
+        }
         if (ntr.active()) {
             ntr.cancel();
             if (online) tab=Tab::Settings;
@@ -243,7 +259,21 @@ void App::handle(Action act, int value) {
             waitForget=false;
         } else waitForget=true;
         break;
-    case Action::Language: pref.japanese=!pref.japanese; notice.clear(); save(); break;
+    case Action::Language:
+        previousFocus=focus;
+        choosingLanguage=true;
+        notice.clear();
+        focus=static_cast<int>(pref.language);
+        break;
+    case Action::SetLanguage:
+        if (choosingLanguage && value>=0 && value<languageCount) {
+            pref.language=static_cast<Language>(value);
+            choosingLanguage=false;
+            focus=previousFocus;
+            notice.clear();
+            save();
+        }
+        break;
     case Action::PrevPC:
     case Action::NextPC: {
         int n=discovery.peers.size();
@@ -424,7 +454,7 @@ void App::tick() {
             if (down&(KEY_DDOWN|KEY_DRIGHT)) focus=(focus+1)%n;
             if (down&KEY_A) handle(buttons[focus].act,buttons[focus].value);
             else if (down&KEY_B) {
-                if (ntr.active()) handle(Action::Back);
+                if (choosingLanguage || ntr.active()) handle(Action::Back);
                 else if (online) handle(Action::Tab,int(Tab::Pad));
                 else if (observed!=LinkState::Idle) drop(word::disconnected);
                 else if (waitForget) waitForget=false;

@@ -113,7 +113,10 @@ public:
                     }
         }
         top=false;
-        scale=float(s.zoom)*.964f*std::min(width/(maxx-minx),height/(maxy-miny));
+        // Size the camera from the physical case, never from the current
+        // silhouette. Only the centering offsets follow the projected bounds.
+        const float span=s.model==2 || s.mapping ? d.depth : 2.f*d.reach();
+        scale=float(s.zoom)*.92f*std::min(width/d.width,height/span);
         ox=width*.5f-scale*(minx+maxx)*.5f;oy=height*.5f-scale*(miny+maxy)*.5f;
     }
     Point rotate(Point v) const {

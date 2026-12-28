@@ -4,6 +4,7 @@ This software is based in part on the work of the Independent JPEG Group.
 
 | Component | Terms and source |
 | --- | --- |
+| UI font | [SIL Open Font License 1.1](noto-OFL.txt) · [Noto Sans CJK JP Regular](https://github.com/notofonts/noto-cjk/tree/main/Sans/OTF/Japanese), subset and converted to BCFNT for Dualink. Copyright 2014-2021 Adobe (http://www.adobe.com/). Noto is a trademark of Google Inc. |
 | libctru 2.7.0 | [zlib-style](libctru.txt) · [Source](https://github.com/devkitPro/libctru/tree/v2.7.0) |
 | citro2d 1.7.0 | [zlib](citro2d.license.txt) · [Source](https://github.com/devkitPro/citro2d) |
 | citro3d 1.7.1 | [zlib](citro3d.license.txt) · [Source](https://github.com/devkitPro/citro3d) |

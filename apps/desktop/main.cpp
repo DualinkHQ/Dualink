@@ -1,4 +1,5 @@
 #include <QGuiApplication>
+#include <QFontDatabase>
 #include <QQmlApplicationEngine>
 #include <QIcon>
 #include <QQuickStyle>
@@ -14,10 +15,29 @@
 #include "windowcorners.h"
 #endif
 
+static void installUiFallbacks(){
+    // Prefer installed families for user-supplied text beyond the UI subset.
+    const bool ja=QFontDatabase::families(QFontDatabase::Japanese).isEmpty();
+    const bool ko=QFontDatabase::families(QFontDatabase::Korean).isEmpty();
+    const bool zh=QFontDatabase::families(QFontDatabase::SimplifiedChinese).isEmpty()
+               || QFontDatabase::families(QFontDatabase::TraditionalChinese).isEmpty();
+    if(!ja && !ko && !zh)return;
+    const int id=QFontDatabase::addApplicationFont(":/qt/qml/Dualink/Desktop/ui-cjk.otf");
+    const auto family=QFontDatabase::applicationFontFamilies(id).value(0);
+    if(family.isEmpty())return;
+    if(ko)QFontDatabase::addApplicationFallbackFontFamily(QChar::Script_Hangul,family);
+    if(ja || zh)QFontDatabase::addApplicationFallbackFontFamily(QChar::Script_Han,family);
+    if(ja){
+        QFontDatabase::addApplicationFallbackFontFamily(QChar::Script_Hiragana,family);
+        QFontDatabase::addApplicationFallbackFontFamily(QChar::Script_Katakana,family);
+    }
+}
+
 int main(int argc,char **argv){
     QQuickWindow::setDefaultAlphaBuffer(true);
     QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
     QGuiApplication app(argc,argv);
+    installUiFallbacks();
     app.setApplicationName("Dualink");
     app.setOrganizationName("DualinkHQ");
     app.setApplicationVersion("0.0.1");
@@ -69,4 +89,3 @@ int main(int argc,char **argv){
     }
     return app.exec();
 }
-

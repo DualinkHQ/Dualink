@@ -9,15 +9,15 @@ endif()
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Qml Quick QuickControls2 Network Multimedia Concurrent Svg)
 file(GLOB symbols RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS "lucide/*.svg")
-set_source_files_properties(Motion.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+set_source_files_properties(Motion.qml I18n.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(dualink_viewer
     STATIC
     URI Dualink.Viewer
     DEPENDENCIES QtQuick
-    QML_FILES ViewerPage.qml ViewerStage.qml ViewerSurface.qml ViewerOptions.qml VButton.qml DeviceView.qml
+    QML_FILES I18n.qml KeySurface.qml LevelSlider.qml Sky.qml Sheet.qml ViewerPage.qml ViewerStage.qml ViewerSurface.qml ViewerOptions.qml VButton.qml DeviceView.qml
               ConsoleAddress.qml ViewerStart.qml ViewerExit.qml
               PathPicker.qml FinishPicker.qml DropSelect.qml RoundedField.qml Motion.qml Reveal.qml Dismiss.qml
-    RESOURCES sky.png ${symbols}
+    RESOURCES air.svg clouds.svg sky.png ${symbols}
     SOURCES glyph.h viewer.h viewer.cpp network.cpp network.h packets.cpp packets.h
             shellitem.h shellitem.cpp console.cpp console.hpp
             decoder.cpp decoder.h audio.cpp audio.h recording.cpp recording.h

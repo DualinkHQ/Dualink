@@ -1,4 +1,5 @@
 * text=auto eol=lf
 *.png binary
+*.bcfnt binary
 *.h264 binary
 *.ps1 text eol=crlf

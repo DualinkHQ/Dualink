@@ -2,7 +2,8 @@ import QtQuick
 
 Item {
     id: layer
-    required property bool japanese
+    required property int language
+    function t(en: string, ja: string): string { return I18n.text(language,en,ja) }
     signal leave()
 
     function reveal(): void {
@@ -24,8 +25,8 @@ Item {
         anchors.right: parent.right
         anchors.margins: 12
         visible: hideAfter.running || hovered || visualFocus
-        text: layer.japanese ? "元に戻す   Esc" : "Return   Esc"
-        hint: layer.japanese ? "Esc または F11" : "Esc or F11"
+        text: layer.t("Return   Esc","元に戻す   Esc")
+        hint: layer.t("Esc or F11","Esc または F11")
         dark: true
         focusPolicy: Qt.TabFocus
         onClicked: layer.leave()

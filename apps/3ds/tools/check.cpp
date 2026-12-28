@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include "../source/safety.hpp"
+#include "../source/strings.hpp"
 #include "../source/avc.hpp"
 #include "../source/lid.hpp"
 #include "wire.hpp"
@@ -12,6 +13,17 @@
 
 int main() {
     using namespace pad;
+    static_assert(storedLanguage(8,0)==Language::English);
+    static_assert(storedLanguage(9,0)==Language::Japanese);
+    static_assert(storedLanguage(9,255)==Language::Japanese);
+    for (int i=0;i<languageCount;++i) {
+        const auto language=static_cast<Language>(i);
+        assert(storedLanguage(14+(i==1),i)==language);
+        assert(cleanText(languageNames[i]));
+        assert(cleanText(word::playPC(language)));
+        assert(cleanText(word::languages(language)));
+        for (const auto &row:word::files) assert(cleanText(row(language)));
+    }
     assert(dl::vectorTest());
     const dl::Header gameBytes{'D','L',1,17,0,0,0,5,0,0,0,0};
     assert(dl::header(dl::Type::Game,5,0)==gameBytes);
