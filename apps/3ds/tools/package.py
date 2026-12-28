@@ -4,6 +4,7 @@ from pathlib import Path
 import subprocess
 import sys
 import wave
+import home_banner
 import re
 
 outdir = Path("build")
@@ -17,6 +18,9 @@ with wave.open("build/silence.wav","wb") as silence:
     silence.setframerate(24000)
     silence.writeframes(bytes(4800))
 subprocess.run(["build/tools/bannertool", "makebanner", "-i", "assets/banner.png",
+                "-a", "build/silence.wav", "-o", "build/template.bnr"], check=True)
+home_banner.build("build/template.bnr", "build/home.cgfx")
+subprocess.run(["build/tools/bannertool", "makebanner", "-ci", "build/home.cgfx",
                 "-a", "build/silence.wav", "-o", "build/Dualink.bnr"], check=True)
 version = Path("../../libs/protocol/version.hpp").read_text(encoding="ascii")
 major, minor, patch = map(int, re.search(r'DUALINK_VERSION "(\d+)\.(\d+)\.(\d+)"', version).groups())

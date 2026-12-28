@@ -4,15 +4,27 @@
 
 [Website](https://dualink.riyo.me/) · [Builds](https://github.com/DualinkHQ/Dualink/actions) · [Releases](https://github.com/DualinkHQ/Dualink/releases)
 
-Dualink connects a PC and a Nintendo 3DS on a trusted LAN. The desktop app has a game viewer, PC remote, input profiles, action panel and folder transfer. Independent homebrew project. No affiliation with Nintendo.
+Dualink is **free and open source**. Watch both 3DS screens on your PC or use the handheld as a wireless touchpad and controller. Connect both devices to the same trusted network.
+
+[Download Dualink](https://dualink.riyo.me/download/) for Windows x64 and your homebrew-ready 3DS. Choose the CIA for the HOME Menu or the 3DSX for Homebrew Launcher. Windows setup opens in English on first use. Pick another language in **Language**, or select **System** to follow Windows.
+
+## First connection
+
+1. Open [Dualink on Windows](docs/install.md) and [Dualink on your console](apps/3ds/README.md). Keep both on the same trusted LAN.
+2. **Play on PC** on the console makes Dualink load the bundled NTR-HR 3.6 HR and exit to HOME. Luma3DS v13 or newer with the 3GX loader is required. Start your game from HOME. If NTR-HR is already running, Dualink does not load it again. On the PC choose **Play on PC**. The paired address is filled in automatically. Edit it directly on Home, in the viewer or its settings. No PIN is required. For input back to the game, enable Luma InputRedirection separately.
+3. **Control PC** starts pairing or waits for a previously paired device. Choose Control PC on the console too. Enter the four-digit PIN on first use and approve the console on the PC. The selected display is shared automatically after approval. Audio and input remain separate permissions. Ctrl+Shift+F12 stops all sessions.
+4. Leave full screen with Esc, F11 or the Return button shown on mouse movement. In Device only mode, right-drag to move and use the wheel to resize.
+5. NTR and Luma traffic is unencrypted. Do not expose these services to the internet.
+
+## Game viewer and controls
 
 Try **Game viewer → 3D device**. The [console view](docs/console.md) puts live screens on one of six rotating models. Set the two case colors, choose a lid angle, or use a transparent device-only window. On Controller, click a physical button to edit the PC assignment. Use matching desktop and handheld builds for open/closed reporting.
 
 **PC remote → Low latency** is enabled by default. It targets up to 60 fps, adapting compression and detail on the PC. During sharing, compare the sent and decoded rates. Frame round trip includes encoding, transport, decoding and the reply, excluding the display refresh. Turn off Low latency for manual limits. Actual rates depend on capture, Wi-Fi and console performance.
 
-**v0.0.4** is the first public release. Update manifests carry a project signature. The Windows installer does not carry an Authenticode signature. An earlier build displayed both screens from a New 3DS XL. The integrated NTR-HR loader still needs device testing. See the [verification log](docs/verification.md) and [protocol](docs/wire.md).
+See the [test results](docs/verification.md) for hardware reports and the [wire protocol](docs/wire.md) for connection details. The built-in NTR-HR loader still needs testing on a console.
 
-Controller keeps the 3D controls next to the selected mapping. Edit both shortcut pages in Action panel. In Files, choose a PC folder, connect a console and drag files between the two lists or use the directional transfer button. The PC folder can be changed without reconnecting. Only direct children are shared.
+Edit both shortcut pages in Action panel. In Files, choose a PC folder, connect a console and drag files between the two lists or use the directional transfer button. The PC folder can be changed without reconnecting. Only direct children are shared.
 
 ## Updates and Windows setup
 
@@ -24,7 +36,7 @@ Update both apps. Choose the display before connecting. Sharing starts on an aut
 
 ## Language and motion
 
-Choose **Settings → Language** on the PC, or **Language** on the 3DS home screen or Settings tab. Each device remembers its own choice of English, 日本語, 한국어, 简体中文 or 繁體中文. Both start with the system language, falling back to English. The PC also has a **System** option.
+Choose **Settings → Language** on the PC, or **Language** on the 3DS home screen or Settings tab. Each device remembers its own choice of English, 日本語, 한국어, 简体中文 or 繁體中文. The handheld uses its system language on first launch and falls back to English.
 
 On the PC, use the arrow keys and Enter to navigate the HOME Menu. Turn off **Settings → Animations** to stop the moving sky and transitions. A small [fallback font](licenses/Noto.txt) is bundled for systems without CJK fonts. To refresh the subset after editing translations, use `python scripts/ui-font.py path/to/NotoSansCJKjp-Regular.otf` with fonttools 4.65.0 and the [same pinned font as the handheld](apps/3ds/README.md#display-language).
 
@@ -32,13 +44,7 @@ On the PC, use the arrow keys and Enter to navigate the HOME Menu. Turn off **Se
 
 Use **Add device** on Home for each additional console. Pair with a PIN or save an IP for viewing only. Select the device before reconnecting. **Manage** renames or removes that console. Switching ends the current session after confirmation and disables input and sharing. Pairing keys, addresses, case colors and shared folders are kept per device.
 
-## First session
-
-1. Open [Dualink on Windows](docs/install.md) and [Dualink on your console](apps/3ds/README.md). Keep both on the same trusted LAN.
-2. **Play on PC** on the console makes Dualink load the bundled NTR-HR 3.6 HR and exit to HOME. Luma3DS v13 or newer with the 3GX loader is required. Start your game from HOME. If NTR-HR is already running, Dualink does not load it again. On the PC choose **Play on PC**. The paired address is filled in automatically. Edit it directly on Home, in the viewer or its settings. No PIN is required. For input back to the game, enable Luma InputRedirection separately.
-3. **Control PC** starts pairing or waits for a previously paired device. Choose Control PC on the console too. Enter the four-digit PIN on first use and approve the console on the PC. The selected display is shared automatically after approval. Audio and input remain separate permissions. Ctrl+Shift+F12 stops all sessions.
-4. Leave full screen with Esc, F11 or the Return button shown on mouse movement. In Device only mode, right-drag to move and use the wheel to resize.
-5. NTR and Luma traffic is unencrypted. Do not expose these services to the internet.
+## Compatibility
 
 | Target | Conditions |
 | --- | --- |
@@ -48,7 +54,7 @@ Use **Add device** on Home for each additional console. Pair with a PIN or save 
 | macOS 13+ | Allow screen recording and Accessibility. Unsigned builds |
 | Linux | X11/XTest for input, PulseAudio monitor, optional uinput. Wayland capture depends on the portal. XTest injection disabled there |
 
-No driver is installed. Optional Windows virtual pad support checks for an existing system ViGEm client and driver. The retired driver is not included. DS, DSiWare and GBA compatibility modes are outside the game viewer's scope.
+Dualink is independent of Nintendo. It installs no drivers. Optional Windows virtual pad support checks for an existing system ViGEm client and driver. The retired driver is not included. DS, DSiWare and GBA compatibility modes are outside the game viewer's scope.
 
 ## Build
 
