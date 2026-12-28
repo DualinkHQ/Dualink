@@ -28,54 +28,30 @@ constexpr Words returnHelp{"Return to HOME and start the game.","HOMEに戻っ�
 constexpr Words homeMenu{"Return to HOME","HOMEに戻る"};
 #else
 constexpr Words playPC{"Play on PC","ゲームを映す"};
-constexpr Words playSubtitle{"Stream both screens","上下画面をPCへ配信"};
-constexpr Words playHR{"Set 3.6 HR as default","3.6 HR を既定にして起動"};
-constexpr Words playHRButton{"Play on PC · 3.6 HR","ゲームを映す · 3.6 HR"};
-constexpr Words hrWait{"Leave the buttons untouched for 3 seconds.","ボタンを押さずに約3秒待ちます。"};
-constexpr Words hrOpen{"Open Selector","Selectorを開く"};
-constexpr Words hrSetup{"Finish setup first if prompted.","初回は案内に従って設定します。"};
-constexpr Words hrPick{"Choose 3.6 HR on the version screen.","版の選択画面で「3.6 HR」を選びます。"};
-constexpr Words onConsole{"View a game running on this system.","この本体で遊ぶゲームをPCに映します。"};
-constexpr Words install{"Install & open","導入して開く"};
+constexpr Words gameSubtitle{"Loads NTR-HR, then exits to HOME.","NTR-HRを読み込み、HOMEに戻ります。"};
+constexpr Words gameTitle{"Load NTR-HR 3.6 HR","NTR-HR 3.6 HRを読み込む"};
+constexpr Words reboot{"Restart console","本体を再起動"};
 constexpr Words gameState[] = {
     {"",""},
-    {"Checking streaming setup","配信の準備を確認中"},
-    {"Set up game streaming?","ゲーム配信を設定しますか？"},
-    {"Installing on SD","SDカードに導入中"},
-    {"Opening BootNTR Selector","BootNTR Selectorを開きます"},
-    {"Set up game streaming","ゲーム配信の準備"},
-    {"The file does not match","ファイルが一致しません"},
-    {"Installation unavailable","本体の権限を確認してください"},
-    {"This title ID is in use","同じタイトルIDが使われています"},
-    {"SD card space is low","SDカードの空き容量が不足しています"},
-    {"Could not finish setup","導入を完了できませんでした"},
-    {"Open from the HOME Menu","HOMEメニューから開いてください"},
-    {"Choose 3.6 HR in Selector","Selectorで「3.6 HR」を選択"}
+    {"Preparing NTR-HR","NTR-HRを準備中"},
+    {"Starting NTR-HR","NTR-HRを起動中"},
+    {"NTR-HR is ready","NTR-HRを読み込みました"},
+    {"Could not write NTR-HR","NTR-HRを書き出せません"},
+    {"Could not start NTR-HR","NTR-HRを起動できません"},
+    {"Restart is required","再起動が必要です"}
 };
 constexpr Words gameHelp[] = {
     {"",""},
-    {"Matching the official release with SHA-256.","配布元のSHA-256と照合しています。"},
-    {"Adds BootNTR Selector to your HOME Menu.","HOMEにBootNTR Selectorを追加します。"},
+    {"Writing the bundled 3.6 HR files to the SD card.","同梱の3.6 HRをSDカードに書き出しています。"},
     {"Keep the system open and the SD card inserted.","本体を閉じたりSDを抜いたりしないでください。"},
-    {"Start the game after the selector is ready.","準備が完了したらゲームを起動します。"},
-    {"Put the official regular CIA in the folder below.","下の場所に配布元の通常版CIAを置きます。"},
-    {"Use the exact regular release, not Mode3.","Mode3以外の指定された通常版が必要です。"},
-    {"Use an existing setup that supports AM and APT.","AM・APTを利用できる環境が必要です。"},
-    {"No replacement. Check the existing or pending title.","上書きしません。既存・導入途中の項目を確認します。"},
-    {"Free some space, then try again.","空き容量を増やしてから再試行します。"},
-    {"Check the SD card and your existing setup.","SDカードと本体の環境を確認します。"},
-    {"This loader cannot switch apps directly.","この環境ではアプリを直接切り替えられません。"},
-    {"No compatible saved preference was available.","自動選択用の設定を確認できませんでした。"}
+    {"Returning to HOME. Start your game from there.","HOMEに戻ります。そこからゲームを起動してください。"},
+    {"Check free space and the SD card, then retry.","SDカードの空き容量と状態を確認して再試行します。"},
+    {"Luma3DS v13+ with the 3GX loader and a supported firmware are required.","Luma3DS v13以降の3GXローダーと対応ファームウェアが必要です。"},
+    {"Restart, then try again.","再起動してからもう一度お試しください。"}
 };
-constexpr Words gameSend{"Dualink will notify the connected PC and exit.","接続中のPCに通知してDualinkを終了します。"};
-constexpr Words gameManual{"Open the viewer manually on the PC.","PC側でビューアを手動で開いてください。"};
-constexpr Words verified{"SHA-256 verified","SHA-256 一致"};
-constexpr Words bundledSource{"Included in this copy of Dualink","このDualinkに同梱済み"};
-constexpr Words selectorRole{"Starts NTR-HR to send game video.","ゲーム映像を送るNTR-HRを起動します。"};
-constexpr Words once{"One-time setup","初回のみインストール"};
-constexpr Words gameSource{"Official file on your SD card","配布元のファイルを置く場所"};
-constexpr Words manualSelector{"If installed, open BootNTR Selector manually.","導入済みなら手動でBootNTR Selectorを開きます。"};
-constexpr Words regular{"Regular edition","通常版"};
+constexpr Words gameFooter{"A connected PC is notified when NTR-HR starts.","接続中のPCには起動時にビューア切替を通知します。"};
+constexpr Words cardSubtitle{"Bundled payload · regular mode","同梱ペイロード / 通常モード"};
+constexpr Words cardRequirement{"Requires Luma3DS v13+ (3GX loader).","Luma3DS v13以降（3GXローダー）が必要です。"};
 #endif
 constexpr Words state[] = {
     {"Choose your PC","接続先を選択"},
