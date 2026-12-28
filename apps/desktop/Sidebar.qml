@@ -19,6 +19,7 @@ Rectangle {
         anchors.margins: root.shortRail ? 9 : 14
         spacing: 5
         RowLayout {
+            visible: Qt.platform.os !== "windows"
             Layout.leftMargin: 8
             Layout.topMargin: 9
             Layout.bottomMargin: 28

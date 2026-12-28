@@ -8,6 +8,8 @@ ScrollView {
     signal play()
     signal control()
     signal editNetwork()
+    signal manage(bool adding)
+    signal select(int index)
     signal configureDevice()
     required property bool viewing
     readonly property bool narrow: width < 780
@@ -30,6 +32,22 @@ ScrollView {
                 Layout.fillWidth: true
             }
             CmdButton { text: Theme.t("Connection settings","接続設定"); onClicked: home.editNetwork() }
+            CmdButton { text: Theme.t("+ Add device","＋ デバイスを追加"); onClicked: home.manage(true) }
+        }
+        RowLayout {
+            visible: Hub.info.selected >= 0
+            spacing: 10
+            Label { text: Theme.t("Device","使う本体"); color: Theme.dim }
+            ComboBox {
+                id: deviceList
+                objectName: "deviceList"
+                Layout.fillWidth: true
+                model: Hub.info.deviceNames
+                currentIndex: Hub.info.selected
+                Accessible.name: Theme.t("Choose a device","デバイスを切り替える")
+                onActivated: index => { home.select(index); currentIndex=Qt.binding(() => Hub.info.selected) }
+            }
+            CmdButton { text: Theme.t("Manage","管理"); onClicked: home.manage(false) }
         }
         RowLayout {
             Layout.fillWidth: true
@@ -166,5 +184,9 @@ ScrollView {
             text: Theme.t("Use a trusted LAN. Game streaming uses NTR-HR and unencrypted local traffic.",
                 "ゲーム配信には NTR-HR を使います。通信は暗号化されないため、信頼できる LAN でご利用ください。")
         }
+    }
+    Connections {
+        target: Hub
+        function onChanged(): void { if(!addr.activeFocus && addr.text !== Hub.cfg.ip) addr.text=Hub.cfg.ip }
     }
 }

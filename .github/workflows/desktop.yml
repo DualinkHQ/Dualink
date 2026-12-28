@@ -52,5 +52,5 @@ jobs:
       - if: runner.os == 'Linux'
         run: |
           cmake --preset sanitized
-          cmake --build --preset sanitized --target session_test viewer_tests
+          cmake --build --preset sanitized --target session_test device_profiles viewer_tests
           ASAN_OPTIONS=detect_leaks=0 ctest --preset sanitized

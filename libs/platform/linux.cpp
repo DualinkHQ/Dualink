@@ -83,7 +83,7 @@ bool Native::emergency(){
     auto down=[&](KeySym s){auto k=XKeysymToKeycode(d,s);return (keys[k/8]&(1<<(k%8)))!=0;};
     return down(XK_F12)&&(down(XK_Control_L)||down(XK_Control_R))&&(down(XK_Shift_L)||down(XK_Shift_R));
 }
-QByteArray Native::protect(QByteArray b,bool){return b;}
+QByteArray Native::protect(QByteArray b,bool,QString){return b;}
 
 struct Loopback::Impl{
     pa_simple *stream=nullptr;

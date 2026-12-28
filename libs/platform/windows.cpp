@@ -74,7 +74,7 @@ QString Native::stats(){
     prev=total;prevIdle=time(idle);
     return QString("CPU %1%   RAM %2%").arg(cpu).arg(mem.dwMemoryLoad);
 }
-QByteArray Native::protect(QByteArray b,bool encode){
+QByteArray Native::protect(QByteArray b,bool encode,QString){
     DATA_BLOB in{DWORD(b.size()),reinterpret_cast<BYTE*>(b.data())},out{};
     if(b.isEmpty())return {};
     bool ok=encode?CryptProtectData(&in,L"Dualink",nullptr,nullptr,nullptr,CRYPTPROTECT_UI_FORBIDDEN,&out):

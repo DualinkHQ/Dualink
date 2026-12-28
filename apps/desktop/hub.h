@@ -30,6 +30,10 @@ public:
     Q_INVOKABLE void swapSlots(int a,int b);
     Q_INVOKABLE void refresh();
     Q_INVOKABLE bool validAddress(const QString &address) const;
+    Q_INVOKABLE bool addDevice(QString name,QString address);
+    Q_INVOKABLE bool selectDevice(int index);
+    Q_INVOKABLE bool renameDevice(QString name);
+    Q_INVOKABLE bool removeDevice();
 signals:
     void changed();
     void updated();
@@ -39,6 +43,12 @@ private:
     void sync();
     void capture(bool enable);
     void saveKey(const QByteArray &key);
+    void openDevices();
+    void storeDevice();
+    void loadDevice(int index);
+    QString deviceFile() const;
+    QString deviceAccount() const;
+    QString uniqueName(QString base, int except=-1) const;
     void files();
     void loadProfile(int index);
     QVariantMap data,status,resources;
@@ -54,5 +64,9 @@ private:
     QList<QPointer<QScreen>> screens;
     bool sharing=false;
     int profile=0;
-    QString keyFile;
+    QString deviceDir;
+    QStringList deviceFields;
+    QVariantMap initialDevice;
+    QVariantList devices;
+    int selected=-1;
 };
