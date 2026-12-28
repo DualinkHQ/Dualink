@@ -2,17 +2,19 @@
 
 [日本語](../../docs/3ds.ja.md) · [Protocol](../../docs/wire.md) · [Licenses](third_party/NOTICE.md)
 
-This experimental client lets you use the console as a PC remote, input device, action panel and file browser. It runs in the foreground. For a game running on the handheld, close this client and use the separate game viewer path on the PC.
+Start Dualink and choose **Control PC** for remote desktop, buttons, panels and files or **Play on PC** to hand off to an installed BootNTR Selector. Dualink runs in the foreground and exits before the game starts.
 
-**No physical console has been tested.** The 3DSX and CIA are unsigned homebrew builds. Use only in an existing compatible environment.
+The selector handoff and first installation have not been tested on hardware. The 3DSX and CIA are unsigned homebrew builds. Use only in an existing compatible environment.
 
 ## Installation
 
-- **Homebrew Launcher** — copy `Dualink.3dsx` to `sdmc:/3ds/Dualink/Dualink.3dsx`. The icon and title are embedded.
-- **HOME Menu** — optional `Dualink.cia` for an existing homebrew setup that accepts it. Check your installed titles before using the provisional ID **000400000FD41B00**. If it belongs to any other app, stop and use the 3DSX. No central registry guarantees that this ID is free. The product code and ID are in [app.rsf](assets/app.rsf).
+- **HOME Menu** — use `Dualink.cia` in an existing homebrew setup that accepts it. Check your installed titles before using the provisional ID **000400000FD41B00**. If it belongs to any other app, stop and use the 3DSX. No central registry guarantees that this ID is free. The product code and ID are in [app.rsf](assets/app.rsf).
+- **Homebrew Launcher** — copy `Dualink.3dsx` to `sdmc:/3ds/Dualink/Dualink.3dsx`. The icon and title are embedded. Direct app switching depends on the loader's APT and AM access. If it reserves the exit target, open BootNTR Selector manually from HOME.
 - **Audio** — libctru's NDSP initialization must be able to use your own DSP component. No system content is distributed. If initialization fails, the client continues without requesting audio.
 
 ## Pairing and controls
+
+Choose **Control PC** on the opening screen. B returns to the mode picker from the PC list.
 
 After a failed connection, discovery restarts. If the list is empty, use Retry to try the previous address with a fresh PIN. TCP and TLS diagnostics identify the connection stage. Share only the error number, never the PIN. Switching to HOME stops the session. To quit from within the app, disconnect with START + SELECT and press START at the host menu.
 
@@ -23,6 +25,19 @@ After a failed connection, discovery restarts. If the list is empty, use Retry t
 5. **Panel** has two pages of six actions configured on the PC. **Files** switches between the PC folder and the SD card. The arrow points to the destination. Select a name and confirm. The list displays at most 100 files per folder. After an interruption, refresh and retry from the start.
 6. **Settings** switches video or controller mode, requests one of three profiles, pauses input, controls mute and changes language. Enable gyro on both devices, keep still and hold R on the pad to aim. Release R to stop and press again to recenter. While enabled, R is reserved for gyro use. Extra keys and C-stick require New hardware and IR service access.
 7. Press **START + SELECT** to disconnect. B returns to the pad from another tab. START exits from the connection screen. After sleep or HOME, reconnect on the connection screen. A host input timeout also releases stale controls.
+
+## Play on PC
+
+Use your own compatible capture environment. The selector is a separate application. Dualink does not include it or change firmware.
+
+1. For the automatic PC viewer handoff, first pair and connect with **Control PC**, then tap **Settings → Play on PC**. To launch without connecting, open the desktop viewer manually and choose **Play on PC** on the console's opening screen.
+2. If the matching title is on the SD card, Dualink asks the system to open it. When connected, it first releases input, sends an authenticated game-view request and ends the session. This grants no new PC permissions. A failed connection cannot trigger the desktop switch. Use the desktop viewer directly if necessary.
+3. If missing, place the regular `BootNTRSelector-PabloMK7-Banner.cia` from the [NTR-HR v0.3.9.0 release](https://github.com/xzn/ntr-hr/releases/tag/v0.3.9.0) in `sdmc:/cias/` before launching. Select **Play on PC** again. Dualink checks its size and SHA-256, then waits for **Install & open** on the console. Cancel or go back to leave the SD title list unchanged. Keep the SD card inserted. Mode3 and other packages are rejected.
+4. Follow BootNTR Selector's own prompts, then launch your game. Streaming depends on the existing runtime and title. Return to Dualink for PC control.
+
+The accepted file has 2,040,768 bytes and SHA-256 `eed19b0e5c9a47a0f17863bee70d3322b8ac536b98c566762880951e668be82d`. Dualink retains those checked bytes until the user confirms. The AM import is SD-only. A pending import, a title ID conflict or unavailable services block installation. Dualink never updates, deletes or replaces an existing title. For an already installed selector, the checks use SD title ID `000400000EB00000`, product code `CTR-P-BNTR` and title version `2263` (2.13.7). These metadata checks cannot attest to installed code. Use a trusted installation. If the system cannot switch applications, open the installed selector manually.
+
+## Shared folder and pairing data
 
 The PC stores the paired key separately. On the console, `sdmc:/3ds/Dualink/settings.bin` stores preferences and a 32-byte key without hardware-backed protection. Protect the SD card and never upload that file. Use **Forget PC** twice and revoke authorization on the desktop. Unreadable settings can be set aside and replaced by pairing again. Only files directly under `sdmc:/3ds/Dualink/Files/` are visible to the authorized PC. Use a dedicated folder. The FAT filesystem has no symlinks. Transfers reject reserved names, traversal, overwrites and files above 256 MiB. Each download uses temporary storage outside the shared folder, with a SHA-256 check before rename. A power loss may leave an unshared partial file.
 

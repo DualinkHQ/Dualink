@@ -13,6 +13,9 @@ Popup {
     required property bool modern
     property string peer
     property string localIp
+    signal addressEdited(string address)
+    signal editNetwork()
+    onOpened: { tabs.currentIndex = 0; advanced.checked = false; ipField.reset(); streamPane.contentItem.contentY = 0 }
     property url directory: monitor.defaultFolder
     property int filterMode: 1
     property bool swapped: false
@@ -34,6 +37,25 @@ Popup {
     }
     function label(en: string, ja: string): string { return japanese ? ja : en }
     function duration(x: real): string { return x < 0 ? "—" : x.toFixed(2) + " ms" }
+    function adjust(): void {
+        monitor.setQuality(Math.round(quality.value), bandwidth.value, autoTune.checked)
+    }
+    function preset(value: int, limit: int): void {
+        quality.value = value
+        bandwidth.value = limit
+        adjust()
+    }
+    component Preset: VButton {
+        id: presetButton
+        required property int jpeg
+        required property int rate
+        Layout.preferredWidth: 1
+        Layout.fillWidth: true
+        dark: box.dark
+        primary: jpeg === Math.round(quality.value) && rate === bandwidth.value
+        hint: box.label("JPEG quality ", "JPEG 画質 ") + jpeg + " · " + rate + " Mib/s"
+        onClicked: box.preset(jpeg, rate)
+    }
 
     modal: true
     focus: true
@@ -97,9 +119,11 @@ Popup {
             id: tabs
             Layout.fillWidth: true
             TabButton { text: box.label("Stream", "配信") }
-            TabButton { objectName: "inputTab"; text: box.label("Input mapping", "入力の割り当て") }
+            TabButton { objectName: "displayTab"; text: box.label("Picture & sound", "画面と音") }
+            TabButton { objectName: "inputTab"; text: box.label("Controls", "操作") }
         }
         ScrollView {
+            id: streamPane
             visible: tabs.currentIndex === 0
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -107,58 +131,143 @@ Popup {
             clip: true
             ColumnLayout {
                 width: parent.width - 14
-                spacing: 11
-
-                Label {
+                spacing: 12
+                Label { text: box.label("3DS IP address", "3DS の IP アドレス"); font.bold: true }
+                ConsoleAddress {
+                    id: ipField
+                    fieldName: "settingsAddress"
                     Layout.fillWidth: true
-                    wrapMode: Text.Wrap
-                    textFormat: Text.PlainText
-                    text: box.label("3DS", "3DS") + "  " + (box.peer || "—") + "     PC  " + (box.localIp || "—")
+                    monitor: box.monitor
+                    address: box.peer
+                    japanese: box.japanese
+                    dark: box.dark
+                    onAccepted: value => box.addressEdited(value)
                 }
-                Label {
-                    Layout.fillWidth: true
-                    wrapMode: Text.Wrap
-                    text: box.label("Stream and audio source settings apply on reconnect.",
-                                    "配信と音源の変更は次の接続から有効です。")
-                }
-                CheckBox { id: request; checked: true; text: box.label("Request stream over TCP 8000", "TCP 8000 で配信を要求") }
                 RowLayout {
-                    Label { text: box.label("Listen on UDP", "UDP 待受ポート") }
-                    Item { Layout.fillWidth: true }
-                    SpinBox {
-                        id: port
-                        editable: true
-                        from: 1024
-                        to: 65535
-                        value: 8001
-                        textFromValue: value => value.toString()
-                        valueFromText: text => Number(text)
-                    }
-                }
-                GridLayout {
-                    enabled: request.checked
-                    columns: 2
                     Layout.fillWidth: true
-                    Label { text: box.label("Compression", "形式") }
-                    ComboBox {
-                        id: codec
+                    Label {
                         Layout.fillWidth: true
-                        model: ["JPEG Compat", "JPEG RS · β", "JPEG RS Delta · β"]
+                        color: box.dark ? "#b1bfd4" : "#5e697a"
+                        text: box.label("PC network", "PC の LAN") + "    " + (box.localIp || box.label("Not selected", "未選択"))
+                        textFormat: Text.PlainText
+                        elide: Text.ElideRight
                     }
-                    Label { text: box.label("Screen", "優先画面") }
-                    ComboBox {
-                        id: priority
-                        Layout.fillWidth: true
-                        model: box.japanese ? ["上を優先", "下を優先", "上のみ", "下のみ"]
-                                            : ["Prefer top", "Prefer bottom", "Top only", "Bottom only"]
+                    VButton {
+                        objectName: "settingsNetwork"
+                        dark: box.dark
+                        text: box.label("Change network", "LAN を変更")
+                        onClicked: box.editNetwork()
                     }
-                    Label { text: box.label("Quality", "画質") + "   " + Math.round(quality.value) }
-                    Slider { id: quality; from: 10; to: 100; stepSize: 1; value: 72; Layout.fillWidth: true }
-                    Label { text: box.label("Limit · Mib/s", "帯域上限 · Mib/s") }
-                    SpinBox { id: bandwidth; from: 4; to: 20; value: 12 }
                 }
-                CheckBox { id: autoTune; enabled: request.checked; text: box.label("Adapt quality to network load", "通信状況に合わせて画質を自動調整") }
-                CheckBox { id: wide; enabled: request.checked; text: box.label("Request 800 px top screen from HR", "HR に上画面 800 px を要求") }
+                Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: box.palette.mid }
+                Label { text: box.label("Picture quality", "画質"); font.bold: true }
+                RowLayout {
+                    enabled: request.checked
+                    Layout.fillWidth: true
+                    spacing: 7
+                    Preset { objectName: "qualityPreset0"; jpeg: 93; rate: 18; text: box.label("Sharp", "くっきり") }
+                    Preset { objectName: "qualityPreset1"; jpeg: 82; rate: 12; text: box.label("Balanced", "バランス") }
+                    Preset { objectName: "qualityPreset2"; jpeg: 58; rate: 6; text: box.label("Low bandwidth", "軽量") }
+                }
+                CheckBox {
+                    id: autoTune
+                    enabled: request.checked
+                    text: box.label("Adjust quality automatically", "画質を自動調整")
+                    onClicked: box.adjust()
+                }
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    color: box.dark ? "#b1bfd4" : "#5e697a"
+                    text: box.monitor.canRequest
+                        ? box.label("You can change quality while watching.", "映像を見ながら画質を変更できます。")
+                        : box.label("Choose Sharp for detail or Low bandwidth for a slower network.",
+                                    "細部を見たいときは「くっきり」、通信が不安定なときは「軽量」を選びます。")
+                }
+                VButton {
+                    id: advanced
+                    objectName: "advancedStream"
+                    checkable: true
+                    dark: box.dark
+                    text: (checked ? "−  " : "＋  ") + box.label("Advanced settings", "詳細設定")
+                }
+                ColumnLayout {
+                    visible: advanced.checked
+                    Layout.fillWidth: true
+                    spacing: 10
+                    CheckBox { id: request; checked: true; text: box.label("Request stream over TCP 8000", "TCP 8000 で配信を要求") }
+                    RowLayout {
+                        Label { text: box.label("Listen on UDP", "UDP 待受ポート") }
+                        Item { Layout.fillWidth: true }
+                        SpinBox {
+                            id: port
+                            editable: true
+                            from: 1024
+                            to: 65535
+                            value: 8001
+                            textFromValue: value => value.toString()
+                            valueFromText: text => Number(text)
+                        }
+                    }
+                    GridLayout {
+                        enabled: request.checked
+                        columns: 2
+                        Layout.fillWidth: true
+                        Label { text: box.label("Compression", "形式") }
+                        ComboBox {
+                            id: codec
+                            Layout.fillWidth: true
+                            model: ["JPEG Compat", "JPEG RS · β", "JPEG RS Delta · β"]
+                        }
+                        Label { text: box.label("Screen", "優先画面") }
+                        ComboBox {
+                            id: priority
+                            Layout.fillWidth: true
+                            model: box.japanese ? ["上を優先", "下を優先", "上のみ", "下のみ"]
+                                                : ["Prefer top", "Prefer bottom", "Top only", "Bottom only"]
+                        }
+                        Label { text: box.label("JPEG quality", "JPEG 画質") + "   " + Math.round(quality.value) }
+                        Slider {
+                            id: quality
+                            from: 10; to: 100; stepSize: 1; value: 82
+                            Layout.fillWidth: true
+                            Accessible.name: box.label("JPEG quality", "JPEG 画質")
+                            onMoved: box.adjust()
+                        }
+                        Label { text: box.label("Limit · Mib/s", "帯域上限 · Mib/s") }
+                        SpinBox { id: bandwidth; from: 4; to: 20; value: 12; onValueModified: box.adjust() }
+                    }
+                    CheckBox { id: wide; enabled: request.checked; text: box.label("Request 800 px top screen from HR", "HR に上画面 800 px を要求") }
+                    Label {
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        text: box.label("Format", "受信形式") + "    "
+                            + (["JPEG Compat", "JPEG RS", "JPEG RS Delta"][box.monitor.metrics.mode] || "—")
+                            + "\n" + box.label("Top / bottom", "上画面 / 下画面") + "    "
+                            + (box.monitor.metrics.mode < 0 ? "—" : box.monitor.metrics.top + " / "
+                            + box.monitor.metrics.bottom + " fps    " + box.monitor.metrics.mbps.toFixed(2) + " Mb/s")
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        text: box.label("Reassembly / decode / texture setup", "再構成 / デコード / テクスチャ準備") + "\n"
+                            + box.duration(box.monitor.metrics.assembly) + "   /   " + box.duration(box.monitor.metrics.decode)
+                            + "   /   " + box.duration(box.monitor.metrics.upload) + "\n"
+                            + box.label("Loss / invalid / queued RS packets", "欠落 / 不正 / RS 待機パケット") + "    "
+                            + box.monitor.metrics.losses + "   /   " + box.monitor.metrics.invalid + "   /   " + box.monitor.metrics.depth
+                    }
+                }
+            }
+        }
+        ScrollView {
+            visible: tabs.currentIndex === 1
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            contentWidth: availableWidth
+            clip: true
+            ColumnLayout {
+                width: parent.width - 14
+                spacing: 12
                 Label { text: box.label("Audio source", "音源"); font.bold: true }
                 ComboBox {
                     id: audio
@@ -204,24 +313,22 @@ Popup {
                 Label {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
-                    text: box.label("Reassembly / decode / texture setup", "再構成 / デコード / テクスチャ準備") + "\n"
-                        + box.duration(box.monitor.metrics.assembly) + "   /   " + box.duration(box.monitor.metrics.decode)
-                        + "   /   " + box.duration(box.monitor.metrics.upload) + "\n"
-                        + box.label("Loss / invalid / queued RS packets", "欠落 / 不正 / RS 待機パケット") + "    "
-                        + box.monitor.metrics.losses + "   /   " + box.monitor.metrics.invalid + "   /   " + box.monitor.metrics.depth
+                    text: box.japanese
+                        ? ["音声オフ", "音声待機", "無音", "音声受信", "再生不可", "入力エラー", "音源非対応"][box.monitor.audio]
+                        : ["Audio off", "Waiting for audio", "Silence", "Audio in", "No output", "Input error", "Unsupported input"][box.monitor.audio]
                 }
             }
         }
         ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: tabs.currentIndex === 1
+            visible: tabs.currentIndex === 2
             spacing: 10
             Label {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: box.label("Choose a key and a gamepad input for each 3DS control. Reusing a binding swaps it. Changes save immediately. Enable Luma input again to play.",
-                                 "実機の各ボタンにキーとパッド入力を割り当てます。使用中の割り当ては交換され、変更はすぐに保存されます。操作の前に入力を有効にしてください。")
+                text: box.label("Choose a key or pad button. Changes save immediately. Reusing an input swaps its assignment.",
+                                 "キーとパッド入力を選ぶと自動保存されます。使用中の入力を選ぶと割り当てが入れ替わります。")
             }
             RowLayout {
                 Label { text: "ABXY"; font.bold: true }
@@ -293,8 +400,8 @@ Popup {
             Label {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: box.label("◉ Circle Pad · C C-stick · New controls require a New model. Esc stops input. Delivery to Luma cannot be confirmed.",
-                                "◉ スライドパッド、C は C スティック。New 専用入力は対象機種でのみ送信します。Esc で解除。実機への到達は確認できません。")
+                text: box.label("Enable InputRedirection in Rosalina on the 3DS. F8 toggles input. Luma does not confirm delivery.",
+                                "実機の Rosalina で InputRedirection を有効にし、F8 で入力を切り替えます。実機への到達は確認できません。")
             }
         }
     }

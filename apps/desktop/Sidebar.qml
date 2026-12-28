@@ -5,11 +5,12 @@ import QtQuick.Layouts
 Rectangle {
     id: root
     required property int current
+    required property bool viewing
     signal navigate(int page)
     signal halt()
     color: Theme.side
     readonly property bool shortRail: width < 140
-    readonly property var names: [Theme.t("Connections","接続"), Theme.t("Game viewer","ゲームビューア"),
+    readonly property var names: [Theme.t("Home","ホーム"), Theme.t("Game viewer","ゲームビューア"),
         Theme.t("PC remote","PC リモート"), Theme.t("Controller","コントローラー"),
         Theme.t("Action panel","操作パネル"), Theme.t("Files","ファイル"), Theme.t("Settings","設定")]
     readonly property var icons: ["connect","viewer","remote","pad","panel","files","settings"]
@@ -98,7 +99,7 @@ Rectangle {
         RowLayout {
             Layout.topMargin: 10
             Layout.leftMargin: 10
-            visible: !root.shortRail
+            visible: !root.shortRail && (!!Hub.live.active || root.viewing || Hub.live.state === "listening")
             spacing: 8
             Rectangle {
                 implicitWidth: 8; implicitHeight: 8; radius: 4
@@ -106,7 +107,7 @@ Rectangle {
             }
             Label {
                 Layout.fillWidth: true
-                text: Hub.live.active ? Hub.live.device : Hub.live.state === "listening" ? Theme.t("Listening","待受中") : Theme.t("PC host offline","PC 待受オフ")
+                text: root.viewing ? Theme.t("Game viewer","ゲームビューア") : Hub.live.active ? Hub.live.device : Theme.t("Waiting for 3DS","3DS の接続待ち")
                 textFormat: Text.PlainText
                 font.pixelSize: 13
                 color: Theme.dim
@@ -114,6 +115,7 @@ Rectangle {
             }
         }
         CmdButton {
+            visible: root.viewing || !!Hub.live.active || Hub.live.state === "listening" || !!Hub.cfg.input
             Layout.fillWidth: true
             quiet: true
             danger: Hub.live.active || Hub.cfg.input

@@ -4,15 +4,18 @@
 
 | Check | Environment | Result |
 | --- | --- | --- |
-| Cross-compile | WSL Ubuntu 24.04, devkitPro/devkitarm 20260610 (amd64), devkitARM r68 GCC 16.1.0, C++17 | Two separate staging directories built the application, libctru 2.7.0, citro2d 1.7.0, citro3d 1.7.1 and libjpeg-turbo 3.1.3 linked. Pinned Mbed TLS 3.6.8 built from source with the handheld PSK configuration. |
+| Cross-compile | WSL Ubuntu 24.04, devkitPro/devkitarm 20260610 (amd64), devkitARM r68 GCC 16.1.0, C++17 | libctru 2.7.0, citro2d 1.7.0, citro3d 1.7.1 and libjpeg-turbo 3.1.3 linked. Pinned Mbed TLS 3.6.8 built from source with the handheld EC J-PAKE and saved-key PSK configuration. |
 | Container checks | 3dsxtool, 3dsxdump, makerom 0.19.0, ctrtool 1.3.0 | ARM entry point 0x00100000. 3DSX had embedded title and custom icon. CIA had the same three load segments after decompression, original icon and silent banner, SD access and provisional title ID 000400000FD41B00. No official signature. |
-| Native boundary tests | GNU C++17, ASan and UBSan | Header golden vector, invalid PSK input, filename restrictions, malformed UTF-8 and synthetic AVC SPS/IDR sample passed. No decoder runs in this check. |
-| Independent TLS peer | Linux TCP loopback, Mbed TLS client against OpenSSL 3.5.10 via Python 3.13.18 | Initial PSK, incorrect key rejection, persistent key reconnect, segmented header, ping response, input bytes, out-of-order sequence rejection and clean release passed. |
+| Native boundary tests | GNU C++17, ASan and UBSan | Header golden vectors including the zero-length game request, invalid PIN, filename restrictions, malformed UTF-8 and synthetic AVC SPS/IDR sample passed. No decoder runs in this check. |
+| Independent TLS peer | Linux TCP loopback, Mbed TLS client against OpenSSL 3.5.10 via Python 3.13.18 | Incorrect saved key rejection, persistent key reconnect, five interrupted handshakes, segmented header, ping response, input bytes, out-of-order sequence rejection and Release → Game → Bye passed. This OpenSSL fixture exercises the saved-key connection only. |
 | File I/O | Client storage implementation and temporary host directory | 16,401 random bytes and a Japanese filename round-tripped. Rejected oversized and unsafe names, truncated transfers, digest mismatch and overwrite. Cancellation, retry and cleanup passed. |
-| Physical 3DS family | No device available | Unverified for both launch formats and for New and Old hardware. |
+| Play on PC | Production selector state machine with test AM/APT calls on Linux | Checked unavailable loader, missing file, malformed package, mismatched product/version, pending and existing titles. With a locally supplied official regular v0.3.9.0 file, verified digest, explicit consent, a conflicting title appearing during confirmation, cancellation, short writes, finalization failure and import of exactly the verified bytes. |
+| Physical 3DS family | No console used by the automated tests | Hardware launch, new app handoff, AM permissions, real installation and in-game behavior require separate checks. |
 | Shell sync | C++ state logic and TLS loopback | Tested open/close inversion, duplicate suppression, original 2DS, unknown models and APT state fallback. Checked wire values 0–3, invalid value rejection and release during teardown. No physical hinge or sleep delivery test. |
 
 The host test compiles the production `link.cpp` and `storage.cpp` with Linux adapters for the clock, entropy, thread and lock calls. It enables loopback only in this test build. The test peer implements its own big-endian framing in Python, using an independently generated temporary key. It does not assess console entropy, performance, Wi-Fi, FAT quirks or the PC application's behavior.
+
+The Linux selector test compiles `selector.cpp` against a simulated title database and an in-memory import sink. It cannot install software or launch another application. The real console build links the [libctru application manager](https://github.com/devkitPro/libctru/blob/v2.7.0/libctru/include/3ds/services/am.h) and [APT title launcher](https://github.com/devkitPro/libctru/blob/v2.7.0/libctru/include/3ds/services/apt.h). The CIA check verifies that the application declares `am:u` and neither `am:net` nor `am:sys`. No installer or selector binary is bundled.
 
 ## Reproduction
 
@@ -24,7 +27,9 @@ bash tools/host-test.sh
 (cd build && sha256sum -c SHA256SUMS)
 ```
 
-Locally, the official SDK layers were checked against their SHA-256 digests and unpacked in an isolated user cache because Docker Desktop was unavailable. CI runs the corresponding pinned container. The two local 3DSX outputs were byte-identical. Makerom creates varying ticket metadata, so verify a download against the published release sums.
+The optional positive import test takes a local path after the host test build. Use `python3 tools/host/selector-test.py /path/to/BootNTRSelector-PabloMK7-Banner.cia` with the [regular v0.3.9.0 package](https://github.com/xzn/ntr-hr/releases/tag/v0.3.9.0). CI does not download that asset.
+
+Locally, the official SDK layers were checked against their SHA-256 digests and unpacked in an isolated user cache because Docker Desktop was unavailable. CI runs the corresponding pinned container. Makerom creates varying ticket metadata, so verify a download against the published release sums.
 
 ## Hardware handoff
 
@@ -33,3 +38,4 @@ Locally, the official SDK layers were checked against their SHA-256 digests and 
 3. On Old, confirm no MVD or extra controls. On New, check extra controls, test the 400×240 probe, hardware colors, screen orientation and fallback after a decode failure. Verify NDSP initialization with and without the user's own DSP component. Measure audio gaps and drift.
 4. Repeat through HOME, lid, network loss, cancellation and SD free-space failure. Verify responsive input and release during transfers. Do not infer one-way latency from ping times.
 5. With desktop lid sync enabled, check the initial state, closure, wake and reconnect on a hinged model. Confirm the flat 2DS reports only sleep/wake. Check HOME and Wi-Fi loss separately. Compare physical observations to the desktop state and record any missed packets.
+6. Open Play on PC both offline and from Settings during a session. Check that the matching selector opens and the viewer switches only for an active connection. If the loader retains APT ownership, verify the manual HOME guidance. On a separate system without the selector, inspect the first-install confirmation and cancel before making any changes. An actual install requires the owner's explicit on-device choice.

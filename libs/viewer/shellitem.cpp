@@ -11,6 +11,7 @@ ShellItem::ShellItem(QQuickItem *p):QQuickItem(p){
     coalesce.setSingleShot(true);coalesce.setInterval(7);
     connect(this,&ShellItem::poseChanged,this,&ShellItem::queue);
     connect(this,&ShellItem::labelChanged,this,&ShellItem::update);
+    connect(this,&QQuickItem::smoothChanged,this,&ShellItem::update);
     connect(this,&QQuickItem::widthChanged,this,&ShellItem::queue);
     connect(this,&QQuickItem::heightChanged,this,&ShellItem::queue);
     connect(this,&QQuickItem::visibleChanged,this,&ShellItem::queue);
@@ -58,11 +59,47 @@ QPointF ShellItem::touch(double x,double y) const{
 namespace {
 class Rig : public QSGNode {
 public:
+    std::array<QImage,2> scaled;
+    std::array<qint64,2> sourceId{};
     std::shared_ptr<dl::console::Frame> cached;
     QSGNode *panels=new QSGNode;
     QSGImageNode *body=nullptr;
     Rig(){appendChildNode(panels);}
 };
+// Half-phase Catmull-Rom reconstruction at quarter-pixel sample centres.
+// Limit overshoot around dark text and small high-contrast HUD elements.
+inline QRgb quarter(QRgb a, QRgb b, QRgb c, QRgb d){
+    const auto channel=[](int p,int q,int r,int s){
+        int v=(-9*p+111*q+29*r-3*s+64)>>7;
+        return std::clamp(v,std::max(0,std::min(q,r)-4),std::min(255,std::max(q,r)+4));
+    };
+    return qRgb(channel(qRed(a),qRed(b),qRed(c),qRed(d)),
+                channel(qGreen(a),qGreen(b),qGreen(c),qGreen(d)),
+                channel(qBlue(a),qBlue(b),qBlue(c),qBlue(d)));
+}
+QImage enlarge(const QImage &input){
+    const auto src=input.convertToFormat(QImage::Format_RGB32);
+    int w=src.width(),h=src.height();
+    QImage tmp(w*2,h,QImage::Format_RGB32),out(w*2,h*2,QImage::Format_RGB32);
+    if(tmp.isNull()||out.isNull())return input;
+    for(int y=0;y<h;y++){
+        auto line=reinterpret_cast<const QRgb*>(src.constScanLine(y));
+        auto dst=reinterpret_cast<QRgb*>(tmp.scanLine(y));
+        for(int x=0;x<w;x++){
+            auto l=line[std::max(0,x-1)],r=line[std::min(w-1,x+1)];
+            dst[2*x]=quarter(r,line[x],l,line[std::max(0,x-2)]);
+            dst[2*x+1]=quarter(l,line[x],r,line[std::min(w-1,x+2)]);
+        }
+    }
+    for(int y=0;y<h*2;y++){
+        auto row=[&](int n){return reinterpret_cast<const QRgb*>(tmp.constScanLine(std::clamp(y/2+n,0,h-1)));};
+        const int direction=y%2?1:-1;
+        auto a=row(-direction),b=row(0),c=row(direction),d=row(2*direction);
+        auto dst=reinterpret_cast<QRgb*>(out.scanLine(y));
+        for(int x=0;x<2*w;x++)dst[x]=quarter(a[x],b[x],c[x],d[x]);
+    }
+    return out;
+}
 QImage standby(int panel,const QString &assignment){
     QImage img(panel?320:400,240,QImage::Format_RGB32);
     QPainter p(&img);
@@ -108,8 +145,21 @@ QSGNode *ShellItem::updatePaintNode(QSGNode *old,UpdatePaintNodeData *){
         if(!frame->visible[i])continue;
         auto img=owner?owner->image(i):QImage{};
         if(img.isNull())img=standby(i,assignment);
+        else if(smooth()&&img.width()<=800&&img.height()<=480){
+            const auto &plane=frame->plane[i];
+            const auto extent=plane.map(QPointF(0,1))-plane.map(QPointF(0,0));
+            if(std::hypot(extent.x()*width(),extent.y()*height())*window()->effectiveDevicePixelRatio()>img.height()*1.08){
+                if(rig->sourceId[i]!=img.cacheKey()){
+                    rig->scaled[i]=enlarge(img);
+                    rig->sourceId[i]=img.cacheKey();
+                }
+                img=rig->scaled[i];
+            }
+        }
         auto *surface=texture(img);
-        surface->setRect(0,0,1,1);
+        surface->setFiltering(smooth()?QSGTexture::Linear:QSGTexture::Nearest);
+        // Let the physical bezel cover the very edge of each panel.
+        surface->setRect(-.0015,-.002,1.003,1.004);
         auto *tr=new QSGTransformNode;
         const QTransform toItem=frame->plane[i]*QTransform::fromScale(width(),height());
         tr->setMatrix(QMatrix4x4(toItem));

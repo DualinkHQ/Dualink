@@ -13,6 +13,7 @@ class GameMonitor : public QObject {
     Q_PROPERTY(int movie READ movie NOTIFY stateChanged FINAL)
     Q_PROPERTY(bool armed READ armed NOTIFY stateChanged FINAL)
     Q_PROPERTY(bool ready READ ready NOTIFY stateChanged FINAL)
+    Q_PROPERTY(bool canRequest READ canRequest NOTIFY stateChanged FINAL)
     Q_PROPERTY(bool gamepad READ gamepad NOTIFY stateChanged FINAL)
     Q_PROPERTY(bool inputFailed READ inputFailed NOTIFY stateChanged FINAL)
     Q_PROPERTY(int buttons READ buttons NOTIFY buttonsChanged FINAL)
@@ -32,6 +33,7 @@ public:
     int movie() const { return receiver.movie.status; }
     bool armed() const { return receiver.armed; }
     bool ready() const { return receiver.hasFrames(); }
+    bool canRequest() const { return receiver.canRequest(); }
     bool gamepad() const { return receiver.gamepad; }
     bool inputFailed() const { return receiver.inputFailed; }
     int buttons() const { return int(receiver.buttons.load()); }
@@ -45,6 +47,12 @@ public:
     QUrl defaultFolder() const;
     QImage image(int panel) const;
     void timed(qint64 duration);
+    Q_INVOKABLE bool validAddress(const QString &address) const;
+    Q_INVOKABLE bool availableNetwork(const QString &local, const QString &peer) const;
+    Q_INVOKABLE void setQuality(int quality, int mbps, bool automatic);
+    Q_INVOKABLE void watchWindow(QObject *window);
+    Q_INVOKABLE void sizeDevice(QObject *object, QPointF cursor, qreal steps);
+    Q_INVOKABLE void moveDevice(QObject *object, QPointF global, QPointF origin);
     Q_INVOKABLE void refreshDevices();
     Q_INVOKABLE void start(const QVariantMap &options);
     Q_INVOKABLE void stop();
@@ -64,8 +72,11 @@ signals:
     void sourcesChanged();
     void buttonsChanged();
     void bindingsChanged();
+    void exitRequested(QObject *window);
+    void toggleRequested(QObject *window);
 
 private:
+    bool eventFilter(QObject *window, QEvent *event) override;
     dl::view::Receiver receiver;
     dl::view::Bindings bindings;
     int previousButtons = 0;

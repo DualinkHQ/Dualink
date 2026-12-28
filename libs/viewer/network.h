@@ -32,6 +32,8 @@ public:
     Images frames() const;
     Metrics stats() const;
     void setBindings(const Bindings &replacement);
+    void setQuality(int quality, int mbps, bool automatic);
+    bool canRequest() const { return isRunning() && config.sendRequest && !config.demo; }
     void control(int id, bool down);
     void press(int key, bool down);
     void tap(QPointF pos, QSizeF size, bool down);
@@ -49,6 +51,8 @@ private:
     Images pictures;
     Metrics values;
     Bindings mapping;
+    struct Quality { int value, mbps; bool automatic; };
+    std::optional<Quality> pendingQuality;
     QSet<int> held, pendingKeys;
     quint32 pointer = 0, pendingButtons = 0;
     std::optional<QPoint> touch, pendingTouch;

@@ -7,6 +7,8 @@
 #include <QBuffer>
 #include <QQuickWindow>
 #include <QSettings>
+#include <QSignalSpy>
+#include <QScreen>
 #include <QQmlApplicationEngine>
 #include <QTemporaryDir>
 #include <QTest>
@@ -302,13 +304,12 @@ private slots:
         client.setArmed(true);
         client.press(Qt::Key_X, true);
         client.tap({240,180}, {480,360}, true);
+        QByteArray lastReport;
         auto take = [&] {
-            QByteArray last;
-            while (luma.hasPendingDatagrams()) last = luma.receiveDatagram().data();
-            return last;
+            while (luma.hasPendingDatagrams()) lastReport = luma.receiveDatagram().data();
+            return lastReport;
         };
-        QTRY_VERIFY(luma.hasPendingDatagrams());
-        QTest::qWait(50);
+        QTRY_VERIFY(take().size() == 12 && !(lastReport[0] & 1) && lastReport[7] == 1);
         auto active = take();
         QCOMPARE(active.size(), 12);
         QCOMPARE(active.at(0) & 1, 0);
@@ -317,7 +318,8 @@ private slots:
         client.control(17, true);
         client.control(21, true);
         client.control(31, true);
-        QTest::qWait(55);
+        QTRY_VERIFY(take().size() == 12 && !(lastReport[0] & 3)
+                    && (qFromLittleEndian<quint32>(lastReport.data() + 8) & 4095u) < 2047);
         active = take();
         QCOMPARE(active.size(), 12);
         QCOMPARE(active.at(0) & 3, 0);
@@ -325,22 +327,137 @@ private slots:
         client.control(1, false);
         client.control(17, false);
         client.disarm();
-        QTRY_VERIFY(luma.hasPendingDatagrams());
-        QCOMPARE(take(), controls({}, false));
+        // Previously transmitted reports can be queued before the worker
+        // services a disarm request. Verify the actual neutral wire image.
+        const auto released = QByteArray::fromHex("ff0f000000000002fff77f00");
+        QTRY_COMPARE_WITH_TIMEOUT(take(), released, 1200);
         Bindings mapping;
         std::swap(mapping.key[0], mapping.key[1]);
         client.setBindings(mapping);
         client.setArmed(true);
         client.press(Qt::Key_Z, true);
-        QTRY_VERIFY(luma.hasPendingDatagrams());
-        QTest::qWait(60);
+        QTRY_VERIFY(take().size() == 12 && !(lastReport[0] & 1));
         active = take();
         QCOMPARE(active.size(), 12);
         QCOMPARE(active.at(0) & 1, 0);
         QCOMPARE(client.buttons.load() & 1u, 1u);
         client.disconnectFromPeer();
-        QCOMPARE(take(), controls({}, false));
+        QTRY_COMPARE_WITH_TIMEOUT(take(), released, 1200);
         QCOMPARE(client.buttons.load(), 0u);
+    }
+    void startScreen() {
+        QQmlApplicationEngine engine;
+        engine.loadData(R"(
+import QtQuick
+import QtQuick.Controls.Basic
+import Dualink.Viewer
+ApplicationWindow {
+    width: 900; height: 680; visible: true
+    color: 'white'
+    ViewerPage {
+        anchors.fill: parent; objectName: 'page'
+        onAddressEdited: address => peer = address
+    }
+}
+)");
+        QVERIFY(!engine.rootObjects().isEmpty());
+        auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().front());
+        auto *page = window->findChild<QQuickItem *>("page");
+        auto *monitor = window->findChild<GameMonitor *>();
+        QVERIFY(page && monitor);
+        QVERIFY(monitor->validAddress("192.168.1.2"));
+        QVERIFY(!monitor->validAddress("192.168.1.256"));
+        QVERIFY(!monitor->validAddress("8.8.8.8"));
+        QVERIFY(!monitor->validAddress("127.1"));
+        auto find = [&](const char *name) { return window->findChild<QQuickItem *>(name); };
+        auto click = [&](QQuickItem *item) {
+            QTest::mouseClick(window, Qt::LeftButton, {}, item->mapToScene(item->boundingRect().center()).toPoint());
+        };
+        auto *mainField = find("viewerAddress");
+        auto *start = find("viewerLaunch");
+        auto *settings = find("viewerSettings");
+        QVERIFY(mainField && start && settings);
+        QVERIFY(mainField->isVisible() && start->isVisible());
+        QSignalSpy switchRequested(page, SIGNAL(requestSwitch()));
+        QSignalSpy changed(page, SIGNAL(addressEdited(QString)));
+        QSignalSpy network(page, SIGNAL(editNetwork()));
+        QTest::qWait(650);
+        QVERIFY(window->grabWindow().save(artifact("start.png")));
+        mainField->setProperty("text", "192.168.4.256");
+        click(start);
+        QVERIFY(find("viewerAddressError")->isVisible());
+        QCOMPARE(changed.size(), 0);
+        QCOMPARE(monitor->link(), int(Offline));
+        mainField->setProperty("text", "127.0.0.1");
+        page->setProperty("hostActive", true);
+        QVERIFY(QMetaObject::invokeMethod(page, "launch"));
+        QCOMPARE(switchRequested.size(), 1);
+        QCOMPARE(monitor->link(), int(Offline));
+        page->setProperty("hostActive", false);
+        QVERIFY(QMetaObject::invokeMethod(page, "launch"));
+        QCOMPARE(changed.size(), 1);
+        QCOMPARE(network.size(), 1);
+        QCOMPARE(page->property("peer").toString(), "127.0.0.1");
+        page->setProperty("localIp", "127.0.0.1");
+        page->setProperty("japanese", true);
+        page->setProperty("dark", true);
+        window->setColor(QColor("#14161b"));
+        window->resize(600,480);
+        QTest::qWait(150);
+        QVERIFY(window->grabWindow().save(artifact("start-compact.png")));
+        click(settings);
+        auto *edit = find("settingsAddress");
+        auto *apply = find("settingsAddressApply");
+        auto *changeLan = find("settingsNetwork");
+        QVERIFY(edit && apply && changeLan);
+        QTRY_VERIFY(edit->isVisible());
+        QCOMPARE(edit->property("text").toString(), "127.0.0.1");
+        edit->setProperty("text", "192.168.4.12");
+        click(apply);
+        QCOMPARE(page->property("peer").toString(), "192.168.4.12");
+        edit->setProperty("text", "127.0.0.1");
+        edit->forceActiveFocus();
+        QTest::keyClick(window, Qt::Key_Return);
+        QTRY_COMPARE(page->property("peer").toString(), "127.0.0.1");
+        QCOMPARE(mainField->property("text").toString(), "127.0.0.1");
+        QVERIFY(find("qualityPreset0"));
+        click(find("qualityPreset0"));
+        QTRY_VERIFY(find("qualityPreset0")->property("primary").toBool());
+        click(changeLan);
+        QTRY_COMPARE(network.size(), 2);
+        QTRY_VERIFY(!edit->isVisible());
+        QTcpServer console;
+        QUdpSocket reservation;
+        if (!console.listen(QHostAddress::LocalHost, 8000)
+            || !reservation.bind(QHostAddress::LocalHost, 8001, QAbstractSocket::DontShareAddress))
+            QSKIP("The test ports are in use");
+        reservation.close();
+        click(start);
+        QTRY_VERIFY(console.hasPendingConnections());
+        auto *control = console.nextPendingConnection();
+        QTRY_VERIFY(control->bytesAvailable() >= 168);
+        const auto first = control->read(168);
+        QCOMPARE(qFromLittleEndian<quint32>(first.data()+104), 93u);
+        QCOMPARE(qFromLittleEndian<quint32>(first.data()+108), 18u * 131072u);
+        click(settings);
+        QTRY_VERIFY(edit->isVisible());
+        click(find("qualityPreset2"));
+        QByteArray stream;
+        auto updateSeen = [&] {
+            stream += control->readAll();
+            while (stream.size() >= 84) {
+                const auto packet = stream.first(84);
+                stream.remove(0,84);
+                if (qFromLittleEndian<quint32>(packet.data()+12) == 901 &&
+                    qFromLittleEndian<quint32>(packet.data()+20) == 58 &&
+                    qFromLittleEndian<quint32>(packet.data()+24) == 6u * 131072u) return true;
+            }
+            return false;
+        };
+        bool found = false;
+        QTRY_VERIFY(found || (found = updateSeen()));
+        QVERIFY(!console.hasPendingConnections());
+        QVERIFY(QMetaObject::invokeMethod(page, "stopAll"));
     }
     void demo() {
         QQmlApplicationEngine engine;
@@ -432,23 +549,61 @@ ApplicationWindow {
             auto *device = detached->findChild<QQuickItem *>("viewerDevice");
             QVERIFY(device);
             const double initial = device->property("yaw").toReal();
+            const QPoint location = detached->position();
+            const auto work = detached->screen()->availableGeometry();
             QTest::mousePress(detached, Qt::RightButton, {}, {125,145});
-            QTest::mouseMove(detached, {198,163}, 40);
-            QTest::mouseRelease(detached, Qt::RightButton, {}, {198,163});
+            const QPoint dest(detached->x() > work.center().x() - detached->width()/2 ? 65 : 198, 163);
+            QTest::mouseMove(detached, dest, 40);
+            QTest::mouseRelease(detached, Qt::RightButton, {}, dest);
             QVERIFY(detached->isVisible());
+            QTRY_VERIFY(detached->position() != location);
+            QCOMPARE(initial, device->property("yaw").toReal());
+            QTest::mousePress(detached, Qt::LeftButton, {}, {125,145});
+            QTest::mouseMove(detached, {198,163}, 40);
+            QTest::mouseRelease(detached, Qt::LeftButton, {}, {198,163});
             QVERIFY(std::abs(initial - device->property("yaw").toReal()) > 10);
             const int before = detached->width();
-            QTest::wheelEvent(detached, {125,145}, {0,-120}, {}, Qt::ControlModifier);
+            const auto cursor = detached->mapToGlobal(QPoint(125,145));
+            QTest::wheelEvent(detached, {125,145}, {0,-120});
             QTRY_VERIFY(detached->width() < before);
-            const auto zoom = device->property("zoom").toReal();
-            QTest::wheelEvent(detached, {125,145}, {0,120});
-            QTRY_VERIFY(device->property("zoom").toReal() > zoom);
+            const QPoint position = detached->mapFromGlobal(cursor);
+            QVERIFY(std::abs(position.x() * before / double(detached->width()) - 125.) < 2.);
+            const int smaller = detached->width();
+            QTest::wheelEvent(detached, position, {0,120}, {}, Qt::ControlModifier);
+            QTRY_VERIFY(detached->width() > smaller);
+            QCOMPARE(device->property("zoom").toReal(), 1.);
+            QTest::wheelEvent(detached, position, {0,4800});
+            QTRY_VERIFY(detached->width() >= before);
+            QVERIFY(work.contains(detached->geometry()));
+            QCOMPARE(device->property("zoom").toReal(), 1.);
         }
         if (detached->isActive()) QTest::keyClick(detached, Qt::Key_Escape);
         else QVERIFY(QMetaObject::invokeMethod(page, "restoreViewer"));
         QTRY_VERIFY(window->isVisible());
         QVERIFY(!detached->isVisible());
         QVERIFY(!monitor->armed());
+        if (QGuiApplication::platformName() != "offscreen") {
+            for (const auto key : {Qt::Key_F11, Qt::Key_Escape, Qt::Key_unknown}) {
+                QVERIFY(QMetaObject::invokeMethod(page, "full"));
+                auto *output = page->findChild<QQuickWindow *>("fullViewer");
+                QVERIFY(output);
+                QTRY_VERIFY(output->isActive() && output->isVisible());
+                if (key == Qt::Key_unknown) {
+                    auto *exit = output->findChild<QQuickItem *>("returnViewer");
+                    QVERIFY(exit);
+                    QTest::mouseMove(output, {output->width() - 60, 23});
+                    QTRY_VERIFY(exit->isVisible());
+                    QTest::mouseClick(output, Qt::LeftButton, {}, exit->mapToScene(exit->boundingRect().center()).toPoint());
+                } else QTest::keyClick(output, key);
+                QTRY_VERIFY(!output->isVisible());
+                QVERIFY(window->isVisible());
+            }
+            QVERIFY(QMetaObject::invokeMethod(page, "deviceOnly"));
+            QTRY_VERIFY(detached->isActive());
+            QTest::keyClick(detached, Qt::Key_F11);
+            QTRY_VERIFY(window->isVisible());
+            QVERIFY(!detached->isVisible());
+        }
         QVERIFY(QMetaObject::invokeMethod(page, "deviceOnly"));
         QTRY_VERIFY(detached->isVisible());
         detached->close();
@@ -564,6 +719,23 @@ ApplicationWindow {
         QTest::qWait(80);
         QCOMPARE(latest(), controls({}, true));
         QTest::keyRelease(host, Qt::Key_X);
+        for (const auto key : {Qt::Key_Escape, Qt::Key_F11}) {
+            QVERIFY(QMetaObject::invokeMethod(page, "full"));
+            auto *output = page->findChild<QQuickWindow *>("fullViewer");
+            QVERIFY(output);
+            QTRY_VERIFY(output->isActive() && output->isVisible());
+            QTest::qWait(150);
+            QTest::keyClick(output, Qt::Key_F8);
+            QTRY_VERIFY(monitor->armed());
+            QTest::keyPress(output, Qt::Key_X);
+            QTRY_VERIFY(monitor->buttons() & 1);
+            QTest::keyClick(output,key);
+            QTRY_VERIFY(!output->isVisible());
+            QVERIFY(!monitor->armed());
+            QTest::keyRelease(host, Qt::Key_X);
+            QTest::qWait(80);
+            QCOMPARE(latest(), controls({}, true));
+        }
         monitor->stop();
     }
 };

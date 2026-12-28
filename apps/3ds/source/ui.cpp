@@ -6,10 +6,60 @@
 namespace pad {
 namespace {
 constexpr u32 rgba(unsigned r, unsigned g, unsigned b) { return 0xff000000 | b<<16 | g<<8 | r; }
-constexpr u32 ink=rgba(242,247,255), soft=rgba(171,191,224), ocean=rgba(49,104,237),
-              night=rgba(12,22,43), screen=rgba(17,35,69), tile=rgba(31,55,99),
-              edge=rgba(80,109,157), aqua=rgba(158,244,255), mint=rgba(116,243,195);
-void rect(float x,float y,float w,float h,u32 color) { C2D_DrawRectSolid(x,y,0.05f,w,h,color); }
+constexpr u32 ink=rgba(244,247,255), soft=rgba(179,196,215), ocean=rgba(40,90,207),
+              night=rgba(11,17,27), screen=rgba(20,30,46), tile=rgba(29,44,65),
+              edge=rgba(68,90,118), aqua=rgba(147,218,255), mint=rgba(115,239,203),
+              sea=rgba(16,62,64), pale=rgba(208,232,255);
+void rect(float x,float y,float w,float h,u32 color) {
+    if (w>0 && h>0) C2D_DrawRectSolid(x,y,0.05f,w,h,color);
+}
+void roundBox(float x,float y,float w,float h,float r,u32 color) {
+    rect(x+r,y,w-2*r,h,color);
+    rect(x,y+r,w,h-2*r,color);
+    for (float cx:{x+r,x+w-r})
+        for (float cy:{y+r,y+h-r}) C2D_DrawCircleSolid(cx,cy,.05f,r,color);
+}
+void line(float x,float y,float a,float b,float thickness,u32 color) {
+    C2D_DrawLine(x,y,color,a,b,color,thickness,.1f);
+}
+void chevron(float x,float y,float direction,u32 color) {
+    line(x,y-5,x+direction*5,y,2,color);
+    line(x+direction*5,y,x,y+5,2,color);
+}
+void monitor(float x,float y,float scale,u32 tone) {
+    roundBox(x,y,100*scale,63*scale,6*scale,tone);
+    roundBox(x+4*scale,y+4*scale,92*scale,55*scale,3*scale,night);
+    roundBox(x+42*scale,y+62*scale,16*scale,9*scale,2*scale,tone);
+    roundBox(x+31*scale,y+69*scale,38*scale,4*scale,2*scale,tone);
+    if (scale>.5f) {
+        rect(x+11*scale,y+12*scale,78*scale,39*scale,screen);
+        rect(x+11*scale,y+12*scale,78*scale,7*scale,ocean);
+        rect(x+18*scale,y+26*scale,14*scale,17*scale,edge);
+        rect(x+39*scale,y+27*scale,35*scale,3*scale,aqua);
+        rect(x+39*scale,y+37*scale,21*scale,3*scale,edge);
+    }
+}
+void handheld(float x,float y,float scale,u32 tone) {
+    roundBox(x,y,90*scale,40*scale,6*scale,tone);
+    rect(x+16*scale,y+4*scale,58*scale,32*scale,night);
+    rect(x+20*scale,y+8*scale,50*scale,24*scale,sea);
+    roundBox(x,y+42*scale,90*scale,39*scale,6*scale,tone);
+    rect(x+24*scale,y+46*scale,42*scale,31*scale,night);
+    rect(x+28*scale,y+50*scale,34*scale,23*scale,screen);
+    rect(x+7*scale,y+59*scale,12*scale,4*scale,night);
+    rect(x+11*scale,y+55*scale,4*scale,12*scale,night);
+    for (int i=0;i<4;++i) {
+        int ax[]={76,82,76,70}, ay[]={55,61,67,61};
+        C2D_DrawCircleSolid(x+ax[i]*scale,y+ay[i]*scale,.1f,2.4f*scale,night);
+    }
+    if (scale>.5f) {
+        line(x+22*scale,y+29*scale,x+40*scale,y+14*scale,2,mint);
+        line(x+40*scale,y+14*scale,x+53*scale,y+25*scale,2,mint);
+        line(x+53*scale,y+25*scale,x+67*scale,y+13*scale,2,mint);
+        rect(x+32*scale,y+56*scale,26*scale,3*scale,aqua);
+        rect(x+32*scale,y+64*scale,14*scale,3*scale,edge);
+    }
+}
 std::string number(int n) { return std::to_string(n); }
 std::string sizeText(u32 bytes) {
     char tmp[48];
@@ -24,7 +74,27 @@ void App::button(int x,int y,int w,int h,Action action,std::string caption,int v
 }
 void App::compose() {
     buttons.clear();
+    if (selector.active()) {
+        using S=Selector::State;
+        if (selector.state()==S::Ready) return;
+        if (selector.state()==S::Consent) {
+            button(10,177,102,49,Action::Back,tr(word::cancel));
+            button(120,177,190,49,Action::Install,tr(word::install),0,true);
+        } else if (selector.state()==S::Checking || selector.importing()) {
+            button(10,177,300,49,Action::Back,tr(word::cancel));
+        } else {
+            button(10,177,146,49,Action::Back,tr(word::back));
+            button(164,177,146,49,Action::Game,tr(word::retry),0,true);
+        }
+        return;
+    }
     if (!online) {
+        if (home) {
+            button(12,11,296,80,Action::Control,tr(word::controlPC));
+            button(12,100,296,80,Action::Game,tr(word::playPC));
+            button(10,189,146,42,Action::Language,tr(word::languages));
+            return;
+        }
         if (observed!=LinkState::Idle) {
             button(35,137,250,50,Action::Disconnect,tr(word::cancel));
             return;
@@ -45,7 +115,7 @@ void App::compose() {
                 button(192,128,118,43,Action::Forget,tr(waitForget?word::confirmForget:word::forget),0,waitForget);
             }
         }
-        button(10,190,140,40,Action::Language,tr(word::languages));
+        button(10,190,140,40,Action::Back,tr(word::back));
         if (!pref.address.empty() && discovery.peers.empty())
             button(158,190,152,40,Action::Pair,tr(word::newKey));
         return;
@@ -91,7 +161,8 @@ void App::compose() {
                tr(!gyro?word::noGyro:pref.gyro?word::gyro:word::gyroOff),0,pref.gyro&&gyro);
         button(7,142,150,41,Action::Language,tr(word::languages));
         button(163,142,150,41,Action::Pause,tr(paused?word::enable:word::disable),0,paused);
-        button(7,190,306,43,Action::Disconnect,tr(word::disconnect));
+        button(7,190,185,43,Action::Game,tr(word::playPC),0,true);
+        button(199,190,114,43,Action::Disconnect,tr(word::disconnect));
         break;
     }
 }
@@ -105,15 +176,86 @@ void App::label(const std::string &s,float x,float y,float maxWidth,float scale,
     if (center) x-=w*fit/2;
     C2D_DrawText(&t,C2D_WithColor,x,y-h/2,0.5f,scale*fit,scale,color);
 }
+void App::drawHome() {
+    const bool game=focus==1;
+    monitor(57,69,1.02f,game?mint:pale);
+    handheld(253,65,1.f,game?mint:aqua);
+    const float d=game?-1.f:1.f;
+    for (int i=0;i<4;++i)
+        C2D_DrawCircleSolid(200+d*(i*11-24),106,.1f,2.2f,i<2?edge:game?mint:aqua);
+    chevron(200+d*24,106,d,game?mint:aqua);
+    label(tr(word::ways),200,179,366,.68f,ink,true);
+    label(tr(game?word::onConsole:word::onPc),200,210,366,.45f,soft,true);
+}
+void App::drawSelector() {
+    using S=Selector::State;
+    const S state=selector.state();
+    const bool running=state==S::Checking || state==S::Installing;
+    const bool warning=state==S::Invalid || state==S::Unavailable || state==S::Conflict ||
+                       state==S::NoSpace || state==S::Failed || state==S::Manual;
+    label(tr(word::gameState[int(state)]),200,83,364,.63f,ink,true);
+    label(tr(word::gameHelp[int(state)]),200,120,364,.46f,soft,true);
+    if (running) {
+        rect(46,152,308,6,tile);
+        rect(46,152,3.08f*selector.percent(),6,mint);
+    } else if (selector.error()) {
+        char code[16];
+        std::snprintf(code,sizeof code,"0x%08lX",static_cast<unsigned long>(selector.error()));
+        label(code,200,153,300,.45f,aqua,true);
+    } else if (state==S::Consent) label(tr(word::verified),200,155,368,.48f,mint,true);
+    label(tr(warning?word::manualSelector:online?word::gameSend:word::gameManual),
+          200,207,371,.44f,soft,true);
+    C2D_TargetClear(bottom,night);
+    C2D_SceneBegin(bottom);
+    roundBox(10,11,300,151,11,screen);
+    label("BootNTR Selector",160,38,270,.60f,ink,true);
+    label("NTR-HR   v0.3.9.0    /    "+std::string(tr(word::regular)),160,65,272,.45f,mint,true);
+    rect(27,83,266,1,edge);
+    if (state==S::Ready) {
+        label(tr(word::gameHelp[int(S::Ready)]),160,120,276,.44f,aqua,true);
+    } else if (state==S::Conflict || state==S::Manual || state==S::Unavailable) {
+        label("HOME     >     BootNTR Selector",160,109,267,.47f,ink,true);
+        label("000400000EB00000",160,135,268,.4f,soft,true);
+    } else {
+        label(tr(word::gameSource),160,99,271,.38f,soft,true);
+        label("sdmc:/cias/",160,119,270,.40f,aqua,true);
+        label("BootNTRSelector-PabloMK7-Banner.cia",160,141,278,.40f,ink,true);
+    }
+}
+void App::drawButtons() {
+    for (int i=0;i<int(buttons.size());++i) {
+        const auto &b=buttons[i];
+        bool selected=i==focus && (selector.active() || !online || tab!=Tab::Pad);
+        bool pressed=active==i && touching && b.act==pressedAction;
+        bool mode=home && !selector.active() && (b.act==Action::Control || b.act==Action::Game);
+        const float radius=mode?12:6;
+        if (selected || pressed) roundBox(b.x-2,b.y-2,b.w+4,b.h+4,radius+2,pressed?ink:aqua);
+        if (mode) {
+            bool game=b.act==Action::Game;
+            u32 accent=game?mint:aqua;
+            roundBox(b.x,b.y,b.w,b.h,radius,game?sea:rgba(24,55,111));
+            if (game) handheld(b.x+16,b.y+22,.43f,accent);
+            else monitor(b.x+14,b.y+24,.42f,accent);
+            label(b.caption,b.x+70,b.y+28,191,.60f,ink);
+            label(tr(game?word::playSubtitle:word::pcSubtitle),b.x+70,b.y+54,194,.4f,
+                  game?mint:pale);
+            chevron(b.x+b.w-23,b.y+b.h/2,1,accent);
+        } else {
+            roundBox(b.x,b.y,b.w,b.h,radius,pressed?aqua:b.highlighted?ocean:tile);
+            label(b.caption,b.x+b.w/2,b.y+b.h/2,b.w-10,b.h>38?.48f:.43f,
+                  pressed?night:b.act==Action::None?soft:ink,true);
+        }
+    }
+}
 void App::render() {
     if (!C3D_FrameBegin(C3D_FRAME_SYNCDRAW)) return;
     C2D_TextBufClear(text);
     C2D_TargetClear(top,night);
     C2D_SceneBegin(top);
-    const bool playing=online && pref.video && media.draw(now);
+    const bool playing=!selector.active() && online && pref.video && media.draw(now);
     if (!playing) {
-        rect(0,0,400,44,screen);
-        rect(15,10,24,24,ocean);
+        rect(0,43,400,1,tile);
+        roundBox(15,10,24,24,6,ocean);
         rect(22,16,12,3,ink);
         rect(31,16,3,7,ink);
         rect(19,22,15,2,aqua);
@@ -125,7 +267,15 @@ void App::render() {
         rect(348,16,29,14,edge); rect(377,20,3,6,edge);
         rect(350,18,25,10,night);
         if (battery<=5) rect(350,18,5*battery,10,mint);
-        if (online) {
+        if (selector.active()) {
+            drawSelector();
+            drawButtons();
+            C3D_FrameEnd(0);
+            return;
+        }
+        if (!online && home) {
+            drawHome();
+        } else if (online) {
             label(target,200,76,375,.74f,ink,true);
             label(pref.video?tr(word::waiting):tr(word::control),200,108,370,.47f,aqua,true);
             if (tab==Tab::Files) {
@@ -160,7 +310,9 @@ void App::render() {
     }
     C2D_TargetClear(bottom,night);
     C2D_SceneBegin(bottom);
-    if (!online) {
+    if (!online && home) {
+        label(tr(word::exit),236,210,144,.44f,soft,true);
+    } else if (!online) {
         if (observed!=LinkState::Idle) {
             label(tr(word::state[int(observed)]),160,80,304,.57f,ink,true);
         } else {
@@ -194,15 +346,7 @@ void App::render() {
         } else label(tr(storage.loading?word::files[1]:word::empty),160,115,300,.45f,soft,true);
         label(tr(word::files[int(storage.status)]),160,163,305,.44f,aqua,true);
     }
-    for (int i=0;i<int(buttons.size());++i) {
-        const auto &b=buttons[i];
-        bool selected=(i==focus && (!online || tab!=Tab::Pad));
-        bool pressed=(active==i && touching);
-        if (selected || pressed) rect(b.x-1,b.y-1,b.w+2,b.h+2,aqua);
-        rect(b.x,b.y,b.w,b.h,pressed?aqua:b.highlighted?ocean:tile);
-        label(b.caption,b.x+b.w/2,b.y+b.h/2,b.w-10,b.h>38?.48f:.43f,
-              pressed?night:b.act==Action::None?soft:ink,true);
-    }
+    drawButtons();
     C3D_FrameEnd(0);
 }
 }

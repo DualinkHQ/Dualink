@@ -9,6 +9,49 @@ struct Words {
     const char *operator()(bool japanese) const { return japanese ? ja : en; }
 };
 namespace word {
+constexpr Words controlPC{"Control PC","PCを操作する"};
+constexpr Words playPC{"Play on PC","ゲームを映す"};
+constexpr Words pcSubtitle{"Touchpad, panel and files","タッチパッド・パネル・ファイル"};
+constexpr Words playSubtitle{"Open BootNTR Selector","BootNTR Selectorを開く"};
+constexpr Words ways{"Choose a mode","使い方を選択"};
+constexpr Words onPc{"Use this system to control your computer.","この本体からPCをリモート操作します。"};
+constexpr Words onConsole{"View a game running on this system.","この本体で遊ぶゲームをPCに映します。"};
+constexpr Words back{"Back","戻る"};
+constexpr Words install{"Install & open","導入して開く"};
+constexpr Words gameState[] = {
+    {"",""},
+    {"Checking the SD file","SDのファイルを確認中"},
+    {"Install BootNTR Selector?","BootNTR Selectorを導入しますか？"},
+    {"Installing on SD","SDカードに導入中"},
+    {"Opening BootNTR Selector","BootNTR Selectorを開きます"},
+    {"Set up game streaming","ゲーム配信の準備"},
+    {"The file does not match","ファイルが一致しません"},
+    {"Installation unavailable","本体の権限を確認してください"},
+    {"This title ID is in use","同じタイトルIDが使われています"},
+    {"SD card space is low","SDカードの空き容量が不足しています"},
+    {"Could not finish setup","導入を完了できませんでした"},
+    {"Open from the HOME Menu","HOMEメニューから開いてください"}
+};
+constexpr Words gameHelp[] = {
+    {"",""},
+    {"Matching the official release with SHA-256.","配布元のSHA-256と照合しています。"},
+    {"This adds a separate app to your HOME Menu.","HOMEメニューに別のアプリを追加します。"},
+    {"Keep the system open and the SD card inserted.","本体を閉じたりSDを抜いたりしないでください。"},
+    {"Start the game after the selector is ready.","準備が完了したらゲームを起動します。"},
+    {"Put the official regular CIA in the folder below.","下の場所に配布元の通常版CIAを置きます。"},
+    {"Use the exact regular release, not Mode3.","Mode3以外の指定された通常版が必要です。"},
+    {"Use an existing setup that supports AM and APT.","AM・APTを利用できる環境が必要です。"},
+    {"No replacement. Check the existing or pending title.","上書きしません。既存・導入途中の項目を確認します。"},
+    {"Free some space, then try again.","空き容量を増やしてから再試行します。"},
+    {"Check the SD card and your existing setup.","SDカードと本体の環境を確認します。"},
+    {"This loader cannot switch apps directly.","この環境ではアプリを直接切り替えられません。"}
+};
+constexpr Words gameSend{"Dualink will notify the connected PC and exit.","接続中のPCに通知してDualinkを終了します。"};
+constexpr Words gameManual{"Open the viewer manually on the PC.","PC側でビューアを手動で開いてください。"};
+constexpr Words verified{"SHA-256 verified","SHA-256 一致"};
+constexpr Words gameSource{"Official file on your SD card","配布元のファイルを置く場所"};
+constexpr Words manualSelector{"If installed, open BootNTR Selector manually.","導入済みなら手動でBootNTR Selectorを開きます。"};
+constexpr Words regular{"Regular edition","通常版"};
 constexpr Words state[] = {
     {"Choose your PC","接続先を選択"},
     {"Connecting…","接続中…"},

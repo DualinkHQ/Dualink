@@ -29,10 +29,12 @@ public:
     Q_INVOKABLE void choose(QString key,QUrl url);
     Q_INVOKABLE void swapSlots(int a,int b);
     Q_INVOKABLE void refresh();
+    Q_INVOKABLE bool validAddress(const QString &address) const;
 signals:
     void changed();
     void updated();
     void panic();
+    void gameRequested();
 private:
     void sync();
     void capture(bool enable);

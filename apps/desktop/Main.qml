@@ -25,24 +25,52 @@ ApplicationWindow {
     palette.placeholderText: Theme.dim
     palette.mid: Theme.rule
     property int page: 0
+    readonly property bool waiting: !!Hub.live.state && Hub.live.state !== "idle" && Hub.live.state !== "error"
+    property bool resumeGame: false
+    property bool startPair: false
     Settings {
         category: "geometry"
         property alias width: root.width
         property alias height: root.height
     }
     function go(index: int): void {
-        if (index === 1 && root.page !== 1 && Hub.live.state !== "idle")
-            Hub.run("stop")
-        if (index !== 1 && root.page === 1) viewer.stopAll()
         root.page = index
     }
+    function play(): void {
+        root.go(1)
+        if (!viewer.running) Qt.callLater(viewer.launch)
+    }
+    function remote(pair: bool): void {
+        root.go(2)
+        if (Hub.live.active) return
+        if (viewer.running) {
+            root.startPair=pair
+            change.toViewer=false
+            change.open()
+            return
+        }
+        Hub.run(pair ? "pair" : "listen")
+    }
+    function readyToLaunch(): void {
+        if (!root.resumeGame || root.waiting) return
+        root.resumeGame=false
+        root.play()
+    }
     function stop(): void {
+        root.resumeGame=false
         viewer.stopAll()
         Hub.run("stop")
         Hub.set("input", false)
     }
     function review(n: int): void {
         if (!Hub.info.review) return
+        if (n >= 21) {
+            viewer.stopAll()
+            if (n === 21) { root.go(1); return }
+            if (n === 22) { viewer.openSettings(); return }
+            if (n === 23) { root.go(0); network.open(); return }
+            return
+        }
         if (n >= 14) {
             root.width = 1120
             root.height = 760
@@ -56,15 +84,57 @@ ApplicationWindow {
         Hub.set("theme", n < 7 ? 1 : 2)
         root.width = n % 7 === 6 ? 790 : n % 7 === 5 ? 1520 : 1120
         root.height = n % 7 === 6 ? 570 : 740
+        if (n % 7 !== 1) viewer.stopAll()
         root.go(n % 7)
         if (root.page === 1) { viewer.startDemo(); viewer.showDevice() }
     }
     DeviceSettings { id: appearance; anchors.centerIn: parent }
+    NetworkSetup { id: network; anchors.centerIn: parent; hostActive: root.waiting; viewing: viewer.running }
+    Dialog {
+        id: change
+        property bool toViewer: true
+        modal: true
+        anchors.centerIn: parent
+        width: Math.min(450,root.width-44)
+        title: toViewer ? Theme.t("Switch to the game?","ゲームに切り替えますか？") : Theme.t("Switch to PC control?","PC 操作に切り替えますか？")
+        contentItem: ColumnLayout {
+            spacing: 18
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: change.toViewer ? Theme.t("PC sharing will stop. Choose Play on PC on the console and start your game.","PC の共有を停止します。3DS 側で「ゲームを映す」を選び、ゲームを起動してください。")
+                    : Theme.t("The game stream will stop. Open Dualink on the console.","ゲーム映像の受信を止めます。3DS 側で Dualink を開いてください。")
+            }
+            RowLayout {
+                Item { Layout.fillWidth: true }
+                CmdButton { text: Theme.t("Cancel","キャンセル"); onClicked: change.close() }
+                CmdButton {
+                    accent: true; text: Theme.t("Switch","切り替える")
+                    onClicked: {
+                        change.close()
+                        if (change.toViewer) {
+                            root.resumeGame=true
+                            Hub.run("stop")
+                            root.readyToLaunch()
+                        } else { viewer.stopAll(); root.remote(root.startPair) }
+                    }
+                }
+            }
+        }
+    }
     Shortcut { sequence: "Ctrl+Shift+F12"; context: Qt.ApplicationShortcut; onActivated: root.stop() }
     Connections {
         target: Hub
         function onPanic(): void { root.stop() }
-        function onUpdated(): void { if (Hub.live.state === "confirm") root.go(0) }
+        function onUpdated(): void {
+            if (Hub.live.state === "confirm") root.go(2)
+            root.readyToLaunch()
+        }
+        function onGameRequested(): void {
+            change.close()
+            root.resumeGame=true
+            root.readyToLaunch()
+        }
     }
     RowLayout {
         anchors.fill: parent
@@ -73,6 +143,7 @@ ApplicationWindow {
             Layout.fillHeight: true
             Layout.preferredWidth: root.width < 900 ? 68 : 206
             current: root.page
+            viewing: viewer.running
             onNavigate: index => root.go(index)
             onHalt: root.stop()
         }
@@ -81,12 +152,22 @@ ApplicationWindow {
             currentIndex: root.page
             Layout.fillHeight: true
             Layout.fillWidth: true
-            Connection { onNavigate: index => root.go(index); onConfigureDevice: appearance.open() }
+            Connection {
+                viewing: viewer.running
+                onPlay: root.play()
+                onControl: { if (root.waiting) root.go(2); else root.remote(!Hub.live.paired) }
+                onConfigureDevice: appearance.open()
+                onEditNetwork: network.open()
+            }
             ViewerPage {
                 id: viewer
                 dark: Theme.dark
                 japanese: Theme.ja
                 peer: Hub.cfg.ip
+                hostActive: root.waiting
+                onRequestSwitch: { change.toViewer=true; change.open() }
+                onAddressEdited: address => Hub.set("ip",address)
+                onEditNetwork: network.open()
                 localIp: Hub.cfg.local
                 newModel: Theme.model >= 3 && (Hub.cfg.model === 1 || (Hub.cfg.model === 0 && (Theme.detected >= 3 || Hub.cfg.deviceMode > 0)))
                 deviceModel: Theme.model
@@ -95,7 +176,7 @@ ApplicationWindow {
                 lidAngle: Theme.angle
                 onConfigureDevice: appearance.open()
             }
-            Remote {}
+            Remote { onRequestStart: pair => root.remote(pair); onEditNetwork: network.open() }
             Controls { onConfigureDevice: appearance.open() }
             Panel {}
             Files {}

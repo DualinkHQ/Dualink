@@ -41,7 +41,7 @@ Hub::Hub(QObject *parent):QObject(parent),host(new Host(&mailbox)){
         {"output",0},{"volume",80},{"audio",false},{"video",false},{"cursor",true},{"region",false},{"panX",50},{"panY",50},
         {"zoom",1.0},{"left",0},{"top",0},{"cw",800},{"ch",600},{"follow",false},{"source",0},{"speed",1.0},
         {"dead",25},{"input",false},{"gyro",false},{"invert",false},{"virtual",false},{"focus",""},{"local",""},
-        {"ip",""},{"model",0},{"runtime",""},{"recent",QStringList{}},{"share",""},{"scale",100},{"motion",true},
+        {"ip",""},{"autoAddress",false},{"model",0},{"runtime",""},{"recent",QStringList{}},{"share",""},{"scale",100},{"motion",true},
         {"app0",""},{"app1",""},{"app2",""},{"deviceMode",0},{"knownDevices",QVariantMap{}},
         {"lastDevice",-1},{"lidSync",true},{"openAngle",155}};
     const QStringList outside={"#269ba9","#345d92","#227db6","#f1f0eb","#285385","#1db0c9"};
@@ -62,6 +62,15 @@ Hub::Hub(QObject *parent):QObject(parent),host(new Host(&mailbox)){
         data[it.key()]=v.convert(it.value().metaType())?v:it.value();
     }
     data["input"]=data["video"]=data["audio"]=false;
+    // Migrate a single authenticated device from builds with separate viewer settings.
+    const auto knownHosts=data["knownDevices"].toMap();
+    if(data["ip"].toString().isEmpty()&&knownHosts.size()==1){
+        QHostAddress addr(knownHosts.firstKey());
+        if(addr.protocol()==QAbstractSocket::IPv4Protocol&&addr.isPrivateUse()){
+            data["ip"]=addr.toString();
+            data["autoAddress"]=true;
+        }
+    }
     data["source"]=0;data["output"]=0;
     for(auto bounds:QList<std::tuple<QString,int,int>>{{"language",0,2},{"theme",0,2},{"model",0,2},
         {"quality",20,90},{"fps",1,30},{"volume",0,100},{"scale",85,145},{"dead",0,100},
@@ -77,6 +86,13 @@ Hub::Hub(QObject *parent):QObject(parent),host(new Host(&mailbox)){
     connect(&thread,&QThread::started,host,&Host::init);
     connect(&thread,&QThread::finished,host,&QObject::deleteLater);
     connect(host,&Host::keyChanged,this,&Hub::saveKey);
+    connect(host,&Host::gameRequested,this,[this](const QString &peer){
+        if(peer.isEmpty())return;
+        set("ip",peer);
+        data["autoAddress"]=true;prefs.setValue("autoAddress",true);
+        emit changed();
+        emit gameRequested();
+    });
     connect(host,&Host::profile,this,[this](int i){set("profile",i);});
     connect(host,&Host::emergency,this,[this]{set("input",false);emit panic();});
     connect(host,&Host::report,this,[this](QVariantMap v){
@@ -90,6 +106,10 @@ Hub::Hub(QObject *parent):QObject(parent),host(new Host(&mailbox)){
                 QVariantMap known=data["knownDevices"].toMap();
                 if(known.size()>=24&&!known.contains(peer))known.erase(known.begin());
                 known[peer]=model;
+                if(data["ip"].toString().isEmpty()||data["autoAddress"].toBool()){
+                    data["ip"]=peer;data["autoAddress"]=true;
+                    prefs.setValue("ip",peer);prefs.setValue("autoAddress",true);
+                }
                 data["lastDevice"]=model;data["knownDevices"]=known;
                 prefs.setValue("lastDevice",model);prefs.setValue("knownDevices",known);
                 emit changed();
@@ -164,14 +184,25 @@ void Hub::refresh(){
     data["audio"]=false;
     data["output"]=0;
     QStringList names,ips,src;
+    int best=-1,bestScore=-1000;
+    const QHostAddress peer(data["ip"].toString());
+    const QRegularExpression virtualName("virtual|vmware|vEthernet|vpn|tailscale|wireguard|docker|hyper-v|vbox|loopback|zerotier|wsl|bridge|utun",QRegularExpression::CaseInsensitiveOption);
     for(auto nic:QNetworkInterface::allInterfaces()){
         if(!nic.flags().testFlag(QNetworkInterface::IsUp))continue;
         for(auto e:nic.addressEntries())if(e.ip().protocol()==QAbstractSocket::IPv4Protocol&&e.ip().isPrivateUse()){
             ips<<e.ip().toString();names<<nic.humanReadableName()+"   "+ips.back();
+            int score=nic.flags().testFlag(QNetworkInterface::IsRunning)?20:0;
+            if(nic.type()==QNetworkInterface::Ethernet||nic.type()==QNetworkInterface::Wifi)score+=10;
+            if(nic.flags().testFlag(QNetworkInterface::IsPointToPoint)||
+               (nic.humanReadableName()+" "+nic.name()).contains(virtualName))score-=60;
+            if(e.prefixLength()>0&&peer.isInSubnet(e.ip(),e.prefixLength()))score+=100;
+            if(score>bestScore){bestScore=score;best=int(ips.size()-1);}
         }
     }
     ips<<"127.0.0.1";names<<"Loopback   127.0.0.1";
-    if(!ips.contains(data["local"].toString()))data["local"]=ips.first();
+    if(!ips.contains(data["local"].toString()) || (ips.size()>1&&data["local"]=="127.0.0.1")){
+        data["local"]=ips.value(best,ips.first());
+    }
     screens.clear();
     for(auto s:QGuiApplication::screens()){
         screens<<s;src<<QString("%1   %2 × %3").arg(s->name()).arg(s->size().width()).arg(s->size().height());
@@ -181,7 +212,9 @@ void Hub::refresh(){
         windows=QWindowCapture::capturableWindows();
         for(auto w:windows)src<<w.description();
     }
-    if(resources["review"].toBool()){names={"LAN"};src={"Display 1"};}
+    if(resources["review"].toBool()){
+        names={"LAN"};src={"Display 1"};ips={"192.0.2.1"};data["local"]=ips.first();
+    }
     data["source"]=0;
     resources["sources"]=src;resources["names"]=names;resources["ips"]=ips;
     resources["outputs"]=Loopback::devices();resources["outputs"]=resources["review"].toBool()?QStringList{"Default"}:resources["outputs"];
@@ -193,6 +226,11 @@ void Hub::files(){
 void Hub::sync(){
     emit changed();
     QMetaObject::invokeMethod(host,[h=host,options=data]{h->configure(options);});
+}
+bool Hub::validAddress(const QString &address) const{
+    const QHostAddress ip(address.trimmed());
+    return ip.protocol()==QAbstractSocket::IPv4Protocol && ip.isPrivateUse()
+        && !ip.isLoopback() && !QNetworkInterface::allAddresses().contains(ip);
 }
 void Hub::set(QString key,QVariant value){
     if(!data.contains(key)&&key!="windows")return;
@@ -211,8 +249,13 @@ void Hub::set(QString key,QVariant value){
     if(key=="windows"){data[key]=value;refresh();return;}
     if(key=="local"||key=="share")run("stop");
     if(key=="ip"){
-        QHostAddress ip(value.toString());
-        if(!ip.isPrivateUse()&&!ip.isLoopback())value="";
+        QHostAddress ip(value.toString().trimmed());
+        if(ip.protocol()!=QAbstractSocket::IPv4Protocol||!ip.isPrivateUse()||ip.isLoopback())value="";
+        else value=ip.toString();
+        if(value!=data["ip"]){
+            data["autoAddress"]=false;
+            prefs.setValue("autoAddress",false);
+        }
         if(!value.toString().isEmpty()){
             auto recent=data["recent"].toStringList();recent.removeAll(value.toString());recent.prepend(value.toString());
             data["recent"]=recent.mid(0,6);prefs.setValue("recent",data["recent"]);
@@ -227,6 +270,8 @@ void Hub::set(QString key,QVariant value){
 }
 void Hub::run(QString op,QString arg){
     if(op=="forget"){
+        if(data["autoAddress"].toBool()){data["ip"]="";prefs.remove("ip");}
+        data["recent"]=QStringList{};prefs.remove("recent");prefs.remove("autoAddress");data["autoAddress"]=false;
         data["lastDevice"]=-1;data["knownDevices"]=QVariantMap{};
         prefs.remove("lastDevice");prefs.remove("knownDevices");emit changed();
     }

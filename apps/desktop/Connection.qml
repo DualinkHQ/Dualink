@@ -1,117 +1,170 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-PageBody {
-    id: root
-    signal navigate(int index)
+import Dualink.Viewer
+
+ScrollView {
+    id: home
+    signal play()
+    signal control()
+    signal editNetwork()
     signal configureDevice()
-    heading: Theme.t("Connections","接続")
-    subheading: Theme.t("Use the same trusted local network on both devices.","PC と 3DS を同じ信頼できる LAN に接続します。")
-    readonly property string state: Hub.live.state ?? "idle"
-    readonly property bool standby: state === "idle" || state === "error"
-    Option {
-        kind: "choice"
-        label: Theme.t("PC network","PC のネットワーク")
-        choices: Hub.info.names
-        value: Hub.info.ips.indexOf(Hub.cfg.local)
-        enabled: root.standby
-        onEdited: index => Hub.set("local",Hub.info.ips[index])
-    }
-    Section { text: Theme.t("Use your PC from a 3DS","3DS から PC を操作") }
-    Label {
-        Layout.fillWidth: true
-        text: Theme.t("Open Dualink on the handheld, select this PC and enter the 4-digit PIN. Screen sharing and input each need your permission.",
-            "3DS で Dualink を開き、この PC を選んで4桁のPINを入力します。映像と操作は個別に許可できます。")
-        wrapMode: Text.Wrap; color: Theme.dim; lineHeight: 1.3
-    }
-    RowLayout {
-        visible: root.standby
-        spacing: 10
-        CmdButton { text: Theme.t("Pair a device","端末をペアリング"); accent: true; onClicked: Hub.run("pair") }
-        CmdButton { visible: !!Hub.live.paired; text: Theme.t("Wait for saved device","登録端末を待つ"); onClicked: Hub.run("listen") }
-        CmdButton { visible: !!Hub.live.paired; danger: true; quiet: true; text: Theme.t("Forget","許可を取り消す"); onClicked: Hub.run("forget") }
-    }
-    Rectangle {
-        visible: !root.standby
-        Layout.fillWidth: true
-        implicitHeight: detail.implicitHeight + 32
-        color: Theme.side; radius: 10
-        ColumnLayout {
-            id: detail
-            anchors.fill: parent; anchors.margins: 16; spacing: 12
-            Label {
-                color: Theme.ink; textFormat: Text.PlainText
-                text: (root.state === "confirm" ? Theme.t("Allow this 3DS?  ","この 3DS を許可しますか？  ")
-                    : root.state === "authenticating" ? Theme.t("Authenticating","認証中") : Hub.live.active ? Theme.t("Connected   ","接続中   ")
-                    : Theme.t("Waiting for a handheld","3DS の接続を待っています")) + (Hub.live.device ?? "")
-            }
-            Label {
-                visible: !!Hub.live.code && root.state === "listening"
-                text: "PIN  " + Hub.live.code + "   " + Hub.live.ttl + " s"
-                font.family: "Consolas"; font.pixelSize: 24; color: Theme.blue
-            }
-            RowLayout {
-                CmdButton { visible: root.state === "confirm"; text: Theme.t("Allow","許可"); accent: true; onClicked: Hub.run("yes") }
-                CmdButton { visible: !!Hub.live.active; text: Theme.t("PC remote","PC リモート"); accent: true; onClicked: root.navigate(2) }
-                CmdButton { text: Theme.t("Disconnect","切断"); onClicked: Hub.run("stop") }
-                CmdButton { visible: !!Hub.live.paired; text: Theme.t("Revoke","許可を取り消す"); danger: true; onClicked: Hub.run("forget") }
-            }
-        }
-    }
-    Label {
-        visible: !!Hub.live.detail
-        Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.alert
-        text: ({"Bind":Theme.t("Cannot listen. Check the adapter and TCP 49380.","ネットワークと TCP 49380 の使用状況を確認してください。"),
-            "Expired":Theme.t("Key expired. Start pairing again.","期限が切れました。再度ペアリングしてください。"),
-            "Limit":Theme.t("Five failed attempts. Start again.","認証に5回失敗しました。待受を再開してください。"),
-            "TLS":Theme.t("Authentication failed. Check the 4-digit PIN.","認証に失敗しました。PINを確認してください。"),
-            "Retry":Theme.t("Disconnected. Waiting for reconnection.","切断されました。再接続を待っています。"),
-            "Permission":Theme.t("Check operating system input permission.","OS の入力権限を確認してください。"),
-            "Audio":Theme.t("Cannot open audio output.","音声デバイスを開けません。"),
-            "Crop":Theme.t("Check the capture rectangle.","取得範囲を確認してください。")})[Hub.live.detail] ?? ""
-    }
-    Section { text: Theme.t("View a game on this PC","実機のゲームを PC に表示") }
-    Label {
-        Layout.fillWidth: true
-        text: Theme.t("Close Dualink on the handheld. Start NTR-HR and the game. Enable Luma InputRedirection separately for control. These services are unencrypted.",
-            "本体の Dualink を終了し、NTR-HR とゲームを起動します。操作には Luma の InputRedirection も必要です。これらの通信は暗号化されません。")
-        wrapMode: Text.Wrap; color: Theme.dim; lineHeight: 1.3
-    }
-    RowLayout {
-        spacing: 10
-        Label { text: "3DS IPv4"; color: Theme.dim }
-        ComboBox {
-            id: target
-            Layout.minimumWidth: 146
+    required property bool viewing
+    readonly property bool narrow: width < 780
+    contentWidth: availableWidth
+    contentHeight: content.implicitHeight+56
+    clip: true
+    ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+    ColumnLayout {
+        id: content
+        width: Math.min(home.availableWidth-(home.narrow ? 42 : 84), 1010)
+        x: (home.availableWidth-width)/2
+        y: Math.max(24,(home.height-implicitHeight)/2-12)
+        spacing: 19
+        RowLayout {
             Layout.fillWidth: true
-            editable: true
-            model: Hub.cfg.recent
-            editText: Hub.cfg.ip
-            Accessible.name: Theme.t("3DS address","3DS の IP アドレス")
-            onAccepted: Hub.set("ip",editText)
-            onActivated: index => Hub.set("ip",currentText)
-            onActiveFocusChanged: if (!activeFocus && editText !== Hub.cfg.ip) Hub.set("ip",editText)
+            Label {
+                text: Theme.t("Home","ホーム")
+                font.pixelSize: Math.round(27*Theme.scale)
+                font.weight: Font.DemiBold
+                Layout.fillWidth: true
+            }
+            CmdButton { text: Theme.t("Connection settings","接続設定"); onClicked: home.editNetwork() }
         }
-        ComboBox {
-            model: [Theme.t("Model unknown","機種不明"),"New 3DS / 2DS","Old 3DS / 2DS"]
-            currentIndex: Hub.cfg.model
-            onActivated: index => Hub.set("model",index)
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: home.narrow ? 18 : 30
+            Rectangle {
+                Layout.preferredWidth: content.width*0.44
+                Layout.fillHeight: true
+                Layout.minimumHeight: 350
+                color: Theme.side; radius: 16
+                DeviceView {
+                    id: consoleView
+                    anchors.fill: parent
+                    anchors.margins: 14
+                    anchors.bottomMargin: 86
+                    monitor: null
+                    deviceModel: Theme.model
+                    shellColor: Theme.shell
+                    innerColor: Theme.inside
+                    lidAngle: Theme.angle
+                    japanese: Theme.ja
+                    demo: false
+                    dark: Theme.dark
+                    interactive: false
+                    yaw: -14
+                    pitch: 21
+                }
+                Column {
+                    anchors.bottom: parent.bottom; anchors.bottomMargin: 13
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: 3
+                    Label {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: (Theme.detected<0 && !Hub.cfg.deviceMode ? Theme.t("Preview · ","表示例   ") : "") + Theme.models[Theme.model]
+                        font.weight: Font.DemiBold
+                    }
+                    CmdButton {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: Theme.t("Model & color","機種とカラー")
+                        quiet: true
+                        onClicked: home.configureDevice()
+                    }
+                }
+            }
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 13
+                Item { Layout.preferredHeight: 3 }
+                Label {
+                    text: Theme.t("3DS games on your PC","3DS のゲームを PC で遊ぶ")
+                    font.weight: Font.DemiBold; font.pixelSize: 22
+                }
+                Label {
+                    Layout.fillWidth: true; wrapMode: Text.Wrap; lineHeight: 1.25
+                    color: Theme.dim
+                    text: home.viewing ? Theme.t("The viewer is running. Return without reconnecting.","ビューアは動作中です。再接続せずに戻れます。")
+                        : Theme.t("Choose Play on PC on the console and start a game. Already running NTR? Connect now.",
+                                  "本体で「ゲームを映す」を選んでゲームを起動します。NTR 起動済みなら、そのまま接続できます。")
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label { text: Theme.t("3DS IP","本体 IP"); color: Theme.dim }
+                    TextField {
+                        id: addr
+                        objectName: "homeAddress"
+                        Accessible.name: Theme.t("3DS IP address","3DS の IP アドレス")
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 120
+                        implicitHeight: 40
+                        placeholderText: Theme.t("Enter your 3DS IP","3DS の IP を入力")
+                        text: Hub.cfg.ip
+                        selectByMouse: true
+                        inputMethodHints: Qt.ImhFormattedNumbersOnly
+                        onAccepted: launch.clicked()
+                        onTextEdited: warning.visible=false
+                        onEditingFinished: if (Hub.validAddress(text) && text.trim() !== Hub.cfg.ip) Hub.set("ip",text)
+                        background: Rectangle {
+                            radius: 7; color: Theme.bg
+                            border.color: addr.activeFocus ? Theme.blue : Theme.rule
+                            border.width: addr.activeFocus ? 2 : 1
+                        }
+                    }
+                }
+                Label {
+                    id: warning
+                    visible: false
+                    color: Theme.alert
+                    Layout.fillWidth: true; wrapMode: Text.Wrap
+                    text: Theme.t("Use the console’s local IPv4 address, not this PC’s.","PC とは別の、3DS の IP アドレスを入力してください。")
+                }
+                CmdButton {
+                    id: launch
+                    objectName: "playOnPc"
+                    Layout.fillWidth: true
+                    implicitHeight: 44
+                    accent: true
+                    text: home.viewing ? Theme.t("Return to game","ゲームに戻る") : Theme.t("Play on PC","ゲームを映す")
+                    onClicked: {
+                        if (!home.viewing && !Hub.validAddress(addr.text)) {
+                            warning.visible=true
+                            addr.forceActiveFocus()
+                            return
+                        }
+                        if (!home.viewing) Hub.set("ip",addr.text)
+                        home.play()
+                    }
+                }
+                Rectangle { Layout.fillWidth: true; Layout.topMargin: 10; Layout.bottomMargin: 10; implicitHeight: 1; color: Theme.rule }
+                Label {
+                    text: Theme.t("Use the 3DS as a remote","3DS をリモコンにする")
+                    font.weight: Font.DemiBold; font.pixelSize: 22
+                }
+                Label {
+                    Layout.fillWidth: true; wrapMode: Text.Wrap; lineHeight: 1.25
+                    color: Theme.dim
+                    text: Hub.live.active ? Theme.t("Connected. Choose what to share.","接続済みです。画面や操作の共有を選べます。")
+                    : Theme.t("Use the touch screen as a trackpad or keyboard. Open Dualink on the console to connect.",
+                         "3DS をタッチパッドやキーボードにします。本体の Dualink から接続できます。")
+                }
+                CmdButton {
+                    objectName: "controlPc"
+                    Layout.fillWidth: true
+                    implicitHeight: 44
+                    text: Hub.live.active ? Theme.t("Manage sharing","共有を設定") : Theme.t("Control PC","PC を操作する")
+                    onClicked: home.control()
+                }
+                Item { Layout.preferredHeight: 2 }
+            }
         }
-        CmdButton {
-            text: Theme.t("Open viewer","ビューアを開く")
-            onClicked: { Hub.set("ip",target.editText); root.navigate(1) }
-        }
-    }
-    Option { label: Theme.t("Runtime version","ランタイムの版"); key: "runtime"; kind: "text"; hint: Theme.t("Unknown","不明") }
-    RowLayout {
-        Label { text: Theme.t("3D device","3D 本体"); color: Theme.dim }
-        Label { text: Theme.models[Theme.model]; font.bold: true }
         Label {
             Layout.fillWidth: true
-            text: Hub.cfg.deviceMode ? Theme.t("Manual","手動") : Theme.detected >= 0 ? Theme.t("Paired model","登録機種") : Theme.t("Preview","プレビュー")
+            wrapMode: Text.Wrap
             color: Theme.dim
+            font.pixelSize: 12
+            text: Theme.t("Use a trusted LAN. Game streaming uses NTR-HR and unencrypted local traffic.",
+                "ゲーム配信には NTR-HR を使います。通信は暗号化されないため、信頼できる LAN でご利用ください。")
         }
-        CmdButton { text: Theme.t("Model & finish","機種とカラー"); onClicked: root.configureDevice() }
     }
 }
-

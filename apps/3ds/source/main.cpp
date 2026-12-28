@@ -109,7 +109,7 @@ void App::drop(Words why) {
     focus=0;
     observed=LinkState::Idle;
     pcIndex=0;
-    searching=canNetwork && discovery.open();
+    searching=!home && !selector.active() && canNetwork && discovery.open();
     say(why);
 }
 void App::resetInput() {
@@ -161,6 +161,10 @@ bool App::read(Message &msg) {
     case Type::Settings: case Type::Audio: case Type::Jpeg: case Type::H264:
         return media.consume(msg.type,b,link);
     default:
+        if (selector.active() && msg.type>=Type::List) {
+            if (msg.type==Type::Get || msg.type==Type::Begin || msg.type==Type::List) link.send(Type::Cancel);
+            return true;
+        }
         return storage.consume(msg.type,b);
     }
 }
@@ -186,6 +190,34 @@ bool App::sync() {
 void App::handle(Action act, int value) {
     if (act!=Action::Forget) waitForget=false;
     switch (act) {
+    case Action::Control:
+        home=false;
+        focus=pcIndex=0;
+        searching=canNetwork && discovery.open();
+        break;
+    case Action::Back:
+        if (selector.active()) {
+            selector.cancel();
+            if (online) tab=Tab::Settings;
+        } else {
+            home=true;
+            searching=false;
+            discovery.closeSocket();
+        }
+        focus=0;
+        notice.clear();
+        break;
+    case Action::Game:
+        if (storage.busy()) { say(word::busy); return; }
+        resetInput();
+        focus=0;
+        notice.clear();
+        selector.begin();
+        break;
+    case Action::Install:
+        selector.confirm();
+        focus=0;
+        break;
     case Action::Discover:
         searching=discovery.open();
         if (!searching) say(word::unavailable);
@@ -283,12 +315,14 @@ void App::processTouch() {
         heldAt=now;
         travel=scrollTravel=0;
         active=-1;
+        pressedAction=Action::None;
         for (int i=0; i<int(buttons.size()); ++i) {
             if (!buttons[i].inside(x,y)) continue;
             focus=active=i;
+            pressedAction=buttons[i].act;
             break;
         }
-        if (active<0 && online && tab==Tab::Pad && !paused && y>=42 && y<187) {
+        if (active<0 && online && !selector.active() && tab==Tab::Pad && !paused && y>=42 && y<187) {
             pointing=x<265;
             scrolling=!pointing;
         }
@@ -309,7 +343,8 @@ void App::processTouch() {
     }
     if (!pressed && touching) {
         if (pointing && travel<=6 && now-heldAt<250 && !drag) mouse=1;
-        if (active>=0 && active<int(buttons.size()) && buttons[active].inside(previousX,previousY))
+        if (active>=0 && active<int(buttons.size()) && buttons[active].act==pressedAction &&
+            buttons[active].inside(previousX,previousY))
             handle(buttons[active].act,buttons[active].value);
         active=-1;
         pointing=scrolling=false;
@@ -317,7 +352,7 @@ void App::processTouch() {
     touching=pressed;
 }
 void App::padInput() {
-    if (!online || paused || tab!=Tab::Pad) return;
+    if (!online || selector.active() || paused || tab!=Tab::Pad) return;
     u32 mask=held&(extra?0xcfff:0x0fff);
     if (extra) mask|=irrstKeysHeld()&(KEY_ZL|KEY_ZR);
     if ((mask & (KEY_START|KEY_SELECT)) == (KEY_START|KEY_SELECT)) return;
@@ -363,6 +398,7 @@ void App::tick() {
     }
     if (suspend) {
         suspend=false;
+        selector.cancel();
         discovery.closeSocket();
         searching=false;
         drop(word::disconnected);
@@ -376,18 +412,21 @@ void App::tick() {
         return;
     }
     if (online && now>=lastShell && now-lastShell>=100) reportShell(LidSample::Poll);
+    selector.advance();
     compose();
     if (!buttons.empty()) {
         if (focus>=int(buttons.size())) focus=0;
-        if (!online || tab!=Tab::Pad) {
+        if (selector.active() || !online || tab!=Tab::Pad) {
             int n=buttons.size();
             if (down&(KEY_DUP|KEY_DLEFT)) focus=(focus+n-1)%n;
             if (down&(KEY_DDOWN|KEY_DRIGHT)) focus=(focus+1)%n;
             if (down&KEY_A) handle(buttons[focus].act,buttons[focus].value);
-            if (down&KEY_B) {
-                if (online) handle(Action::Tab,int(Tab::Pad));
+            else if (down&KEY_B) {
+                if (selector.active()) handle(Action::Back);
+                else if (online) handle(Action::Tab,int(Tab::Pad));
                 else if (observed!=LinkState::Idle) drop(word::disconnected);
-                else { waitForget=false; notice.clear(); }
+                else if (waitForget) waitForget=false;
+                else handle(Action::Back);
             }
         }
     }
@@ -404,6 +443,7 @@ void App::run() {
         auto &app=*static_cast<App *>(ctx);
         if (event==APTHOOK_ONSLEEP || (event==APTHOOK_ONSUSPEND && !app.keyboardOpen)) {
             app.suspend=true;
+            app.selector.cancel();
             app.link.suspendInput();
         }
         // Never treat a HOME transition or network loss as physical closure.
@@ -421,12 +461,17 @@ void App::run() {
         if (extra) irrstScanInput();
         held=hidKeysHeld();
         down=hidKeysDown();
-        if (observed==LinkState::Idle && down&KEY_START) {
+        if (observed==LinkState::Idle && !selector.active() && down&KEY_START) {
             // Only the explicit in-app exit still owns the display.
             C3D_FrameSync();
             break;
         }
         tick();
+        if (selector.schedule()) {
+            if (online) link.handoff();
+            C3D_FrameSync();
+            break;
+        }
     }
     aptUnhook(&hook);
     // HOME can close the app after GSP ownership has been released.

@@ -1,12 +1,12 @@
 # Physical console view / 本体ビュー
 
-Choose **Game viewer → 3D device** in the layout menu. **3D setup** changes the model, exterior, interior and hinge. You can also reach it from Connections or Controller. Rotate by dragging the housing. Scroll to zoom, double-click an empty area to return to the starting view. Use **Device only** for a transparent window. Esc or a right click restores the desktop interface. In this mode Alt + left drag or middle drag moves the window. Ctrl + wheel changes its size.
+Choose **Game viewer → 3D device** in the layout menu. **3D setup** changes the model, exterior, interior and hinge. You can also reach it from Home or Controller. Rotate by dragging the housing. Scroll to zoom, double-click an empty area to return to the starting view. Use **Device only** for a transparent window. Esc or a right click restores the desktop interface. Right-drag to move the window. Scroll to resize it without cropping the case. F11 also restores the viewer.
 
 Choose a key or gamepad input under viewer settings. With an existing Luma InputRedirection service and input enabled, click the buttons or drag on the lower display. F8 toggles control in the standalone view. The demo does not send input to a console. **Controller** handles the opposite direction. Select a physical control on the lower shell and choose its PC assignment. The selector exposes the same controls for keyboard operation.
 
-「ゲームビューア」の表示方式で「3D 本体」を選び、「3D 設定」で機種・外装・内装・角度を変えます。「接続」「コントローラー」の「機種とカラー」からも開けます。外装と内装は機種別に保存され、色見本、カラーコード、カラーピッカーが使えます。
+「ゲームビューア」の表示方式で「3D 本体」を選び、「3D 設定」で機種・外装・内装・角度を変えます。「ホーム」「コントローラー」の「機種とカラー」からも開けます。外装と内装は機種別に保存され、色見本、カラーコード、カラーピッカーが使えます。
 
-- 本体をドラッグすると回転し、ホイールで拡大します。余白のダブルクリックで視点をリセットします。「本体のみ」は背景透過の別ウィンドウです。Alt＋左ドラッグまたは中央ドラッグで移動、Ctrl＋ホイールでサイズ変更、Esc または右クリックで通常表示へ戻ります。
+- 本体をドラッグすると回転し、ホイールで拡大します。余白のダブルクリックで視点をリセットします。「本体のみ」は背景透過の別ウィンドウです。右ドラッグで移動、ホイールで窓ごとサイズ変更、Esc・F11 または右クリックで通常表示へ戻ります。
 - PC から実機を操作するときは Luma の InputRedirection を別に有効にし、ゲームビューアで入力をオンにします。キー・パッド割り当てはビューアの設定で変更します。「本体のみ」では F8 で切り替えます。下画面は遠近を補正してタッチ位置に戻します。デモから本体へ操作は送信されません。
 - 3DS から PC への操作設定は「コントローラー」を使います。本体図でボタンをクリックし、PC に送るキーと動作を割り当てます。
 

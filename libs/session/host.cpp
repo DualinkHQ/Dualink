@@ -153,6 +153,13 @@ void Host::handle(Message m){
         }
         break;
     case Type::Mode:wantsVideo=b[0]==1;input.release();negotiate();break;
+    case Type::Game: {
+        const auto source=ip;
+        stop();
+        stats();
+        emit gameRequested(source);
+        break;
+    }
     case Type::Lid:
         if(uchar(b[0])>3){tls->fail();break;}
         lid=uchar(b[0]);
@@ -222,7 +229,7 @@ void Host::tick(){
             }
     }
     if(tls){
-        if(!socket||socket->state()!=QAbstractSocket::ConnectedState||!tls->ok()||
+        if(!socket||(socket->state()!=QAbstractSocket::ConnectedState&&!socket->bytesAvailable())||!tls->ok()||
            (pending?now-lastRx>60000:now-lastRx>10000)){
             bool bad=!active&&!pending;
             disconnectPeer(bad?"TLS":"Retry");

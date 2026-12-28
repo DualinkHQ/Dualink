@@ -104,6 +104,8 @@ def packet(mode,sock):
     if mode=="saved":
         expect(16,b"\x01")
         expect(16,b"\x00")
+    if mode=="game":
+        expect(17,b"")
     expect(3,b"")
 
 with tempfile.TemporaryDirectory() as tmp, socket.socket() as server:
@@ -125,7 +127,7 @@ with tempfile.TemporaryDirectory() as tmp, socket.socket() as server:
             if proc.poll() is None:
                 proc.kill()
     print("Five interrupted handshakes and retries passed")
-    for mode in ("wrong","seed","saved","replay"):
+    for mode in ("wrong","seed","saved","game","replay"):
         with subprocess.Popen([client,mode],cwd=tmp,stdin=subprocess.PIPE) as proc:
             try:
                 proc.stdin.write(os.urandom(32) if mode=="wrong" else remember)
@@ -149,4 +151,4 @@ with tempfile.TemporaryDirectory() as tmp, socket.socket() as server:
     assert not list(base.glob("*.part"))
     assert not (base/"bad").exists()
     assert len(list((base/"Files").iterdir()))==1
-print("TLS 1.2 PSK against OpenSSL, saved key rejection, resume, replay, lid reports, file send/receive and cancellation passed")
+print("OpenSSL TLS 1.2 PSK, saved key rejection, resume, replay, lid, file I/O and Release > Game > Bye passed")
