@@ -2,7 +2,7 @@
 
 ## 0.0.1 (unreleased)
 
-The separate Direct build was merged into the single Dualink handheld app. The opening screen offers Control PC, Play on PC and Game viewer. Game viewer shows the console IP and a local Return to HOME button that exits without reconnecting to a saved PC or requesting a viewer. Play on PC loads the bundled NTR-HR 3.6 HR payloads with the BootNTR-derived loader, writes them to `sdmc:/3ds/Dualink/ntr/` and exits to HOME, where the game can be started. Loading requires Luma3DS v13 or newer with the 3GX loader. The Direct build option, packaging flag and viewer-only edition were removed. Hardware loading and the integrated viewer guide are still untested.
+The Direct build and its Game viewer guide were removed. The single Dualink handheld app offers Control PC and Play on PC. Play on PC loads the bundled NTR-HR 3.6 HR payloads with the BootNTR-derived loader, writes them to `sdmc:/3ds/Dualink/ntr/` and exits to HOME, where the game can be started. Loading requires Luma3DS v13 or newer with the 3GX loader. The Direct build option, packaging flag and viewer-only edition were removed. Hardware loading is still untested.
 
 The handheld application now uses GPL-2.0-only. The desktop and shared protocol retain MIT. The handheld embeds the NTR-HR 3.6 HR runtime payloads and its BootNTR-derived loader; it no longer requests AM title management access or includes a selector installer.
 

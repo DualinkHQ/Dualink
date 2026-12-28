@@ -51,5 +51,3 @@ For other desktop systems set `CMAKE_PREFIX_PATH` to the Qt prefix and run `cmak
 More details: [Viewer](docs/viewer.md), [handheld](apps/3ds/README.md), [handheld validation](docs/3ds-verification.md). Use `./apps/3ds/build.ps1` for the WSL build or follow the pinned container instructions.
 
 The desktop application and shared protocol are [MIT](LICENSE). The handheld application is [GPL-2.0-only](apps/3ds/LICENSING.md). Third-party terms are in [licenses](licenses) and the [handheld notices](apps/3ds/third_party/NOTICE.md).
-
-The handheld app includes **Play on PC**, which loads the bundled NTR-HR 3.6 HR and returns to HOME, and a local **Game viewer** guide that shows the console IP for an existing stream. Return to HOME exits without reconnecting. Loading NTR-HR requires Luma3DS v13+ with the 3GX loader.

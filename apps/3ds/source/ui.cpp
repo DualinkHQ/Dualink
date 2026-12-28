@@ -61,14 +61,6 @@ void handheld(float x,float y,float scale,u32 tone) {
         rect(x+32*scale,y+64*scale,14*scale,3*scale,edge);
     }
 }
-void viewer(float x,float y,float scale,u32 tone) {
-    roundBox(x,y,90*scale,60*scale,6*scale,tone);
-    roundBox(x+4*scale,y+4*scale,82*scale,52*scale,3*scale,night);
-    line(x+38*scale,y+19*scale,x+57*scale,y+30*scale,2,tone);
-    line(x+57*scale,y+30*scale,x+38*scale,y+41*scale,2,tone);
-    line(x+38*scale,y+19*scale,x+38*scale,y+41*scale,2,tone);
-    roundBox(x+27*scale,y+60*scale,36*scale,4*scale,2*scale,tone);
-}
 std::string number(int n) { return std::to_string(n); }
 std::string sizeText(u32 bytes) {
     char tmp[48];
@@ -97,17 +89,11 @@ void App::compose() {
         }
         return;
     }
-    if (guide.active()) {
-        button(12,116,296,54,Action::ReturnHome,tr(word::homeMenu),0,true);
-        button(12,181,296,45,Action::Back,tr(word::guideBack));
-        return;
-    }
     if (!online) {
         if (home) {
-            button(12,6,296,62,Action::Control,tr(word::controlPC));
-            button(12,72,296,62,Action::Game,tr(word::playPC));
-            button(12,138,296,62,Action::Viewer,tr(word::gameViewer));
-            button(10,204,146,30,Action::Language,tr(word::languages));
+            button(12,11,296,80,Action::Control,tr(word::controlPC));
+            button(12,100,296,80,Action::Game,tr(word::playPC));
+            button(10,189,146,42,Action::Language,tr(word::languages));
             return;
         }
         if (observed!=LinkState::Idle) {
@@ -176,9 +162,8 @@ void App::compose() {
                tr(!gyro?word::noGyro:pref.gyro?word::gyro:word::gyroOff),0,pref.gyro&&gyro);
         button(7,142,150,41,Action::Language,tr(word::languages));
         button(163,142,150,41,Action::Pause,tr(paused?word::enable:word::disable),0,paused);
-        button(7,190,98,43,Action::Game,tr(word::playPC),0,true);
-        button(111,190,98,43,Action::Viewer,tr(word::gameViewer));
-        button(215,190,98,43,Action::Disconnect,tr(word::disconnect));
+        button(7,190,185,43,Action::Game,tr(word::playPC),0,true);
+        button(199,190,114,43,Action::Disconnect,tr(word::disconnect));
         break;
     }
 }
@@ -193,28 +178,17 @@ void App::label(const std::string &s,float x,float y,float maxWidth,float scale,
     C2D_DrawText(&t,C2D_WithColor,x,y-h/2,0.5f,scale*fit,scale,color);
 }
 void App::drawHome() {
-    const int mode=focus<3?focus:0;
-    monitor(46,76,.82f,mode==0?mint:pale);
-    handheld(163,70,.82f,mode==1?mint:aqua);
-    viewer(293,82,.82f,mode==2?mint:aqua);
-    label(tr(word::ways),200,176,366,.64f,ink,true);
-    label(tr(mode==0?word::onPc:mode==1?word::gameSubtitle:word::existingStream),
-          200,207,372,.42f,soft,true);
+    const bool game=focus==1;
+    monitor(57,69,1.02f,game?mint:pale);
+    handheld(253,65,1.f,game?mint:aqua);
+    const float d=game?-1.f:1.f;
+    for (int i=0;i<4;++i)
+        C2D_DrawCircleSolid(200+d*(i*11-24),106,.1f,2.2f,i<2?edge:game?mint:aqua);
+    chevron(200+d*24,106,d,game?mint:aqua);
+    label(tr(word::ways),200,179,366,.68f,ink,true);
+    label(tr(game?word::gameSubtitle:word::onPc),200,210,366,.45f,soft,true);
 }
 void App::drawGameView() {
-    if (guide.active()) {
-        label(tr(word::existingStream),200,76,368,.67f,ink,true);
-        label(tr(word::alreadyStreaming),200,110,368,.46f,mint,true);
-        label(tr(word::viewFromPC),200,145,368,.46f,soft,true);
-        label(tr(word::returnHelp),200,181,368,.48f,ink,true);
-        label(tr(online?word::endControl:word::localExit),200,211,368,.41f,soft,true);
-        C2D_TargetClear(bottom,night);
-        C2D_SceneBegin(bottom);
-        roundBox(10,10,300,95,11,screen);
-        label(tr(word::selfAddress),160,34,275,.44f,soft,true);
-        label(localAddress.empty()?tr(word::checkWifi):localAddress,160,69,274,.65f,ink,true);
-        return;
-    }
     using S=NtrLaunch::State;
     const S state=ntr.state();
     const int at=int(state);
@@ -242,23 +216,20 @@ void App::drawGameView() {
 void App::drawButtons() {
     for (int i=0;i<int(buttons.size());++i) {
         const auto &b=buttons[i];
-        bool selected=i==focus && (gameOpen() || !online || tab!=Tab::Pad);
+        bool selected=i==focus && (ntr.active() || !online || tab!=Tab::Pad);
         bool pressed=active==i && touching && b.act==pressedAction;
-        bool mode=home && !gameOpen() &&
-                  (b.act==Action::Control || b.act==Action::Game || b.act==Action::Viewer);
+        bool mode=home && !ntr.active() && (b.act==Action::Control || b.act==Action::Game);
         const float radius=mode?12:6;
         if (selected || pressed) roundBox(b.x-2,b.y-2,b.w+4,b.h+4,radius+2,pressed?ink:aqua);
         if (mode) {
-            const bool play=b.act==Action::Game;
-            const bool view=b.act==Action::Viewer;
-            u32 accent=play?mint:aqua;
-            roundBox(b.x,b.y,b.w,b.h,radius,play?sea:rgba(24,55,111));
-            if (b.act==Action::Control) monitor(b.x+16,b.y+(b.h-31)/2,.42f,accent);
-            else if (play) handheld(b.x+18,b.y+(b.h-35)/2,.42f,accent);
-            else viewer(b.x+16,b.y+(b.h-25)/2,.42f,accent);
-            label(b.caption,b.x+70,b.y+b.h/2-9,191,.56f,ink);
-            label(tr(view?word::existingStream:play?word::gameSubtitle:word::pcSubtitle),
-                  b.x+70,b.y+b.h/2+12,194,.4f,play?mint:pale);
+            bool game=b.act==Action::Game;
+            u32 accent=game?mint:aqua;
+            roundBox(b.x,b.y,b.w,b.h,radius,game?sea:rgba(24,55,111));
+            if (game) handheld(b.x+16,b.y+22,.43f,accent);
+            else monitor(b.x+14,b.y+24,.42f,accent);
+            label(b.caption,b.x+70,b.y+28,191,.60f,ink);
+            label(tr(game?word::gameSubtitle:word::pcSubtitle),b.x+70,b.y+54,194,.4f,
+                  game?mint:pale);
             chevron(b.x+b.w-23,b.y+b.h/2,1,accent);
         } else {
             roundBox(b.x,b.y,b.w,b.h,radius,pressed?aqua:b.highlighted?ocean:tile);
@@ -272,7 +243,7 @@ void App::render() {
     C2D_TextBufClear(text);
     C2D_TargetClear(top,night);
     C2D_SceneBegin(top);
-    const bool playing=!gameOpen() && online && pref.video && media.draw(now);
+    const bool playing=!ntr.active() && online && pref.video && media.draw(now);
     if (!playing) {
         rect(0,43,400,1,tile);
         roundBox(15,10,24,24,6,ocean);
@@ -287,7 +258,7 @@ void App::render() {
         rect(348,16,29,14,edge); rect(377,20,3,6,edge);
         rect(350,18,25,10,night);
         if (battery<=5) rect(350,18,5*battery,10,mint);
-        if (gameOpen()) {
+        if (ntr.active()) {
             drawGameView();
             drawButtons();
             C3D_FrameEnd(0);
@@ -331,7 +302,7 @@ void App::render() {
     C2D_TargetClear(bottom,night);
     C2D_SceneBegin(bottom);
     if (!online && home) {
-        label(tr(word::exit),236,219,144,.40f,soft,true);
+        label(tr(word::exit),236,210,144,.44f,soft,true);
     } else if (!online) {
         if (observed!=LinkState::Idle) {
             label(tr(word::state[int(observed)]),160,80,304,.57f,ink,true);

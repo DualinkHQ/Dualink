@@ -5,14 +5,13 @@
 #include "strings.hpp"
 #include "lid.hpp"
 #include "ntr_launch.hpp"
-#include "viewer_guide.hpp"
 
 namespace pad {
 enum class Action {
     None, Discover, Manual, Pair, Retry, Reconnect, Forget, Language, PrevPC, NextPC, Disconnect,
     Tab, Left, Right, Drag, Keyboard, Run, Page, SwitchSource, ChooseFile,
     CopyFile, Refresh, Stop, Profile, ToggleMode, Mute, Gyro, Pause,
-    Control, Game, Viewer, Back, ReturnHome, Reboot
+    Control, Game, Back, Reboot
 };
 enum class Tab { Pad, Panel, Files, Settings };
 struct Button {
@@ -33,8 +32,6 @@ class App {
     Media media;
     LidTracker lid;
     NtrLaunch ntr;
-    ViewerGuide guide;
-    std::string localAddress;
     std::vector<Button> buttons;
     std::string labels[12], status, target, notice, model;
     bool isNew{}, gyro{}, extra{}, batteryService{}, online{}, searching{}, waitForget{}, fromSD{}, paused{};
@@ -50,7 +47,6 @@ class App {
     Tab tab{Tab::Pad};
     LinkState observed{LinkState::Idle};
     const char *tr(Words pair) const { return pair(pref.japanese); }
-    bool gameOpen() const { return ntr.active() || guide.active(); }
     void say(Words pair);
     void save();
     void pair(std::string address, bool reconnect);
