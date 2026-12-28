@@ -6,10 +6,12 @@ import Dualink.Viewer
 
 PageBody {
     id: panel
+    icon: "panel"
     heading: Theme.t("Action panel", "操作パネル")
     subheading: Theme.t("Select a button to edit it. Tap it on the 3DS Panel tab to run its action.",
                         "ここでボタンを選んで編集し、3DS の「パネル」でタップして実行します。")
 
+    signal focusSlot(int targetSlot)
     property int selected: 0
     property int draft: -1
     property string warning
@@ -17,15 +19,20 @@ PageBody {
     readonly property int fieldHeight: Math.max(compact ? 36 : 42, Math.round(30 * Theme.scale))
     readonly property int small: Math.round((compact ? 12 : 13) * Theme.scale)
     readonly property var icons: ["","music","diamond","play","arrow-right","star"]
-    readonly property var iconLabels: Theme.ja ? ["なし","音楽","ひし形","再生","右矢印","星"]
-                                                : ["None","Music","Diamond","Play","Right arrow","Star"]
-    readonly property var actions: Theme.ja ? ["メディア操作","キーボード操作","定型文を入力","アプリを開く","プロファイル切替"]
-                                            : ["Media control","Keyboard shortcut","Type text","Open application","Switch profile"]
+    readonly property var iconLabels: [Theme.t("None","なし"), Theme.t("Music","音楽"), Theme.t("Diamond","ひし形"), Theme.t("Play","再生"), Theme.t("Right arrow","右矢印"), Theme.t("Star","星")]
+    readonly property var actions: [Theme.t("Media control","メディア操作"), Theme.t("Keyboard shortcut","キーボード操作"), Theme.t("Type text","定型文を入力"), Theme.t("Open application","アプリを開く"), Theme.t("Switch profile","プロファイル切替")]
     readonly property var media: ["Play","Prev","Next","Vol-","Vol+","Mute"]
     readonly property var mediaIcons: ["play","skip-back","skip-forward","volume-1","volume-2","volume-x"]
-    readonly property var mediaLabels: Theme.ja ? ["再生 / 一時停止","前の曲","次の曲","音量を下げる","音量を上げる","ミュート切替"]
-                                                : ["Play / pause","Previous track","Next track","Volume down","Volume up","Toggle mute"]
-    readonly property var profiles: Theme.ja ? ["デスクトップ","ゲーム","メディア"] : ["Desktop","Game","Media"]
+    readonly property var mediaLabels: [Theme.t("Play / pause","再生 / 一時停止"), Theme.t("Previous track","前の曲"), Theme.t("Next track","次の曲"), Theme.t("Volume down","音量を下げる"), Theme.t("Volume up","音量を上げる"), Theme.t("Toggle mute","ミュート切替")]
+    readonly property var profiles: [Theme.t("Desktop","デスクトップ"), Theme.t("Game","ゲーム"), Theme.t("Media","メディア")]
+    readonly property var defaultTitles: [
+        Theme.t("Play","再生"), Theme.t("Next","次の曲"), Theme.t("Mute","消音"),
+        Theme.t("Vol-","音量−"), Theme.t("Vol+","音量+"), Theme.t("Prev","前の曲"),
+        Theme.t("Copy","コピー"), Theme.t("Paste","貼り付け"), Theme.t("Undo","元に戻す"),
+        profiles[0], profiles[1], profiles[2]
+    ]
+    function applyTitles(): void { Hub.setDefaultLabels(defaultTitles) }
+    onDefaultTitlesChanged: Qt.callLater(applyTitles)
     readonly property string valueKey: "value" + selected
     readonly property string saved: String(Hub.cfg[valueKey] ?? "")
     readonly property int storedAction: actionFor(selected)
@@ -45,13 +52,13 @@ PageBody {
         case 0: return mediaLabels[media.indexOf(v)]
         case 1: {
             const keys = v.split(",").join(" + ")
-            const common = ({ "Ctrl,C":"コピー", "Ctrl,V":"貼り付け", "Ctrl,Z":"元に戻す" })
-            if (Theme.ja && common[v]) return compact ? common[v] : common[v] + "   " + v.replace(",","+")
+            const common = ({ "Ctrl,C":Theme.t("Copy","コピー"), "Ctrl,V":Theme.t("Paste","貼り付け"), "Ctrl,Z":Theme.t("Undo","元に戻す") })
+            if (Theme.language !== 1 && common[v]) return compact ? common[v] : common[v] + "   " + v.replace(",","+")
             return keys
         }
         case 2: return actions[2]
         case 3: return v.replace(/^.*[\\/]/, "")
-        default: return Theme.ja ? profiles[Number(v)-1] ?? "未設定" : "Profile " + v
+        default: return profiles[Number(v)-1] ?? Theme.t("Unassigned","未設定")
         }
     }
     function shortcut(text: string): string {
@@ -128,11 +135,8 @@ PageBody {
         Accessible.name: title
         Hint { visible: shift.hovered; text: shift.title }
         contentItem: Glyph { name: shift.by < 0 ? "arrow-left" : "arrow-right"; ink: Theme.ink }
-        background: Rectangle {
-            radius: 9
-            color: shift.down ? Theme.rule : shift.hovered ? Theme.tint : Theme.side
-            border.width: shift.visualFocus ? 2 : 0
-            border.color: Theme.blue
+        background: KeySurface {
+            dark: Theme.dark; hot: shift.hovered; pressed: shift.down; focused: shift.visualFocus
         }
         onClicked: panel.move(by)
     }
@@ -195,13 +199,13 @@ PageBody {
                                     visible: tile.hovered && !tile.chosen
                                     text: tile.title ? tile.title + "  ·  " + tile.detail : tile.detail
                                 }
-                                background: Rectangle {
-                                    radius: 12
-                                    color: tile.chosen ? Theme.main : tile.hovered || tile.down ? Theme.tint : Theme.side
-                                    border.width: tile.visualFocus ? 2 : 1
-                                    border.color: tile.visualFocus ? (tile.chosen ? "#b6d3ff" : Theme.blue)
-                                                  : tile.chosen ? Theme.main : tile.hovered ? Theme.blue : Theme.rule
-                                    Behavior on color { enabled: Motion.enabled; ColorAnimation { duration: 105 } }
+                                background: KeySurface {
+                                    dark: Theme.dark
+                                    primary: tile.chosen
+                                    accent: Theme.dark ? "#7444be" : "#7441c2"
+                                    hot: tile.hovered
+                                    pressed: tile.down
+                                    focused: tile.visualFocus
                                 }
                                 contentItem: ColumnLayout {
                                     spacing: 3
@@ -241,6 +245,20 @@ PageBody {
                                         color: tile.chosen ? "#e3edff" : Theme.dim
                                     }
                                     Item { Layout.fillHeight: true }
+                                }
+                                Keys.onPressed: event => {
+                                    const by = event.key === Qt.Key_Left ? -1 : event.key === Qt.Key_Right ? 1
+                                        : event.key === Qt.Key_Up ? -3 : event.key === Qt.Key_Down ? 3 : 0
+                                    if (!by || tile.slot+by < 0 || tile.slot+by >= 12) return
+                                    panel.chooseSlot(tile.slot+by)
+                                    panel.focusSlot(tile.slot+by)
+                                    event.accepted = true
+                                }
+                                Connections {
+                                    target: panel
+                                    function onFocusSlot(targetSlot: int): void {
+                                        if (tile.slot === targetSlot) tile.forceActiveFocus(Qt.TabFocusReason)
+                                    }
                                 }
                                 onClicked: panel.chooseSlot(slot)
                             }
@@ -326,11 +344,9 @@ PageBody {
                                 name: icon.modelData || "x"
                                 ink: icon.chosen ? Theme.blue : Theme.dim
                             }
-                            background: Rectangle {
-                                radius: 10
-                                color: icon.chosen ? Theme.tint : icon.hovered ? Theme.side : Theme.bg
-                                border.color: icon.visualFocus || icon.chosen ? Theme.blue : Theme.rule
-                                border.width: icon.visualFocus ? 2 : 1
+                            background: KeySurface {
+                                dark: Theme.dark; hot: icon.hovered || icon.chosen
+                                pressed: icon.down || icon.chosen; focused: icon.visualFocus || icon.chosen
                             }
                             onClicked: Hub.set("icon"+panel.selected,index)
                         }
@@ -442,7 +458,7 @@ PageBody {
         id: chooser
         objectName: "appPicker"
         dark: Theme.dark
-        japanese: Theme.ja
+        language: Theme.language
         motion: Motion.enabled
         volumes: Hub.info.drives
         foldersOnly: false

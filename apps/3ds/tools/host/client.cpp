@@ -47,7 +47,19 @@ int main(int argc, char **argv) {
                 if (seed) {
                     assert(packet.body.empty());
                     pref.address="127.0.0.1";
-                    assert(pref.save());
+                    for (int i=0;i<languageCount;++i) {
+                        pref.language=static_cast<Language>(i);
+                        pref.automaticUpdates=i%2==0;
+                        pref.muted=true;
+                        pref.gyro=true;
+                        pref.profile=2;
+                        assert(pref.save());
+                        Preferences loaded;
+                        assert(loaded.load() && loaded.language==pref.language);
+                        assert(loaded.automaticUpdates==pref.automaticUpdates);
+                        assert(loaded.key==pref.key && loaded.address==pref.address);
+                        assert(loaded.video && loaded.muted && loaded.gyro && loaded.profile==2);
+                    }
                 }
                 assert(link.send(Type::Input,Bytes(24,0)));
                 assert(!link.send(Type::Lid,{}));

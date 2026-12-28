@@ -1,4 +1,7 @@
 #include <QGuiApplication>
+#include "protocol/version.hpp"
+#include "desktopservice.h"
+#include <QFontDatabase>
 #include <QQmlApplicationEngine>
 #include <QIcon>
 #include <QQuickStyle>
@@ -12,16 +15,46 @@
 #include <cstdio>
 #ifdef Q_OS_WIN
 #include "windowcorners.h"
+#include <QApplication>
+#include <QLocalServer>
+#include <QLocalSocket>
 #endif
+
+static void installUiFallbacks(){
+    // Prefer installed families for user-supplied text beyond the UI subset.
+    const bool ja=QFontDatabase::families(QFontDatabase::Japanese).isEmpty();
+    const bool ko=QFontDatabase::families(QFontDatabase::Korean).isEmpty();
+    const bool zh=QFontDatabase::families(QFontDatabase::SimplifiedChinese).isEmpty()
+               || QFontDatabase::families(QFontDatabase::TraditionalChinese).isEmpty();
+    if(!ja && !ko && !zh)return;
+    const int id=QFontDatabase::addApplicationFont(":/qt/qml/Dualink/Desktop/ui-cjk.otf");
+    const auto family=QFontDatabase::applicationFontFamilies(id).value(0);
+    if(family.isEmpty())return;
+    if(ko)QFontDatabase::addApplicationFallbackFontFamily(QChar::Script_Hangul,family);
+    if(ja || zh)QFontDatabase::addApplicationFallbackFontFamily(QChar::Script_Han,family);
+    if(ja){
+        QFontDatabase::addApplicationFallbackFontFamily(QChar::Script_Hiragana,family);
+        QFontDatabase::addApplicationFallbackFontFamily(QChar::Script_Katakana,family);
+    }
+}
 
 int main(int argc,char **argv){
     QQuickWindow::setDefaultAlphaBuffer(true);
     QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
+#ifdef Q_OS_WIN
+    QApplication app(argc,argv);
+#else
     QGuiApplication app(argc,argv);
+#endif
+    installUiFallbacks();
     app.setApplicationName("Dualink");
     app.setOrganizationName("DualinkHQ");
-    app.setApplicationVersion("0.0.1");
-    app.setWindowIcon(QIcon(":/qt/qml/Dualink/Desktop/dualink.png"));
+    app.setApplicationVersion(DUALINK_VERSION);
+    QIcon icon(":/qt/qml/Dualink/Desktop/dualink.png");
+#ifdef Q_OS_WIN
+    icon.addFile(":/qt/qml/Dualink/Desktop/dualink.ico");
+#endif
+    app.setWindowIcon(icon);
     QQuickStyle::setStyle("Basic");
     QImageReader::setAllocationLimit(128);
     const auto args=app.arguments();
@@ -32,6 +65,34 @@ int main(int argc,char **argv){
         QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,review.path());
     }
+#ifdef Q_OS_WIN
+    if(index<0 && args.contains("--remove-integrations")){
+        DesktopService desktop;
+        desktop.removeIntegrations();
+        return 0;
+    }
+    if(index<0 && args.contains("--setup")){
+        const QStringList languages={"en","ja","ko","zh","tw"};
+        for(const auto &arg:args)if(arg.startsWith("--lang=")){
+            int lang=languages.indexOf(arg.mid(7));
+            if(lang>=0 && !QSettings().contains("language"))QSettings().setValue("language",lang+1);
+        }
+    }
+    QLocalServer instance;
+    if(index<0){
+        auto name=QStringLiteral("Dualink.Desktop.")+qEnvironmentVariable("USERNAME");
+        instance.setSocketOptions(QLocalServer::UserAccessOption);
+        QLocalSocket previous;
+        previous.connectToServer(name);
+        if(previous.waitForConnected(300)){
+            previous.write(args.contains("--setup")?"setup":"show");
+            previous.waitForBytesWritten(500);
+            return 0;
+        }
+        instance.listen(name);
+        CreateMutexW(nullptr,FALSE,L"Local\\DualinkHQ.Dualink.Running");
+    }
+#endif
     QQmlApplicationEngine engine;
     QObject::connect(&engine,&QQmlApplicationEngine::objectCreationFailed,&app,[](){QCoreApplication::exit(1);},Qt::QueuedConnection);
     engine.loadFromModule("Dualink.Desktop","Main");
@@ -41,6 +102,23 @@ int main(int argc,char **argv){
 #ifdef Q_OS_WIN
     // Leave the transparent handheld and screen-only outputs unmasked.
     new WindowCorners(w,w->property("cornerRadius").toInt());
+    if(index<0){
+        auto *desktop=engine.singletonInstance<DesktopService*>("Dualink.Desktop","DesktopService");
+        if(!desktop)return 1;
+        desktop->attach(w);
+        QObject::connect(&instance,&QLocalServer::newConnection,w,[&instance,desktop]{
+            while(auto *client=instance.nextPendingConnection()){
+                QObject::connect(client,&QLocalSocket::disconnected,client,&QObject::deleteLater);
+                auto receive=[desktop,client]{
+                    if(!client->bytesAvailable())return;
+                    desktop->restore(client->readAll()=="setup");
+                    client->disconnectFromServer();
+                };
+                QObject::connect(client,&QLocalSocket::readyRead,client,receive);
+                receive();
+            }
+        });
+    }
 #endif
     if(index>=0){
         if(index+1>=args.size())return 2;
@@ -69,4 +147,3 @@ int main(int argc,char **argv){
     }
     return app.exec();
 }
-

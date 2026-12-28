@@ -21,9 +21,9 @@ NTR_PAYLOADS := $(wildcard assets/ntr/ntr.hr.*.bin)
 NTR_OBJECTS := $(patsubst source/ntr/%.c,build/ntr/%.o,$(NTR_C)) \
                $(patsubst source/ntr/%.cpp,build/ntr/%.o,$(wildcard source/ntr/*.cpp)) \
                $(patsubst source/ntr/%.s,build/ntr/%.o,$(NTR_S))
-OBJECTS := $(patsubst source/%.cpp,build/%.o,$(wildcard source/*.cpp)) $(NTR_OBJECTS)
+OBJECTS := build/ui_font.o $(patsubst source/%.cpp,build/%.o,$(wildcard source/*.cpp)) $(NTR_OBJECTS)
 LDFLAGS := $(ARM) -specs=3dsx.specs -Wl,-Map,build/Dualink.map -L$(TLS)/library -L$(PORT)/lib -L$(CTR)/lib
-LIBS := -lmbedtls -lmbedcrypto -lturbojpeg -lcitro2d -lcitro3d -lctru -lm
+LIBS := -lmbedtls -lmbedx509 -lmbedcrypto -lturbojpeg -lcitro2d -lcitro3d -lctru -lm
 
 .PHONY: all cia verify
 all: build/Dualink.3dsx
@@ -34,7 +34,7 @@ build/.prepared: tools/prepare.py assets/probe.h264
 $(TLS)/library/libmbedtls.a: build/.prepared source/tls_config.h
 	cp source/tls_config.h $(TLS)/include/mbedtls/mbedtls_config.h
 	$(MAKE) -C $(TLS)/library clean
-	$(MAKE) -C $(TLS)/library CC=arm-none-eabi-gcc AR=arm-none-eabi-ar CFLAGS="$(ARCH)" libmbedtls.a libmbedcrypto.a
+	$(MAKE) -C $(TLS)/library CC=arm-none-eabi-gcc AR=arm-none-eabi-ar CFLAGS="$(ARCH)" libmbedtls.a libmbedx509.a libmbedcrypto.a
 
 build/%.o: source/%.cpp $(TLS)/library/libmbedtls.a
 	arm-none-eabi-g++ $(CXXFLAGS) -c $< -o $@
@@ -52,6 +52,9 @@ build/ntr/%.o: source/ntr/%.s
 	arm-none-eabi-gcc $(ASFLAGS) -c $< -o $@
 
 build/ntr/ntr_payloads.o: $(NTR_PAYLOADS)
+
+build/ui_font.o: source/ui_font.s assets/ui.bcfnt assets/github-roots.pem | build/.prepared
+	arm-none-eabi-gcc $(ASFLAGS) -c $< -o $@
 
 build/Dualink.elf: $(OBJECTS) Makefile
 	arm-none-eabi-g++ $(LDFLAGS) $(OBJECTS) $(LIBS) -o $@

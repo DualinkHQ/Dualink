@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #pragma once
 #include "link.hpp"
+#include "strings.hpp"
 #include <mbedtls/sha256.h>
 #include <cstdio>
 
@@ -8,7 +9,8 @@ namespace pad {
 struct Preferences {
     Bytes key;
     std::string address;
-    bool japanese{}, gyro{}, muted{}, video{true};
+    Language language{Language::English};
+    bool gyro{}, muted{}, video{true}, automaticUpdates{true};
     int profile{};
     bool load();
     bool save() const;

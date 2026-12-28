@@ -52,7 +52,7 @@ Popup {
     padding: 24
     width: Math.min(480,parent.width-32)
     height: Math.min(parent.height-30,layout.implicitHeight+48)
-    background: Rectangle { radius: 15; color: Theme.bg; border.color: Theme.rule }
+    background: Sheet { dark: Theme.dark }
     ScrollView {
         id: scroll
         anchors.fill: parent
@@ -62,11 +62,10 @@ Popup {
             id: layout
             width: scroll.availableWidth-6
             spacing: 15
-            Label {
+            PageTitle {
+                icon: "connect"; small: true
                 text: sheet.adding ? Theme.t("Add device","デバイスを追加") : sheet.deleting ?
                       Theme.t("Remove this device?","この本体の登録を解除しますか？") : Theme.t("Manage device","デバイスの管理")
-                font.pixelSize: 21; font.bold: true
-                Layout.fillWidth: true; wrapMode: Text.Wrap
             }
             Label {
                 Layout.fillWidth: true; wrapMode: Text.Wrap
@@ -113,7 +112,7 @@ Popup {
                 Item { Layout.fillWidth: true }
                 CmdButton { text: Theme.t("Cancel","キャンセル"); onClicked: sheet.close() }
                 CmdButton {
-                    accent: !sheet.deleting
+                    primary: !sheet.deleting
                     danger: sheet.deleting
                     text: sheet.deleting ? Theme.t("Remove","解除する") : sheet.adding ?
                           (sheet.viewerOnly ? Theme.t("Add","追加する") : Theme.t("Show PIN","PIN を表示")) : Theme.t("Save name","名前を保存")

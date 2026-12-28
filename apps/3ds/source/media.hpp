@@ -20,6 +20,8 @@ class Media {
     bool hasAudioTime{};
     u64 lastVisible{};
     Byte format{};
+    bool canTryMvd{};
+    void startMvd();
     void endMvd();
     bool h264(const Byte *frame, size_t length);
     bool still(const Byte *frame, size_t length);
@@ -33,6 +35,8 @@ public:
     Media(const Media &) = delete;
     Byte capabilities(bool isNew);
     void reset();
+    void startAudio();
+    void stopAudio();
     bool consume(Type type, const Bytes &packet, Link &link);
     bool draw(u64 now);
     bool sound() const { return audioReady; }

@@ -1,1 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><path d="M4 7h4m4 0h8M4 17h9m4 0h3M8 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M13 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0" fill="none" stroke="#111" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="metal" x2=".3" y2="1">
+      <stop stop-color="#fff"/><stop offset=".29" stop-color="#e3f2ff"/><stop offset=".5" stop-color="#afc7dd"/><stop offset=".74" stop-color="#7894b2"/><stop offset="1" stop-color="#c6daec"/>
+    </linearGradient>
+    <linearGradient id="screw" x2="0" y2="1">
+      <stop stop-color="#b5fffa"/><stop offset=".51" stop-color="#34d2df"/><stop offset="1" stop-color="#008398"/>
+    </linearGradient>
+    <path id="gear" d="m53 7 22 0 3 14 10 4 12-8 15 15-8 12 4 10 13 3v18l-14 3-4 10 8 12-15 15-12-8-10 4-3 13H53l-3-14-10-4-12 8-15-15 8-12-4-10-13-3V55l14-3 4-10-8-12 15-15 12 8 10-4Z"/>
+  </defs>
+  <g transform="translate(4 -1) scale(.94)" stroke-linejoin="round">
+    <use xlink:href="#gear" y="5" stroke="#3c586e" stroke-width="3" fill="#506c88"/>
+    <use xlink:href="#gear" stroke="#577496" stroke-width="2.5" fill="url(#metal)"/>
+    <circle cx="64" cy="65" r="33" fill="#edf9ff"/>
+    <circle cx="64" cy="63" r="31" fill="#4f6e8b"/>
+    <circle cx="64" cy="64" r="25" fill="url(#screw)" stroke="#0c697d" stroke-width="2"/>
+    <path d="M44 60q6-26 32-13-2 10-32 13Z" fill="white" opacity=".7"/>
+    <path d="m54 74 20-20" stroke="#067083" stroke-linecap="round" stroke-width="7"/>
+  </g>
+</svg>

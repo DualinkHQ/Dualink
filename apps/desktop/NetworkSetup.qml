@@ -16,7 +16,7 @@ Popup {
     width: Math.min(530,parent.width-32)
     height: Math.min(parent.height-30,layout.implicitHeight+48)
     padding: 23
-    background: Rectangle { radius: 14; color: Theme.bg; border.color: Theme.rule }
+    background: Sheet { dark: Theme.dark }
     onOpened: {
         net.invalid=false
         peer.text=Hub.cfg.ip
@@ -46,7 +46,7 @@ Popup {
             id: layout
             width: scroll.availableWidth-10
             spacing: 13
-            Label { text: Theme.t("Connection settings","接続設定"); font.pixelSize: 21; font.bold: true }
+            PageTitle { icon: "connect"; small: true; text: Theme.t("Connection settings","接続設定") }
             Label { text: Theme.t("3DS IP address","3DS の IP アドレス"); font.bold: true }
             RoundedField { dark: Theme.dark;
                 id: peer
@@ -54,6 +54,7 @@ Popup {
                 Layout.fillWidth: true
                 placeholderText: Theme.t("Enter the IP shown on the 3DS","3DS に表示された IP を入力")
                 selectByMouse: true
+                invalid: net.invalid
                 onAccepted: net.save()
                 onTextEdited: net.invalid=false
             }
@@ -70,7 +71,7 @@ Popup {
                 onActivated: i => { peer.text=Hub.cfg.recent[i]; net.invalid=false }
             }
             Label { text: Theme.t("PC network","PC のネットワーク"); font.bold: true }
-            DropSelect { dark: Theme.dark; id: adapter; objectName: "lanSelector"; Layout.fillWidth: true; model: Hub.info.names }
+            DropSelect { dark: Theme.dark; id: adapter; objectName: "lanSelector"; Layout.fillWidth: true; model: Hub.info.names.map(s => s.replace(/^Loopback(?= +127\.0\.0\.1$)/,Theme.t("Loopback","ループバック"))) }
             Label {
                 visible: net.viewing || net.hostActive
                 Layout.fillWidth: true; wrapMode: Text.Wrap
@@ -85,7 +86,7 @@ Popup {
             RowLayout {
                 Item { Layout.fillWidth: true }
                 CmdButton { text: Theme.t("Cancel","キャンセル"); onClicked: net.close() }
-                CmdButton { accent: true; text: Theme.t("Save","保存"); onClicked: net.save() }
+                CmdButton { primary: true; text: Theme.t("Save","保存"); onClicked: net.save() }
             }
         }
     }

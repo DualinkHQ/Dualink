@@ -1,1 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><path d="M4 4h6v6H4Zm10 0h6v6h-6ZM4 14h6v6H4Zm10 0h6v6h-6Z" fill="none" stroke="#111" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="key" x2=".18" y2="1">
+      <stop stop-color="#edd1ff"/><stop offset=".5" stop-color="#b67bff"/><stop offset="1" stop-color="#7840da"/>
+    </linearGradient>
+    <linearGradient id="hot" x2="0" y2="1">
+      <stop stop-color="#ffbebf"/><stop offset=".55" stop-color="#ff78ba"/><stop offset="1" stop-color="#d83597"/>
+    </linearGradient>
+    <g id="button">
+      <rect y="5" width="46" height="45" rx="11" fill="#5621a7"/>
+      <rect width="46" height="45" rx="11" fill="url(#key)" stroke="#8338d0" stroke-width="2"/>
+      <path d="M3 23V12q0-9 9-9h22q9 0 9 9v2Q25 22 3 23Z" fill="#fff" opacity=".32"/>
+    </g>
+  </defs>
+  <g transform="translate(12 10)">
+    <use xlink:href="#button"/><use xlink:href="#button" x="57" y="56"/><use xlink:href="#button" y="56"/>
+    <g transform="translate(57) rotate(9 23 22)">
+      <rect y="5" width="46" height="45" rx="11" fill="#af287f"/>
+      <rect width="46" height="45" rx="11" fill="url(#hot)" stroke="#d5368c" stroke-width="2"/>
+      <path d="M3 23V12q0-9 9-9h22q9 0 9 9v2Q25 22 3 23Z" fill="#fff" opacity=".32"/>
+      <path d="m23 7 4 10 11 1-8 7 2 11-9-6-9 6 2-11-8-7 11-1Z" fill="#fff"/>
+    </g>
+    <path d="M16 10v25l20-12Z" fill="white"/>
+    <g fill="none" stroke="white" stroke-width="5" stroke-linecap="round">
+      <path d="M15 71v16m16-16v16M71 79h18m-9-9v18"/>
+    </g>
+  </g>
+</svg>

@@ -1,22 +1,27 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include "ui.hpp"
+#include "update_clock.hpp"
 #include "safety.hpp"
 #include <mbedtls/platform_util.h>
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <malloc.h>
-#include <arpa/inet.h>
 
 extern "C" {
+extern const unsigned char ui_font_data[];
+extern const unsigned int ui_font_size;
 // Software keyboard, libjpeg and the system font all use the application stack.
 u32 __stacksize__ = 256*1024;
 }
 namespace pad {
-App::App(bool ready) : canNetwork(ready) {
+App::App(bool ready,const char *path) : canNetwork(ready) {
+    updater.init(path);
+    autoCheckAt=osGetTime()+3500;
     top = C2D_CreateScreenTarget(GFX_TOP,GFX_LEFT);
     bottom = C2D_CreateScreenTarget(GFX_BOTTOM,GFX_LEFT);
     text = C2D_TextBufNew(2048);
+    uiFont = C2D_FontLoadFromMem(ui_font_data,ui_font_size);
     buttons.reserve(16);
     bool newer{};
     if (R_SUCCEEDED(APT_CheckNew3DS(&newer))) isNew = newer;
@@ -28,8 +33,15 @@ App::App(bool ready) : canNetwork(ready) {
     }
     static constexpr const char *names[]={"3DS","3DS XL","New 3DS","2DS","New 3DS XL","New 2DS XL"};
     model=hardware<6 ? names[hardware] : isNew ? "New 3DS family" : "3DS family";
-    pref.japanese=language==CFG_LANGUAGE_JP;
+    switch (language) {
+    case CFG_LANGUAGE_JP: pref.language=Language::Japanese; break;
+    case CFG_LANGUAGE_KO: pref.language=Language::Korean; break;
+    case CFG_LANGUAGE_ZH: pref.language=Language::Simplified; break;
+    case CFG_LANGUAGE_TW: pref.language=Language::Traditional; break;
+    default: pref.language=Language::English; break;
+    }
     pref.load();
+    clock::init();
     media.mute(pref.muted);
     if (isNew) {
         osSetSpeedupEnable(true);
@@ -39,9 +51,12 @@ App::App(bool ready) : canNetwork(ready) {
     gyro=R_SUCCEEDED(HIDUSER_EnableGyroscope());
 }
 App::~App() {
+    updater.cancel();
+    updater.join();
     link.disconnect();
     discovery.closeSocket();
     if (text) C2D_TextBufDelete(text);
+    if (uiFont) C2D_FontFree(uiFont);
     if (gyro) HIDUSER_DisableGyroscope();
     if (extra) irrstExit();
     if (batteryService) ptmuExit();
@@ -54,10 +69,12 @@ void App::say(Words pair) {
 void App::save() {
     if (!pref.save()) say(word::notSaved);
 }
-std::string App::keyboard(Words hint,int count,bool hide) {
+std::string App::keyboard(Words hint,int count,bool hide,bool numeric) {
+    // Finish the GPU frame before handing the display to the keyboard applet.
+    C3D_FrameSync();
     SwkbdState kb{};
-    swkbdInit(&kb,hide?SWKBD_TYPE_NUMPAD:SWKBD_TYPE_NORMAL,2,count);
-    swkbdSetValidation(&kb,hide?SWKBD_FIXEDLEN:SWKBD_NOTEMPTY,0,0);
+    swkbdInit(&kb,(numeric||hide)?SWKBD_TYPE_NUMPAD:SWKBD_TYPE_NORMAL,2,count);
+    swkbdSetValidation(&kb,(numeric||hide)?SWKBD_FIXEDLEN:SWKBD_NOTEMPTY,0,0);
     swkbdSetHintText(&kb,tr(hint));
     if (hide) swkbdSetPasswordMode(&kb,SWKBD_PASSWORD_HIDE_DELAY);
     char value[1025]{};
@@ -67,7 +84,7 @@ std::string App::keyboard(Words hint,int count,bool hide) {
     hidScanInput();
     held=down=0;
     std::string result;
-    if (ok) result=value;
+    if (ok) result.assign(value,strnlen(value,sizeof value));
     mbedtls_platform_zeroize(value,sizeof value);
     return result;
 }
@@ -91,11 +108,12 @@ void App::pair(std::string ip, bool reconnect) {
     searching=waitForget=false;
     pcIndex=0;
     target=ip;
-    auto flags=Byte(isNew | media.capabilities(isNew) | (gyro?8:0));
+    auto flags=Byte(isNew | media.capabilities(isNew) | (gyro?8:0) | dl::ClockCapability | dl::ViewCapability);
     Bytes hello{flags,battery};
     hello.insert(hello.end(),model.begin(),model.end());
     link.connectTo(ip,key,hello);
     mbedtls_platform_zeroize(key.data(),key.size());
+    observed=LinkState::Connecting;
     notice.clear();
     focus=0;
 }
@@ -106,12 +124,14 @@ void App::drop(Words why) {
     storage.reset();
     for (auto &caption:labels) caption.clear();
     status.clear();
+    choosingLanguage=false;
+    viewReady=false;
     online=paused=false;
     tab=Tab::Pad;
     focus=0;
     observed=LinkState::Idle;
     pcIndex=0;
-    searching=!home && !gameOpen() && canNetwork && discovery.open();
+    searching=!home && !ntr.active() && canNetwork && discovery.open();
     say(why);
 }
 void App::resetInput() {
@@ -143,11 +163,16 @@ bool App::read(Message &msg) {
             mbedtls_platform_zeroize(b.data(),b.size());
         }
         online=true;
+        pref.video=true;
         resetInput();
         lid.reset();
         reportShell(LidSample::Poll);
         link.send(Type::Mode,{Byte(pref.video)});
         link.send(Type::Profile,{Byte(pref.profile)});
+        return true;
+    case Type::Clock:
+        if (!online || b.size()!=4)return false;
+        if (!clock::adjust(dl::get32(b.data())))say(word::notSaved);
         return true;
     case Type::Label: {
         if (b.empty() || b[0]>=12) return false;
@@ -160,10 +185,15 @@ bool App::read(Message &msg) {
         if (cleanText(s)) status=s;
         return true;
     }
+    case Type::ViewState:
+        if (b.size()!=6 || b[0]>b[1] || b[2]<10 || b[2]>80 || b[4]>100 || b[5]>100) return false;
+        std::copy(b.begin(),b.end(),view.begin());
+        viewReady=true;
+        return true;
     case Type::Settings: case Type::Audio: case Type::Jpeg: case Type::H264:
         return media.consume(msg.type,b,link);
     default:
-        if (gameOpen() && msg.type>=Type::List) {
+        if (ntr.active() && msg.type>=Type::List) {
             if (msg.type==Type::Get || msg.type==Type::Begin || msg.type==Type::List) link.send(Type::Cancel);
             return true;
         }
@@ -192,50 +222,107 @@ bool App::sync() {
 void App::handle(Action act, int value) {
     if (act!=Action::Forget) waitForget=false;
     switch (act) {
+    case Action::Updates:
+        updatePage=true;
+        confirmUpdate=false;
+        focus=0;
+        notice.clear();
+        break;
+    case Action::SetClock: {
+        updater.cancel();
+        updater.join();
+        autoCheckAt=0;
+        const auto value=keyboard(word::clockHint,12,false,true);
+        if(value.empty())break;
+        const auto utc=clock::parse(value,pref.language==Language::Japanese?9:0);
+        if(utc<0){say(word::invalidTime);break;}
+        if(!clock::adjust(utc)){say(word::notSaved);break;}
+        notice.clear();
+        if(canNetwork)updater.check();
+        else say(word::unavailable);
+        break;
+    }
+    case Action::AutoUpdates:
+        pref.automaticUpdates=!pref.automaticUpdates;
+        if(!pref.automaticUpdates)updater.cancel();
+        else if(updater.state()!=Updater::State::Ready && canNetwork)updater.check();
+        save();
+        break;
+    case Action::CheckUpdate:
+        autoCheckAt=0;
+        if(canNetwork)updater.check();
+        else say(word::unavailable);
+        break;
+    case Action::CancelUpdate:
+        updater.cancel();
+        break;
+    case Action::InstallUpdate:
+        if(updater.state()!=Updater::State::Ready)break;
+        if(confirmUpdate)installPending=true;
+        else confirmUpdate=true;
+        focus=0;
+        break;
+    case Action::Exit:
+        exitAfterUpdate=true;
+        break;
     case Action::Control:
+        updater.cancel();
+        updater.join();
+        media.startAudio();
         home=false;
         focus=pcIndex=0;
         searching=canNetwork && discovery.open();
         break;
     case Action::Back:
-        if (gameOpen()) {
+        if (updatePage) {
+            if (updater.state()==Updater::State::Installed) {exitAfterUpdate=true;break;}
+            if (confirmUpdate)confirmUpdate=false;
+            else updatePage=false;
+            focus=0;
+            break;
+        }
+        if (choosingLanguage) {
+            choosingLanguage=false;
+            focus=previousFocus;
+            break;
+        }
+        if (ntr.active()) {
             ntr.cancel();
-            guide.cancel();
             if (online) tab=Tab::Settings;
             else home=true;
         } else {
             home=true;
+            media.stopAudio();
             searching=false;
             discovery.closeSocket();
         }
         focus=0;
         notice.clear();
         break;
-    case Action::Game:
-    case Action::Viewer: {
+    case Action::Game: {
         if (storage.busy()) { say(word::busy); return; }
+        updater.cancel();
+        updater.join();
+        // Do not boot a second stream while the remote worker is still
+        // receiving video or the decoder and DSP still own frame buffers.
         resetInput();
+        discovery.closeSocket();
+        searching=false;
+        if (online) link.handoff();
+        else link.disconnect();
+        C3D_FrameSync();
+        media.reset();
+        media.stopAudio();
+        storage.reset();
+        online=paused=viewReady=false;
+        observed=LinkState::Idle;
+        tab=Tab::Pad;
+        home=true;
         focus=0;
         notice.clear();
-        if (act==Action::Game) {
-            ntr.begin();
-        } else {
-            localAddress.clear();
-            if (canNetwork) {
-                in_addr self{};
-                self.s_addr=static_cast<u32>(gethostid());
-                char address[INET_ADDRSTRLEN]{};
-                if (inet_ntop(AF_INET,&self,address,sizeof address) && usableIP(address))
-                    localAddress=address;
-            }
-            guide.begin();
-        }
+        ntr.begin();
         break;
     }
-    case Action::ReturnHome:
-        guide.exitToHome();
-        if (guide.ready()) link.requestStop();
-        break;
     case Action::Reboot:
         rebootPending=true;
         break;
@@ -262,7 +349,21 @@ void App::handle(Action act, int value) {
             waitForget=false;
         } else waitForget=true;
         break;
-    case Action::Language: pref.japanese=!pref.japanese; notice.clear(); save(); break;
+    case Action::Language:
+        previousFocus=focus;
+        choosingLanguage=true;
+        notice.clear();
+        focus=static_cast<int>(pref.language);
+        break;
+    case Action::SetLanguage:
+        if (choosingLanguage && value>=0 && value<languageCount) {
+            pref.language=static_cast<Language>(value);
+            choosingLanguage=false;
+            focus=previousFocus;
+            notice.clear();
+            save();
+        }
+        break;
     case Action::PrevPC:
     case Action::NextPC: {
         int n=discovery.peers.size();
@@ -273,8 +374,11 @@ void App::handle(Action act, int value) {
     case Action::Tab:
         resetInput();
         tab=Tab(value);
-        focus=4;
+        focus=5;
         if (tab==Tab::Files) { fileIndex=0; storage.refresh(); }
+        break;
+    case Action::View:
+        if (viewReady) link.send(Type::View,{Byte(value)});
         break;
     case Action::Drag: if (!paused) drag=!drag; break;
     case Action::Keyboard: {
@@ -343,7 +447,7 @@ void App::processTouch() {
             pressedAction=buttons[i].act;
             break;
         }
-        if (active<0 && online && !gameOpen() && tab==Tab::Pad && !paused && y>=42 && y<187) {
+        if (active<0 && online && !ntr.active() && tab==Tab::Pad && !paused && y>=42 && y<187) {
             pointing=x<265;
             scrolling=!pointing;
         }
@@ -373,7 +477,7 @@ void App::processTouch() {
     touching=pressed;
 }
 void App::padInput() {
-    if (!online || gameOpen() || paused || tab!=Tab::Pad) return;
+    if (!online || ntr.active() || paused || tab!=Tab::Pad) return;
     u32 mask=held&(extra?0xcfff:0x0fff);
     if (extra) mask|=irrstKeysHeld()&(KEY_ZL|KEY_ZR);
     if ((mask & (KEY_START|KEY_SELECT)) == (KEY_START|KEY_SELECT)) return;
@@ -407,6 +511,19 @@ void App::padInput() {
 }
 void App::tick() {
     now=osGetTime();
+    if (installPending && !suspend) {
+        installPending=false;
+        C3D_FrameSync();
+        updater.install();
+        confirmUpdate=false;
+        focus=0;
+        hidScanInput();
+        held=down=0;
+    }
+    if(autoCheckAt && now>=autoCheckAt && home && !online && !ntr.active() && !suspend && !choosingLanguage) {
+        autoCheckAt=0;
+        if(canNetwork && pref.automaticUpdates && updater.state()==Updater::State::Idle)updater.check();
+    }
     if (batteryService && now-lastBattery>10000) {
         if (R_FAILED(PTMU_GetBatteryLevel(&battery))) battery=255;
         lastBattery=now;
@@ -419,8 +536,9 @@ void App::tick() {
     }
     if (suspend) {
         suspend=false;
+        installPending=confirmUpdate=false;
+        updater.cancel();
         ntr.cancel();
-        guide.cancel();
         discovery.closeSocket();
         searching=false;
         drop(word::disconnected);
@@ -438,13 +556,13 @@ void App::tick() {
     compose();
     if (!buttons.empty()) {
         if (focus>=int(buttons.size())) focus=0;
-        if (gameOpen() || !online || tab!=Tab::Pad) {
+        if (ntr.active() || !online || tab!=Tab::Pad) {
             int n=buttons.size();
             if (down&(KEY_DUP|KEY_DLEFT)) focus=(focus+n-1)%n;
             if (down&(KEY_DDOWN|KEY_DRIGHT)) focus=(focus+1)%n;
             if (down&KEY_A) handle(buttons[focus].act,buttons[focus].value);
             else if (down&KEY_B) {
-                if (gameOpen()) handle(Action::Back);
+                if (updatePage || choosingLanguage || ntr.active()) handle(Action::Back);
                 else if (online) handle(Action::Tab,int(Tab::Pad));
                 else if (observed!=LinkState::Idle) drop(word::disconnected);
                 else if (waitForget) waitForget=false;
@@ -464,9 +582,9 @@ bool App::run() {
     aptHook(&hook, [](APT_HookType event,void *ctx) {
         auto &app=*static_cast<App *>(ctx);
         if (event==APTHOOK_ONSLEEP || (event==APTHOOK_ONSUSPEND && !app.keyboardOpen)) {
+            app.updater.cancel();
             app.suspend=true;
             app.ntr.cancel();
-            app.guide.cancel();
             app.link.suspendInput();
         }
         // Never treat a HOME transition or network loss as physical closure.
@@ -484,15 +602,14 @@ bool App::run() {
         if (extra) irrstScanInput();
         held=hidKeysHeld();
         down=hidKeysDown();
-        if (observed==LinkState::Idle && !gameOpen() && down&KEY_START) {
+        if (observed==LinkState::Idle && !ntr.active() && down&KEY_START) {
             // Only the explicit in-app exit still owns the display.
             C3D_FrameSync();
             break;
         }
         tick();
-        if (rebootPending) { C3D_FrameSync(); break; }
-        if (ntr.ready() || guide.ready()) {
-            if (ntr.ready() && online) link.handoff();
+        if (rebootPending || exitAfterUpdate) { C3D_FrameSync(); break; }
+        if (ntr.ready()) {
             C3D_FrameSync();
             break;
         }
@@ -506,7 +623,7 @@ bool App::run() {
 }
 }
 
-int main() {
+int main(int argc,char **argv) {
     gfxInitDefault();
     gfxSet3D(false);
     auto *memory=static_cast<u32 *>(memalign(0x1000,1024*1024));
@@ -516,7 +633,7 @@ int main() {
     if (C3D_Init(C3D_DEFAULT_CMDBUF_SIZE)) {
         if (C2D_Init(2048)) {
             C2D_Prepare();
-            { pad::App app(sockets && rng); reboot=app.run(); }
+            { pad::App app(sockets && rng,argc>0 && argv ? argv[0] : nullptr); reboot=app.run(); }
             C2D_Fini();
         }
         C3D_Fini();

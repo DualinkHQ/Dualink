@@ -74,7 +74,8 @@ void Hub::loadDevice(int index){
     selected=index;
     auto item=devices.value(index).toMap();
     for(const auto &field:deviceFields)data[field]=item.value(field,initialDevice.value(field));
-    data["input"]=data["video"]=data["audio"]=false;
+    data["switchScreens"]=data["input"]=data["audio"]=false;
+    data["video"]=true;
     capture(false);
     QByteArray key;
     if(index>=0){

@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 3.28)
-project(Dualink VERSION 0.0.1 LANGUAGES C CXX)
+file(STRINGS libs/protocol/version.hpp version_line REGEX "^#define DUALINK_VERSION")
+string(REGEX MATCH "[0-9]+[.][0-9]+[.][0-9]+" dualink_version "${version_line}")
+project(Dualink VERSION ${dualink_version} LANGUAGES C CXX)
 include(cmake/deps.cmake)
 find_package(Qt6 6.8.3 EXACT REQUIRED COMPONENTS Quick QuickControls2 Multimedia Network Test)
 qt_standard_project_setup(REQUIRES 6.8)
@@ -23,5 +25,4 @@ if(NOT DUALINK_DEPS_ONLY)
     install(FILES LICENSE README.md README.ja.md DESTINATION .)
     install(DIRECTORY docs licenses DESTINATION .)
 endif()
-
 

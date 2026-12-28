@@ -8,7 +8,6 @@ Item {
     required property color shellColor
     required property color innerColor
     required property real lidAngle
-    required property bool japanese
     required property bool demo
     required property bool dark
     required property bool interactive
@@ -19,8 +18,10 @@ Item {
     property int selected: -1
     property int held: monitor ? monitor.buttons : 0
     property real zoom: 1
-    property real yaw: -7
-    property real pitch: deviceModel === 2 ? 6 : 17
+    property real initialYaw: -7
+    property real initialPitch: deviceModel === 2 ? 6 : 17
+    property real yaw: initialYaw
+    property real pitch: initialPitch
     property int pressed: -1
     property int hovered: -1
     signal picked(int button)
@@ -28,8 +29,8 @@ Item {
     readonly property alias ready: mesh.ready
     readonly property alias hits: mesh.hits
     function home(): void {
-        yaw = -7
-        pitch = deviceModel === 2 ? 6 : 17
+        yaw = initialYaw
+        pitch = initialPitch
         zoom = 1
     }
     function release(): void {
@@ -41,6 +42,9 @@ Item {
     onInteractiveChanged: if (!interactive) release()
     onVisibleChanged: if (!visible) release()
     clip: true
+    // Isolate the shell's projected screen nodes so the software renderer
+    // applies the parent offset once, including in a nested preview.
+    layer.enabled: GraphicsInfo.api === GraphicsInfo.Software
     ShellItem {
         id: mesh
         anchors.fill: parent

@@ -2,9 +2,23 @@
 
 [日本語](../../docs/3ds.ja.md) · [Protocol](../../docs/wire.md) · [GPL-2.0-only](LICENSE) · [Licensing](LICENSING.md) · [Third-party notices](third_party/NOTICE.md)
 
-Start Dualink and choose **Control PC** for remote desktop, buttons, panels and files. The same app also offers **Play on PC**, which writes the bundled NTR-HR 3.6 HR payloads to the SD card, loads NTR-HR with the bundled BootNTR loader and exits to HOME, and **Game viewer**, a local guide showing the console IP for an existing stream. Loading needs Luma3DS v13 or newer with the 3GX loader, the same environment as BootNTR Selector v0.3.9.0. BootNTR Selector does not need to be installed.
+Start Dualink and choose **Control PC** for remote desktop, buttons, panels and files. The same app also offers **Play on PC**, which writes the bundled NTR-HR 3.6 HR payloads to the SD card, loads NTR-HR with the bundled BootNTR loader and exits to HOME. Start the game from HOME; NTR-HR keeps capturing it. Loading needs Luma3DS v13 or newer with the 3GX loader, the same environment as BootNTR Selector v0.3.9.0. BootNTR Selector does not need to be installed.
 
-The NTR-HR loader and the integrated viewer guide have not been tested on hardware. The 3DSX and CIA are unsigned homebrew builds. Use only in an existing compatible environment. If loading fails after system services were patched, Dualink asks to restart the console.
+The NTR-HR loader has not been tested on hardware. The 3DSX and CIA are unsigned homebrew builds. Use only in an existing compatible environment. If loading fails after system services were patched, Dualink asks to restart the console.
+
+## Updates
+
+On launch, Dualink checks GitHub Releases after a short idle period. **Updates** lets you disable automatic checks or check manually. Downloads are verified against a signed manifest. Confirm **Install update** before any replacement. CIA uses the SD application service for the current title only. 3DSX requires a launch path on the SD card and keeps the previous file as a .bak. Exit and reopen after installation. The in-app installer needs testing on hardware.
+
+## Remote view
+
+The **View** tab adjusts the PC image while sharing. Use Fit for the full desktop, Fill for the 3DS aspect ratio, +/− for zoom, and the arrows to pan manually. Follow tracks the mouse pointer. Switching monitors requires the per-session permission on the PC and is unavailable for window or region capture. Install both new builds to enable these controls.
+
+## Display language
+
+On first launch, Dualink uses the system language when supported. Choose **Language** on the home screen or in **Settings** to switch between English, 日本語, 한국어, 简体中文 and 繁體中文. The selection is stored on the SD card independently of the PC. B closes the list without changing the selection. The system keyboard still uses the console's regional input methods.
+
+The app embeds a [Noto Sans CJK subset](third_party/NOTICE.md) in both formats. To rebuild it after editing the translations, download [NotoSansCJKjp-Regular.otf](https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/OTF/Japanese/NotoSansCJKjp-Regular.otf) and run `python3 tools/ui_font.py path/to/NotoSansCJKjp-Regular.otf` with mkbcfnt 2.3.0 on PATH. The script checks the pinned source digest. Run it without arguments to check the bundled font offline.
 
 ## Installation
 
@@ -20,7 +34,7 @@ After a failed connection, discovery restarts. If the list is empty, use Retry t
 
 1. On a trusted local network, open Dualink on the PC. Choose a private IPv4 interface and start pairing. Do not forward any ports.
 2. Tap **Find PCs on LAN** to hear announcements on UDP 49381, then choose the correct host. Alternatively use **Enter IP**. Check the address before entering the displayed four-digit PIN. The desktop must approve the request. The console connects to TCP 49380 using TLS 1.2 with EC J-PAKE for pairing and a random 32-byte PSK on reconnect. It never falls back to plaintext.
-3. Enable only the requested input, capture, sound and folder permissions on the PC. To reconnect, press **Reconnect** with that PC listening. Pair again after a host address or key change.
+3. Screen sharing starts automatically once authorized. Enable only the requested input, sound and folder permissions on the PC. To reconnect, press **Reconnect** with that PC listening. Pair again after a host address or key change.
 4. **Pad** sends physical controls and touch input. Tap for a left click, hold Left or Right for a sustained press, use Drag to latch the left button, then Drop to release it. Move on the narrow right strip to scroll. Type opens the system keyboard. Available languages depend on the system region and the target application.
 5. **Panel** has two pages of six actions configured on the PC. **Files** switches between the PC folder and the SD card. The arrow points to the destination. Select a name and confirm. The list displays at most 100 files per folder. After an interruption, refresh and retry from the start.
 6. **Settings** switches video or controller mode, requests one of three profiles, pauses input, controls mute and changes language. Enable gyro on both devices, keep still and hold R on the pad to aim. Release R to stop and press again to recenter. While enabled, R is reserved for gyro use. Extra keys and C-stick require New hardware and IR service access.
@@ -35,10 +49,6 @@ NTR-HR captures game video on the console. Dualink on the PC receives and displa
 3. On success Dualink exits to HOME. Start your game from HOME. If NTR-HR is already running, Dualink exits to HOME without loading it again.
 4. Loading requires Luma3DS v13 or newer with the 3GX loader. Old 3DS models run 3.6 HR in regular mode with limited streaming performance; Mode3 and other NTR versions are not included. If loading fails before patching, Dualink shows the error and can retry. If it fails after system services were patched, restart the console when prompted.
 5. Dualink rewrites the seven payloads on each launch. NTR-HR keeps its own `ntr_settings.ini` in the same folder. The unmodified payload bytes, hashes, upstream sources and license texts are recorded in [source/ntr/README.md](source/ntr/README.md) and [third_party/NOTICE.md](third_party/NOTICE.md).
-
-## Game viewer
-
-**Game viewer** is a local guide inside Dualink for an NTR-HR stream that is already running. It shows this system's IP address for the viewer on the PC. **Return to HOME** exits Dualink and ends PC control without reconnecting to a saved PC or requesting a viewer; **Back to Dualink** or **B** cancels. No PC connection is needed to leave for HOME. Game viewer does not start NTR-HR; use **Play on PC** or another launcher for that.
 
 ## Shared folder and pairing data
 
@@ -80,11 +90,10 @@ The build downloads pinned archives and verifies SHA-256 before use. The icon an
 | --- | --- | --- |
 | Old 3DS, 3DS XL, 2DS | 400×240 JPEG, 320×240 single-touch UI, physical controls, optional gyro and NDSP | Measure sustained frame rate, CPU, memory, audio underruns and battery. Check that MVD is never requested. |
 | New 3DS, New 3DS XL, New 2DS XL | Same features plus conditional C-stick, ZL/ZR, and a hardware AVC trial | Confirm MVD service access, RGB565 colors, orientation and fallback. Repeat under both launch formats. |
-| Keyboard and UI | UTF-8 with the shared system font and regional system keyboard | Check glyph coverage, English/Japanese, wake, HOME and reconnection. |
+| Keyboard and UI | Embedded UI font with system fallback for custom text and regional system keyboard | Check all five selections, wake, HOME and reconnection. |
 | Lid | Binary PTM data on folding models, separate APT sleep / wake reports | Check real contact, sleep switch on original 2DS, and notification delivery before Wi-Fi stops. |
 | Audio | PCM16LE mono at 24 kHz, two packets to prime, bounded NDSP ring | Test silence, gaps, mute, latency and device changes. |
 | Files | SHA-256, one active transfer, 8 KiB chunks | Check free-space reporting, low space, same-name rejection, cancellation and retry on SD. |
 | NTR-HR launch | Bundled 3.6 HR payloads, BootNTR-derived loader, extra system calls | On New and Old with Luma3DS v13+: write all seven payloads, load from HOME/CIA and 3DSX, start a game, switch games, check the PC stream and audio. Check already-running NTR-HR, missing 3GX loader, unsupported firmware, SD write failure, insufficient heap and the restart prompt after a forced load failure. |
-| Game viewer | Integrated local guide (ViewerGuide) | Check the console IP, Return to HOME with no reconnection, Back/B, offline and unreachable saved-PC cases, and re-entry after cancelling. |
 
-For AVC the client uses linear memory and normalizes Annex B start codes for libctru. It advertises MVD only if the hardware service rendered the local 400×240 trial and two sample pixels differ. The stream requires independent baseline IDRs. A failed picture requests a fresh JPEG negotiation. JPEG remains available on Old devices. The hardware paths and end-to-end latency remain unmeasured.
+For AVC the client uses linear memory and normalizes Annex B start codes for libctru. Pairing reports model capability without opening the decoder. Only a negotiated H.264 stream starts the local 400×240 trial and checks two sample pixels. The stream requires independent baseline IDRs. A failed picture requests a fresh JPEG negotiation. JPEG remains available on Old devices. The hardware paths and end-to-end latency remain unmeasured.

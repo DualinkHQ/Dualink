@@ -16,13 +16,22 @@ QImage Encoder::compose(const QImage &src,const QVariantMap &cfg,QPointF cursor,
         crop=crop.intersected(cut);
         if(crop.isEmpty())return {};
     }
-    auto center=cfg["follow"].toBool()?cursor:QPointF(cfg.value("panX",50).toDouble()/100.,cfg.value("panY",50).toDouble()/100.);
-    QSize size=(crop.size()/zoom).expandedTo({1,1});
-    const auto x=crop.x()+qBound(0,qRound(center.x()*crop.width())-size.width()/2,crop.width()-size.width());
-    const auto y=crop.y()+qBound(0,qRound(center.y()*crop.height())-size.height()/2,crop.height()-size.height());
+    QSize base=crop.size();
+    if(cfg["fillScreen"].toBool())base=QSize(400,240).scaled(base,Qt::KeepAspectRatio);
+    const QSize size=(base/zoom).expandedTo({1,1});
+    const bool inside=cursor.x()>=0 && cursor.y()>=0 && cursor.x()<1 && cursor.y()<1;
+    const bool follow=cfg["follow"].toBool() && inside;
+    // Cursor coordinates refer to the full source, while manual panning
+    // spans the available travel within the selected region.
+    const int dx=crop.width()-size.width(),dy=crop.height()-size.height();
+    const int x=crop.x()+qBound(0,follow ? qRound(cursor.x()*src.width())-crop.x()-size.width()/2
+                                      : qRound(dx*cfg.value("panX",50).toDouble()/100.),dx);
+    const int y=crop.y()+qBound(0,follow ? qRound(cursor.y()*src.height())-crop.y()-size.height()/2
+                                      : qRound(dy*cfg.value("panY",50).toDouble()/100.),dy);
     QImage out(400,240,QImage::Format_RGB32);
     out.fill(QColor("#0c0e14"));
     QSize dst=size.scaled(out.size(),Qt::KeepAspectRatio);
+    dst=dst.expandedTo({1,1});
     QRect rect(QPoint((400-dst.width())/2,(240-dst.height())/2),dst);
     QPainter p(&out);
     p.setRenderHint(QPainter::SmoothPixmapTransform);
@@ -37,7 +46,7 @@ QImage Encoder::compose(const QImage &src,const QVariantMap &cfg,QPointF cursor,
         down.end();
         p.drawImage(rect,small);
     }else p.drawImage(rect,src,source);
-    if(cfg.value("cursor",true).toBool()&&cursor.x()>=0&&cursor.y()>=0){
+    if(cfg.value("cursor",true).toBool()&&inside){
         QPointF dot(rect.x()+(cursor.x()*src.width()-x)*dst.width()/size.width(),
                     rect.y()+(cursor.y()*src.height()-y)*dst.height()/size.height());
         p.setPen(Qt::black);p.setBrush(Qt::white);p.drawEllipse(dot,3.,3.);

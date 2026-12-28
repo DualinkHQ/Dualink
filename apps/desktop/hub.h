@@ -28,7 +28,9 @@ public:
     Q_INVOKABLE void run(QString op,QString arg=QString());
     Q_INVOKABLE void choose(QString key,QUrl url);
     Q_INVOKABLE void swapSlots(int a,int b);
+    Q_INVOKABLE void setDefaultLabels(const QStringList &labels);
     Q_INVOKABLE void refresh();
+    Q_INVOKABLE void adjustView(int command);
     Q_INVOKABLE bool validAddress(const QString &address) const;
     Q_INVOKABLE bool addDevice(QString name,QString address);
     Q_INVOKABLE bool selectDevice(int index);

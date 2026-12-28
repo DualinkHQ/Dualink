@@ -17,6 +17,7 @@ try {
     $env:Path,$env:QT_PLUGIN_PATH,$env:QML_IMPORT_PATH = $previous
 }
 New-Item -ItemType Directory -Force dist | Out-Null
-$name = 'Dualink-0.0.1-windows-x64.zip'
+$version = [regex]::Match((Get-Content "$PSScriptRoot/../libs/protocol/version.hpp" -Raw),'DUALINK_VERSION "(\d+\.\d+\.\d+)"').Groups[1].Value
+$name = "Dualink-$version-windows-x64.zip"
 Compress-Archive -Path "$Destination/*" -DestinationPath "dist/$name" -Force
 "$((Get-FileHash "dist/$name").Hash.ToLower())  $name" | Set-Content "dist/$name.sha256" -Encoding ascii

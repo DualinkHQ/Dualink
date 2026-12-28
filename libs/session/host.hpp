@@ -51,6 +51,7 @@ signals:
     void report(QVariantMap data);
     void keyChanged(QByteArray key);
     void profile(int index);
+    void viewRequested(int command);
     void emergency();
     void gameRequested(QString peer);
 private:
@@ -64,6 +65,7 @@ private:
     void resetPacing();
     void streamAudio();
     void labels();
+    void sendViewState();
     QTcpServer *server=nullptr;
     QTimer *timer=nullptr;
     QUdpSocket *udp=nullptr;

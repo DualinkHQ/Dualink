@@ -35,6 +35,31 @@ class CornerTest : public QObject {
         return ok;
     }
 private slots:
+    void resizeEdges() {
+        QWindow w;
+        w.setFlags(Qt::Window | Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus);
+        w.setOpacity(0);
+        w.resize(400,300);
+        w.showNormal();
+        WindowCorners corners(&w,20);
+        QTRY_VERIFY(w.isVisible());
+        auto hwnd = reinterpret_cast<HWND>(w.winId());
+        RECT r{};
+        QVERIFY(GetWindowRect(hwnd,&r));
+        const int inset = qRound(8*w.devicePixelRatio());
+        const int expected[]={HTTOPLEFT,HTTOP,HTTOPRIGHT,HTLEFT,HTCLIENT,HTRIGHT,HTBOTTOMLEFT,HTBOTTOM,HTBOTTOMRIGHT};
+        int i=0;
+        for(auto y:{r.top+inset,(r.top+r.bottom)/2,r.bottom-1-inset})
+            for(auto x:{r.left+inset,(r.left+r.right)/2,r.right-1-inset}){
+                auto px=x, py=y;
+                if(i==1)py=r.top+2;
+                if(i==7)py=r.bottom-3;
+                if(i==3)px=r.left+2;
+                if(i==5)px=r.right-3;
+                QCOMPARE(int(SendMessageW(hwnd,WM_NCHITTEST,0,MAKELPARAM(px,py))),expected[i]);
+                ++i;
+            }
+    }
     void shapeFollowsWindow() {
         QWindow window;
         window.setFlags(Qt::Window | Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus);

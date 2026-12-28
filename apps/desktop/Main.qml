@@ -1,5 +1,7 @@
+pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls.Basic
+// Include the controls plugin used to create attached tooltips in deployed builds.
+import QtQuick.Controls
 import QtQuick.Layouts
 import QtCore
 import Dualink.Viewer
@@ -13,20 +15,61 @@ ApplicationWindow {
     visible: true
     title: "Dualink"
     readonly property bool ownFrame: Qt.platform.os === "windows"
-    readonly property int cornerRadius: 16
+    readonly property int cornerRadius: 20
     readonly property int frameRadius: rounded ? cornerRadius : 0
     flags: ownFrame ? Qt.Window | Qt.FramelessWindowHint : Qt.Window
     header: WindowBar {
+        id: bar
         host: root
         cornerRadius: root.frameRadius
-        visible: root.ownFrame && root.visibility !== Window.FullScreen
+        visible: root.visibility !== Window.FullScreen
+        customFrame: root.ownFrame
+        streaming: viewer.streaming
+        viewing: viewer.running
+        onHalt: root.stop()
     }
-    onClosing: root.stop()
+    onClosing: event => {
+        rememberSize()
+        if (!setup.visible && DesktopService.minimizeToTray()) {
+            event.accepted = false
+            return
+        }
+        root.stop()
+        if (DesktopService.autoUpdate) DesktopService.install(false)
+    }
+    FirstRun { id: setup; objectName: "initialSetup"; anchors.centerIn: parent }
+    readonly property var trayLabels: [
+        bar.status,
+        Theme.t("Open Dualink","Dualinkを開く"), Theme.t("Stop all","すべて停止"), Theme.t("Quit","終了")]
+    onTrayLabelsChanged: DesktopService.setTrayLabels(trayLabels)
+    Connections {
+        target: DesktopService
+        function onStopRequested(): void { root.stop() }
+        function onSetupRequested(): void { setup.open() }
+        function onExitRequested(): void {
+            root.rememberSize()
+            root.stop()
+            if (DesktopService.autoUpdate) DesktopService.install(false)
+            Qt.quit()
+        }
+    }
     readonly property bool rounded: ownFrame && visibility !== Window.Maximized && visibility !== Window.FullScreen
     color: "transparent"
-    background: Rectangle { color: Theme.bg; radius: root.frameRadius }
-    Binding { target: Motion; property: "enabled"; value: Hub.cfg.motion }
-    font.pixelSize: Math.round(14 * Theme.scale)
+    background: Rectangle {
+        color: Theme.bg
+        radius: root.frameRadius
+        Image {
+            visible: root.page !== 0
+            anchors.fill: parent
+            anchors.topMargin: 40
+            anchors.bottomMargin: 36
+            source: "icons/graph.svg"
+            fillMode: Image.Tile
+            opacity: Theme.dark ? 0.07 : 0.34
+        }
+    }
+    Binding { target: Motion; property: "enabled"; value: Hub.cfg.motion && !Hub.info.review }
+    font.pixelSize: Theme.bodySize
     palette.window: Theme.bg
     palette.base: Theme.bg
     palette.text: Theme.ink
@@ -43,13 +86,34 @@ ApplicationWindow {
     property bool startPair: false
     property bool connectingForFiles: false
     Settings {
+        id: savedSize
         category: "geometry"
-        property alias width: root.width
-        property alias height: root.height
+        property int width: 1110
+        property int height: 740
     }
+    function rememberSize(): void {
+        if (root.visibility !== Window.Windowed || Hub.info.review) return
+        savedSize.width = root.width
+        savedSize.height = root.height
+    }
+    Timer { id: settled; interval: 300; onTriggered: root.rememberSize() }
+    onWidthChanged: if (visible) settled.restart()
+    onHeightChanged: if (visible) settled.restart()
     function go(index: int): void {
+        if (index !== 1) gameDelay.stop()
         if (index !== 2) connectingForFiles=false
+        const previous = root.page
         root.page = index
+        if (index === 0) home.focusMenu(previous)
+    }
+    Component.onCompleted: {
+        const workWidth = Math.min(Screen.width, Screen.desktopAvailableWidth)
+        const workHeight = Math.min(Screen.height, Screen.desktopAvailableHeight)
+        const oversized = savedSize.width >= workWidth || savedSize.height >= workHeight
+        width = Math.max(minimumWidth, Math.min(oversized ? 1110 : savedSize.width, workWidth - 48))
+        height = Math.max(minimumHeight, Math.min(oversized ? 740 : savedSize.height, workHeight - 48))
+        DesktopService.setTrayLabels(trayLabels)
+        home.focusMenu(1)
     }
     function play(): void {
         root.go(1)
@@ -73,6 +137,7 @@ ApplicationWindow {
     }
     function stop(): void {
         root.resumeGame=false
+        gameDelay.stop()
         viewer.stopAll()
         Hub.run("stop")
         Hub.set("input", false)
@@ -131,9 +196,9 @@ ApplicationWindow {
         enter: Reveal {}
         exit: Dismiss {}
         popupType: Popup.Item
-        Overlay.modal: Rectangle { radius: Qt.platform.os === "windows" && Window.visibility === Window.Windowed ? 16 : 0; color: "#7608101c" }
+        Overlay.modal: Rectangle { radius: Qt.platform.os === "windows" && Window.visibility === Window.Windowed ? root.cornerRadius : 0; color: "#7608101c" }
         padding: 22
-        background: Rectangle { radius: 18; color: Theme.bg; border.color: Theme.rule }
+        background: Sheet { dark: Theme.dark }
         header: Label { text: switchConsole.title; padding: 22; bottomPadding: 2; font.pixelSize: 19; font.bold: true; color: Theme.ink }
         id: switchConsole
         property int choice: -1
@@ -149,7 +214,7 @@ ApplicationWindow {
         footer: RowLayout {
             Item { Layout.fillWidth: true }
             CmdButton { text: Theme.t("Cancel","キャンセル"); onClicked: switchConsole.reject(); Layout.bottomMargin: 18 }
-            CmdButton { text: Theme.t("Switch","切り替える"); accent: true; onClicked: switchConsole.accept(); Layout.bottomMargin: 18; Layout.rightMargin: 22 }
+            CmdButton { text: Theme.t("Switch","切り替える"); primary: true; onClicked: switchConsole.accept(); Layout.bottomMargin: 18; Layout.rightMargin: 22 }
         }
         onAccepted: { root.stop(); Hub.selectDevice(choice) }
     }
@@ -158,9 +223,9 @@ ApplicationWindow {
         enter: Reveal {}
         exit: Dismiss {}
         popupType: Popup.Item
-        Overlay.modal: Rectangle { radius: Qt.platform.os === "windows" && Window.visibility === Window.Windowed ? 16 : 0; color: "#7608101c" }
+        Overlay.modal: Rectangle { radius: Qt.platform.os === "windows" && Window.visibility === Window.Windowed ? root.cornerRadius : 0; color: "#7608101c" }
         padding: 22
-        background: Rectangle { radius: 18; color: Theme.bg; border.color: Theme.rule }
+        background: Sheet { dark: Theme.dark }
         header: Label { text: change.title; padding: 22; bottomPadding: 2; font.pixelSize: 19; font.bold: true; color: Theme.ink }
         id: change
         property bool toViewer: true
@@ -180,7 +245,7 @@ ApplicationWindow {
                 Item { Layout.fillWidth: true }
                 CmdButton { text: Theme.t("Cancel","キャンセル"); onClicked: change.close() }
                 CmdButton {
-                    accent: true; text: Theme.t("Switch","切り替える")
+                    primary: true; text: Theme.t("Switch","切り替える")
                     onClicked: {
                         change.close()
                         if (change.toViewer) {
@@ -193,12 +258,23 @@ ApplicationWindow {
             }
         }
     }
+    Timer {
+        id: gameDelay
+        interval: 4000
+        onTriggered: {
+            root.resumeGame=true
+            root.readyToLaunch()
+        }
+    }
     Shortcut { sequence: "Ctrl+Shift+F12"; context: Qt.ApplicationShortcut; onActivated: root.stop() }
     Connections {
         target: Hub
         function onPanic(): void { root.stop() }
         function onUpdated(): void {
-            if (Hub.live.state === "confirm") root.go(2)
+            if (Hub.live.state === "confirm") {
+                if (!root.visible) DesktopService.restore()
+                root.go(2)
+            }
             if (root.connectingForFiles && Hub.live.active) root.go(5)
             if (Hub.live.state === "idle" && root.page === 2 && !change.visible)
                 root.connectingForFiles=false
@@ -206,30 +282,21 @@ ApplicationWindow {
         }
         function onGameRequested(): void {
             change.close()
-            root.resumeGame=true
-            root.readyToLaunch()
+            DesktopService.restore()
+            root.go(1)
+            gameDelay.restart()
         }
     }
-    RowLayout {
+    ColumnLayout {
         anchors.fill: parent
         spacing: 0
-        Sidebar {
-            Layout.fillHeight: true
-            Layout.preferredWidth: root.width < 900 ? 68 : 206
-            current: root.page
-            cornerRadius: root.frameRadius
-            streaming: viewer.streaming
-            viewing: viewer.running
-            onNavigate: index => root.go(index)
-            onHalt: root.stop()
-        }
-        Rectangle { Layout.fillHeight: true; implicitWidth: 1; color: Theme.rule }
         StackLayout {
             id: pages
             currentIndex: root.page
             onCurrentIndexChanged: {
                 if (Motion.enabled && root.visible) slide.restart()
             }
+            clip: true
             transform: Translate { id: offset }
             ParallelAnimation {
                 id: slide
@@ -238,8 +305,13 @@ ApplicationWindow {
             }
             Layout.fillHeight: true
             Layout.fillWidth: true
+            Layout.minimumHeight: 0
+            Layout.minimumWidth: 0
             Connection {
+                id: home
                 viewing: viewer.running
+                cornerRadius: root.frameRadius
+                onNavigate: index => root.go(index)
                 onPlay: root.play()
                 onControl: { if (root.waiting) root.go(2); else root.remote(!Hub.live.paired) }
                 onManage: add => devices.show(add)
@@ -253,8 +325,9 @@ ApplicationWindow {
             }
             ViewerPage {
                 id: viewer
+                pageIcon: Qt.resolvedUrl("icons/viewer.svg")
                 dark: Theme.dark
-                japanese: Theme.ja
+                language: Theme.language
                 peer: Hub.cfg.ip
                 volumes: Hub.info.drives
                 hostActive: root.waiting
@@ -280,6 +353,13 @@ ApplicationWindow {
                 }
             }
             SettingsPage {}
+        }
+        MenuDock {
+            visible: root.page !== 0
+            Layout.fillWidth: true
+            current: root.page
+            cornerRadius: root.frameRadius
+            onNavigate: index => root.go(index)
         }
     }
 }

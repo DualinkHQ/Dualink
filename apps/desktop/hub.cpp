@@ -32,14 +32,21 @@ void Hub::loadProfile(int i){
     }
 }
 Hub::Hub(QObject *parent):QObject(parent),host(new Host(&mailbox)){
-    const bool ja=QLocale::system().language()==QLocale::Japanese;
-    resources={{"systemJa",ja},{"platform",Native::capability()},{"keys",outputs()},
+    const QLocale locale=QLocale::system();
+    int language=1;
+    switch(locale.language()){
+        case QLocale::Japanese: language=2; break;
+        case QLocale::Korean: language=3; break;
+        case QLocale::Chinese: language=locale.script()==QLocale::TraditionalHanScript ? 5 : 4; break;
+        default: break;
+    }
+    resources={{"systemLanguage",language},{"platform",Native::capability()},{"keys",outputs()},
         {"dark",QGuiApplication::styleHints()->colorScheme()==Qt::ColorScheme::Dark},
         {"review",qApp->arguments().contains("--review")}};
     connect(QGuiApplication::styleHints(),&QStyleHints::colorSchemeChanged,this,[this](Qt::ColorScheme s){resources["dark"]=s==Qt::ColorScheme::Dark;emit changed();});
-    QVariantMap defaults{{"language",0},{"theme",0},{"quality",62},{"fps",30},{"lowLatency",true},{"auto",true},{"avc",true},
-        {"output",0},{"volume",80},{"audio",false},{"video",false},{"cursor",true},{"region",false},{"panX",50},{"panY",50},
-        {"zoom",1.0},{"left",0},{"top",0},{"cw",800},{"ch",600},{"follow",false},{"source",0},{"speed",1.0},
+    QVariantMap defaults{{"language",0},{"theme",0},{"quality",62},{"fps",30},{"lowLatency",true},{"auto",true},{"avc",false},
+        {"output",0},{"volume",80},{"audio",false},{"video",true},{"cursor",true},{"region",false},{"panX",50},{"panY",50},
+        {"fillScreen",false},{"switchScreens",false},{"zoom",1.0},{"left",0},{"top",0},{"cw",800},{"ch",600},{"follow",false},{"source",0},{"speed",1.0},
         {"dead",25},{"input",false},{"gyro",false},{"invert",false},{"virtual",false},{"focus",""},{"local",""},
         {"ip",""},{"autoAddress",false},{"model",0},{"runtime",""},{"recent",QStringList{}},{"share",""},{"scale",100},{"motion",true},
         {"app0",""},{"app1",""},{"app2",""},{"deviceMode",0},{"knownDevices",QVariantMap{}},
@@ -64,7 +71,8 @@ Hub::Hub(QObject *parent):QObject(parent),host(new Host(&mailbox)){
         auto v=prefs.value(it.key(),it.value());
         data[it.key()]=v.convert(it.value().metaType())?v:it.value();
     }
-    data["input"]=data["video"]=data["audio"]=false;
+    data["input"]=data["audio"]=false;
+    data["video"]=true;
     // Migrate a single authenticated device from builds with separate viewer settings.
     const auto knownHosts=data["knownDevices"].toMap();
     if(data["ip"].toString().isEmpty()&&knownHosts.size()==1){
@@ -74,8 +82,8 @@ Hub::Hub(QObject *parent):QObject(parent),host(new Host(&mailbox)){
             data["autoAddress"]=true;
         }
     }
-    data["source"]=0;data["output"]=0;
-    for(auto bounds:QList<std::tuple<QString,int,int>>{{"language",0,2},{"theme",0,2},{"model",0,2},
+    data["source"]=0;data["output"]=0;data["switchScreens"]=false;
+    for(auto bounds:QList<std::tuple<QString,int,int>>{{"language",0,5},{"theme",0,2},{"model",0,2},
         {"quality",20,90},{"fps",1,60},{"volume",0,100},{"scale",85,145},{"dead",0,100},
         {"deviceMode",0,6},{"lastDevice",-1,5},{"openAngle",0,180}})
         data[std::get<0>(bounds)]=qBound(std::get<1>(bounds),data[std::get<0>(bounds)].toInt(),std::get<2>(bounds));
@@ -95,6 +103,10 @@ Hub::Hub(QObject *parent):QObject(parent),host(new Host(&mailbox)){
         data["autoAddress"]=true;prefs.setValue("autoAddress",true);
         emit changed();
         emit gameRequested();
+    });
+    connect(host,&Host::viewRequested,this,[this](int command){
+        if(!status["active"].toBool() || !data["video"].toBool())return;
+        adjustView(command);
     });
     connect(host,&Host::profile,this,[this](int i){set("profile",i);});
     connect(host,&Host::emergency,this,[this]{set("input",false);emit panic();});
@@ -127,12 +139,18 @@ Hub::Hub(QObject *parent):QObject(parent),host(new Host(&mailbox)){
         }
         if(v!=status){status=std::move(v);emit updated();}
         if(reload)files();
-        if(lost){data["input"]=false;data["video"]=false;data["audio"]=false;sync();}
+        if(lost){
+            data["switchScreens"]=data["input"]=data["audio"]=false;
+            data["video"]=true;
+            sync();
+        }
         capture(status["active"].toBool()&&status["codec"].toInt()!=0&&data["video"].toBool());
     });
     thread.start();
     openDevices();
     refresh();
+    connect(qGuiApp,&QGuiApplication::screenAdded,this,&Hub::refresh);
+    connect(qGuiApp,&QGuiApplication::screenRemoved,this,&Hub::refresh);
     auto timer=new QTimer(this);
     auto cursorTimer=new QTimer(this);
     cursorTimer->setTimerType(Qt::PreciseTimer);
@@ -183,7 +201,8 @@ void Hub::capture(bool on){
 }
 void Hub::refresh(){
     capture(false);
-    data["video"]=false;
+    // Re-enumeration can change the source without a user choice.
+    if(status["active"].toBool())data["video"]=false;
     data["audio"]=false;
     data["output"]=0;
     QStringList drives;
@@ -222,6 +241,8 @@ void Hub::refresh(){
         names={"LAN"};src={"Display 1"};ips={"192.0.2.1"};data["local"]=ips.first();
     }
     data["source"]=0;
+    data["switchScreens"]=false;
+    resources["screenCount"]=screens.size();
     resources["sources"]=src;resources["names"]=names;resources["ips"]=ips;
     resources["outputs"]=Loopback::devices();resources["outputs"]=resources["review"].toBool()?QStringList{"Default"}:resources["outputs"];
     files();sync();
@@ -235,12 +256,57 @@ void Hub::files(){
 }
 void Hub::sync(){
     emit changed();
-    QMetaObject::invokeMethod(host,[h=host,options=data]{h->configure(options);});
+    auto options=data;
+    options["screenCount"]=screens.size();
+    QMetaObject::invokeMethod(host,[h=host,options]{h->configure(options);});
 }
 bool Hub::validAddress(const QString &address) const{
     const QHostAddress ip(address.trimmed());
     return ip.protocol()==QAbstractSocket::IPv4Protocol && ip.isPrivateUse()
         && !ip.isLoopback() && !QNetworkInterface::allAddresses().contains(ip);
+}
+void Hub::adjustView(int command){
+    using V=ViewCommand;
+    const auto cmd=V(command);
+    const int i=data["source"].toInt();
+    switch(cmd){
+    case V::Previous: case V::Next:{
+        const int n=int(screens.size());
+        if(!data["switchScreens"].toBool() || !sharing || data["region"].toBool() ||
+           i<0 || i>=n || n<2)return;
+        const int next=(i+n+(cmd==V::Next?1:-1))%n;
+        if(!screens[next])return;
+        capture(false);
+        data["source"]=next;
+        if(data["input"].toBool() && data["focus"].toString().trimmed().isEmpty())
+            QCursor::setPos(screens[next]->geometry().center());
+        data["panX"]=data["panY"]=50;
+        capture(true);
+        break;
+    }
+    case V::Fit: case V::Fill:
+        data["fillScreen"]=cmd==V::Fill;
+        data["zoom"]=1.;
+        data["follow"]=cmd==V::Fill;
+        data["panX"]=data["panY"]=50;
+        break;
+    case V::Smaller: case V::Larger:
+        if(cmd==V::Larger && data["zoom"].toDouble()==1.)data["follow"]=true;
+        data["zoom"]=qBound(1.,data["zoom"].toDouble()+(cmd==V::Larger ? .5 : -.5),8.);
+        break;
+    case V::Follow:
+        data["follow"]=!data["follow"].toBool();
+        break;
+    case V::Left: case V::Right: case V::Up: case V::Down:{
+        const auto axis=(cmd==V::Up || cmd==V::Down)?"panY":"panX";
+        data["follow"]=false;
+        data[axis]=qBound(0,data[axis].toInt()+(cmd==V::Left||cmd==V::Up?-10:10),100);
+        break;
+    }
+    default:return;
+    }
+    for(auto key:{"zoom","follow","panX","panY","fillScreen"})prefs.setValue(key,data[key]);
+    sync();
 }
 void Hub::set(QString key,QVariant value){
     if(!data.contains(key)&&key!="windows")return;
@@ -250,11 +316,13 @@ void Hub::set(QString key,QVariant value){
         if(!c.isValid())return;
         value=c.name();
     }
+    if(key=="language")value=qBound(0,value.toInt(),5);
     if(key=="profile"){loadProfile(value.toInt());value=profile;}
-    if(key=="source"||key=="windows"){
+    if(key=="region"||key=="source"||key=="windows"||(key=="video"&&!value.toBool()))data["switchScreens"]=false;
+    if(key=="source"){
+        const int index=value.toInt();
+        if(index<0 || index>=screens.size()+windows.size())return;
         capture(false);
-        data["video"]=false;
-        data["audio"]=false;
     }
     if(key=="windows"){data[key]=value;refresh();return;}
     if(key=="local")run("stop");
@@ -275,7 +343,7 @@ void Hub::set(QString key,QVariant value){
     data[key]=value;
     auto path=key;
     if((key.startsWith("mode")&&key!="model")||key.startsWith("key"))path=QString("profiles/%1/").arg(profile)+key;
-    if(key!="video"&&key!="audio"&&key!="input"&&key!="source")prefs.setValue(path,value);
+    if(key!="switchScreens"&&key!="video"&&key!="audio"&&key!="input"&&key!="source")prefs.setValue(path,value);
     if(deviceFields.contains(key))storeDevice();
     if(key=="share"){
         resources["sdNames"]=QStringList{};
@@ -302,6 +370,18 @@ void Hub::choose(QString k,QUrl url){
     if(k=="share" && file.isDir() && !file.isRoot())set(k,file.canonicalFilePath());
     else if(k.startsWith("value") && file.isFile() && file.isExecutable())set(k,file.absoluteFilePath());
 }
+void Hub::setDefaultLabels(const QStringList &labels){
+    if(labels.size()!=12)return;
+    bool different=false;
+    for(int i=0;i<labels.size();++i){
+        const auto key="label"+QString::number(i);
+        // Saving a label explicitly (including an empty one) makes it user data.
+        if(prefs.contains(key)||data[key].toString()==labels[i])continue;
+        data[key]=labels[i];
+        different=true;
+    }
+    if(different)sync();
+}
 void Hub::swapSlots(int a,int b){
     if(a<0||a>11||b<0||b>11)return;
     for(auto key:QStringList{"label","kind","value","icon"}){
@@ -310,4 +390,3 @@ void Hub::swapSlots(int a,int b){
     }
     sync();
 }
-

@@ -1,3 +1,6 @@
+qt_add_executable(release_check release.cpp)
+set_target_properties(release_check PROPERTIES WIN32_EXECUTABLE OFF MACOSX_BUNDLE OFF)
+target_link_libraries(release_check PRIVATE protocol Qt6::Core MbedTLS::mbedcrypto)
 qt_add_executable(session_test test.cpp)
 set_target_properties(session_test PROPERTIES WIN32_EXECUTABLE OFF MACOSX_BUNDLE OFF)
 target_link_libraries(session_test PRIVATE dualink_session Qt6::Test)

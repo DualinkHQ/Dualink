@@ -5,6 +5,8 @@
 #include "viewer.h"
 
 #include <QBuffer>
+#include <QtMath>
+#include <cmath>
 #include <QQuickWindow>
 #include <QSettings>
 #include <QSignalSpy>
@@ -48,6 +50,40 @@ class ViewerTests : public QObject {
     }
 
 private slots:
+    void orbitKeepsMagnification() {
+        dl::console::Spec s;
+        s.width=540; s.height=300; s.preview=true;
+        // With zero yaw both ends of a horizontal LCD line share a depth.
+        // Correct the measured width for perspective to recover camera scale.
+        auto scale = [&](){
+            const auto scene=dl::console::render(s);
+            const auto &plane=scene->plane[1];
+            const auto a=plane.map(QPointF(0,.5)), b=plane.map(QPointF(1,.5));
+            const double pitch=qDegreesToRadians(s.pitch);
+            const double depth=42.7*std::sin(pitch)+.61*std::cos(pitch);
+            return (b.x()-a.x())*(1-depth/610.);
+        };
+        s.yaw=0; s.pitch=0;
+        const auto front=scale();
+        QVERIFY(front>0);
+        for(double tilt:{-35.,25.,60.,75.}){
+            s.pitch=tilt;
+            QVERIFY(qAbs(scale()/front-1)<.001);
+        }
+        s.zoom=1.3;
+        QVERIFY(qAbs(scale()/front-1.3)<.001);
+        // In a portrait viewport, yaw used to cause a second width-based fit.
+        s.width=300; s.height=540; s.pitch=0; s.zoom=1;
+        for(double yaw:{0.,-45.,70.}){
+            s.yaw=yaw;
+            const auto scene=dl::console::render(s);
+            const auto &lcd=scene->plane[1];
+            const auto span=lcd.map(QPointF(.5,1)).y()-lcd.map(QPointF(.5,0)).y();
+            const double depth=.61*std::cos(qDegreesToRadians(yaw));
+            const double expected=.92*s.width/160*63.72/s.height;
+            QVERIFY(qAbs(span*(1-depth/610.)-expected)<.001);
+        }
+    }
     void physicalModels() {
         for (int n=0;n<6;n++) {
             dl::console::Spec spec;
@@ -518,16 +554,28 @@ ApplicationWindow {
         auto *play = window->findChild<QQuickItem *>("viewerPlayback");
         QVERIFY(source && source->isVisible() && play && play->isVisible());
         QCOMPARE(source->property("currentIndex").toInt(),1);
+        auto *priority=window->findChild<QQuickItem *>("viewerPriority");
+        QVERIFY(priority);
+        QVERIFY(QMetaObject::invokeMethod(layout,"activated",Q_ARG(int,2)));
+        QVERIFY(QMetaObject::invokeMethod(priority,"activated",Q_ARG(int,1)));
+        for(int locale:{3,4,5,1,2}){
+            QVERIFY(page->setProperty("language",locale));
+            QTest::qWait(50);
+            QCOMPARE(layout->property("currentIndex").toInt(),2);
+            QCOMPARE(priority->property("currentIndex").toInt(),1);
+        }
+        QVERIFY(QMetaObject::invokeMethod(layout,"activated",Q_ARG(int,0)));
+        QVERIFY(QMetaObject::invokeMethod(priority,"activated",Q_ARG(int,0)));
         // Explicit Off must survive a translation just as the default does.
         source->setProperty("currentIndex",0);
         QVERIFY(QMetaObject::invokeMethod(source,"activated",Q_ARG(int,0)));
-        page->setProperty("japanese",false);
+        page->setProperty("language",1);
         monitor->refreshDevices();
         QTest::qWait(50);
         QCOMPARE(source->property("currentIndex").toInt(),0);
         source->setProperty("currentIndex",1);
         QVERIFY(QMetaObject::invokeMethod(source,"activated",Q_ARG(int,1)));
-        page->setProperty("japanese",true);
+        page->setProperty("language",2);
         monitor->refreshDevices();
         QTRY_COMPARE(source->property("currentIndex").toInt(),1);
         QTRY_VERIFY(play->isEnabled());

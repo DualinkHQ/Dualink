@@ -37,6 +37,7 @@ AccessControlInfo:
     - 1f000000-1f5fffff:r
   ServiceAccessControl:
     - APT:U
+    - am:u
     - cfg:u
     - dsp::DSP
     - fs:USER
@@ -102,8 +103,9 @@ AccessControlInfo:
 SystemControlInfo:
   StackSize: 0x40000
   SaveDataSize: 0K
-  RemasterVersion: 0
+  RemasterVersion: 4
   Dependency:
+    applicationmanager: 0x0004013000001502
     configuration: 0x0004013000001702
     codec: 0x0004013000001802
     audio: 0x0004013000001a02

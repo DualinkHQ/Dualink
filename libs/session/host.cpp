@@ -6,6 +6,7 @@
 #include <QGuiApplication>
 #include <QScreen>
 #include <QCursor>
+#include <QDateTime>
 namespace dl {
 void Host::init(){
     clock.start();
@@ -36,9 +37,10 @@ void Host::configure(QVariantMap options){
         }
     }
     if(input.cfg!=options)input.release();
+    options["pos"]=changed("source") ? QPointF(-1,-1) : cfg.value("pos",QPointF(-1,-1)).toPointF();
     cfg=std::move(options);input.cfg=cfg;
     if(pacing)resetPacing();
-    if(active){if(restart)negotiate();if(refreshLabels)labels();}
+    if(active){if(restart)negotiate();if(refreshLabels)labels();sendViewState();}
 }
 void Host::command(const QString &op,const QString &arg){
     if(op=="stop"){stop();return;}
@@ -105,8 +107,23 @@ void Host::approve(){
         keys.saved=key;keys.temporary.clear();expires=0;emit keyChanged(key);
     }
     state="connected";active=true;lastRx=lastStats=lastTx=now;failures=0;
-    negotiate();labels();
+    if(flags&ClockCapability)tls->send(Type::Clock,number(quint32(QDateTime::currentSecsSinceEpoch())));
+    negotiate();labels();sendViewState();
     if(!cfg["share"].toString().isEmpty())transfer.command(*tls,"list","");
+}
+void Host::sendViewState(){
+    if (!(flags & ViewCapability)) return;
+    const int count=qBound(0,cfg["screenCount"].toInt(),255);
+    const int index=cfg["source"].toInt();
+    QByteArray state(6,0);
+    state[0]=char(index>=0 && index<count ? index+1 : 0);
+    state[1]=char(count);
+    state[2]=char(qBound(10,qRound(cfg["zoom"].toDouble()*10),80));
+    state[3]=char((cfg["follow"].toBool()?1:0) | (cfg["fillScreen"].toBool()?2:0)
+                  | (cfg["switchScreens"].toBool() && !cfg["region"].toBool() && codec && state[0] && count>1 ? 4:0));
+    state[4]=char(qBound(0,cfg["panX"].toInt(),100));
+    state[5]=char(qBound(0,cfg["panY"].toInt(),100));
+    tls->send(Type::ViewState,state);
 }
 void Host::labels(){
     const QStringList symbols={"","♪ ","◆ ","▶ ","→ ","★ "};
@@ -159,7 +176,11 @@ void Host::handle(Message m){
             else input.action(uchar(b[0]));
         }
         break;
-    case Type::Mode:wantsVideo=b[0]==1;input.release();negotiate();break;
+    case Type::Mode:wantsVideo=b[0]==1;input.release();negotiate();sendViewState();break;
+    case Type::View:
+        if ((flags&ViewCapability) && uchar(b[0])<=Byte(ViewCommand::Next))
+            emit viewRequested(uchar(b[0]));
+        break;
     case Type::Game: {
         const auto source=ip;
         stop();

@@ -1,0 +1,3 @@
+#pragma once
+// Public ECDSA P-256 verification key. Never ship the private key.
+namespace dl::release { inline constexpr char publicKey[] = "0423A2EF6AA91E8D07484F6C3522F76C4FE5D7B6D0253832802FAE4964F75455733CC8989D12C7CFCA5BDB2641F6ACE15450B26F1B4560CC251C43C5EF753AE8C0"; }
