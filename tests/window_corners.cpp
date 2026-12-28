@@ -1,10 +1,12 @@
 #include "../apps/desktop/windowcorners.h"
 #include <QGuiApplication>
+#include <QScreen>
 #include <QTest>
 
 class CornerTest : public QObject {
     Q_OBJECT
     static bool correctRegion(QWindow &window, bool rounded) {
+        QCoreApplication::processEvents();
         const auto hwnd = reinterpret_cast<HWND>(window.winId());
         HRGN mask = CreateRectRgn(0, 0, 0, 0);
         if (!mask) return false;
@@ -26,6 +28,9 @@ class CornerTest : public QObject {
                     && PtInRegion(mask, x, y + dy*r);
             }
         }
+        if (!ok)
+            qWarning() << window.visibility() << "pixels" << QSize(w,h) << "radius" << r
+                       << "region" << kind << box.left << box.top << box.right << box.bottom;
         DeleteObject(mask);
         return ok;
     }
@@ -34,18 +39,22 @@ private slots:
         QWindow window;
         window.setFlags(Qt::Window | Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus);
         window.setOpacity(0);
-        window.resize(324, 220);
+        // Keep the normal test windows inside the virtual desktop even at 2x.
+        const auto area = window.screen()->availableGeometry();
+        qInfo() << "work area" << area << "DPR" << window.devicePixelRatio();
+        const QSize normal = area.size().boundedTo({600,420}) * 0.6;
+        window.resize(normal);
         window.showNormal();
         WindowCorners corners(&window, 16);
         QTRY_VERIFY(correctRegion(window, true));
-        window.resize(367, 251);
+        window.resize(normal - QSize(17,13));
         QTRY_VERIFY(correctRegion(window, true));
         window.showMaximized();
         QTRY_VERIFY(correctRegion(window, false));
         window.showNormal();
         QTRY_VERIFY(correctRegion(window, true));
         window.hide();
-        window.resize(420, 292);
+        window.resize(normal + QSize(14,9));
         window.showNormal();
         QTRY_VERIFY(correctRegion(window, true));
         window.showFullScreen();
