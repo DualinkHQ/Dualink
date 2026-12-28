@@ -218,6 +218,10 @@ void App::handle(Action act, int value) {
         selector.confirm();
         focus=0;
         break;
+    case Action::OpenSelector:
+        selector.openNormally();
+        focus=0;
+        break;
     case Action::Discover:
         searching=discovery.open();
         if (!searching) say(word::unavailable);
@@ -467,7 +471,7 @@ void App::run() {
             break;
         }
         tick();
-        if (selector.schedule()) {
+        if (selector.schedule(isNew)) {
             if (online) link.handoff();
             C3D_FrameSync();
             break;

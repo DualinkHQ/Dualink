@@ -80,6 +80,9 @@ void App::compose() {
         if (selector.state()==S::Consent) {
             button(10,177,102,49,Action::Back,tr(word::cancel));
             button(120,177,190,49,Action::Install,tr(word::install),0,true);
+        } else if (selector.state()==S::ChooseHR) {
+            button(120,177,190,49,Action::OpenSelector,tr(word::hrOpen),0,true);
+            button(10,177,102,49,Action::Back,tr(word::back));
         } else if (selector.state()==S::Checking || selector.importing()) {
             button(10,177,300,49,Action::Back,tr(word::cancel));
         } else {
@@ -161,7 +164,7 @@ void App::compose() {
                tr(!gyro?word::noGyro:pref.gyro?word::gyro:word::gyroOff),0,pref.gyro&&gyro);
         button(7,142,150,41,Action::Language,tr(word::languages));
         button(163,142,150,41,Action::Pause,tr(paused?word::enable:word::disable),0,paused);
-        button(7,190,185,43,Action::Game,tr(word::playPC),0,true);
+        button(7,190,185,43,Action::Game,tr(isNew?word::playHRButton:word::playPC),0,true);
         button(199,190,114,43,Action::Disconnect,tr(word::disconnect));
         break;
     }
@@ -185,7 +188,7 @@ void App::drawHome() {
         C2D_DrawCircleSolid(200+d*(i*11-24),106,.1f,2.2f,i<2?edge:game?mint:aqua);
     chevron(200+d*24,106,d,game?mint:aqua);
     label(tr(word::ways),200,179,366,.68f,ink,true);
-    label(tr(game?word::onConsole:word::onPc),200,210,366,.45f,soft,true);
+    label(tr(game?(isNew?word::hrWait:word::onConsole):word::onPc),200,210,366,.45f,soft,true);
 }
 void App::drawSelector() {
     using S=Selector::State;
@@ -211,7 +214,10 @@ void App::drawSelector() {
     label("BootNTR Selector",160,38,270,.60f,ink,true);
     label("NTR-HR   v0.3.9.0    /    "+std::string(tr(word::regular)),160,65,272,.45f,mint,true);
     rect(27,83,266,1,edge);
-    if (state==S::Ready) {
+    if (state==S::ChooseHR) {
+        label(tr(word::hrSetup),160,107,273,.43f,ink,true);
+        label(tr(word::hrPick),160,135,273,.45f,mint,true);
+    } else if (state==S::Ready) {
         label(tr(word::gameHelp[int(S::Ready)]),160,120,276,.44f,aqua,true);
     } else if (state==S::Conflict || state==S::Manual || state==S::Unavailable) {
         label("HOME     >     BootNTR Selector",160,109,267,.47f,ink,true);
@@ -241,7 +247,7 @@ void App::drawButtons() {
             if (game) handheld(b.x+16,b.y+22,.43f,accent);
             else monitor(b.x+14,b.y+24,.42f,accent);
             label(b.caption,b.x+70,b.y+28,191,.60f,ink);
-            label(tr(game?word::playSubtitle:word::pcSubtitle),b.x+70,b.y+54,194,.4f,
+            label(tr(game?(isNew?word::playHR:word::playSubtitle):word::pcSubtitle),b.x+70,b.y+54,194,.4f,
                   game?mint:pale);
             chevron(b.x+b.w-23,b.y+b.h/2,1,accent);
         } else {

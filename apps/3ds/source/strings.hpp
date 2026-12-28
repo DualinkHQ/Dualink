@@ -13,6 +13,12 @@ constexpr Words controlPC{"Control PC","PCを操作する"};
 constexpr Words playPC{"Play on PC","ゲームを映す"};
 constexpr Words pcSubtitle{"Touchpad, panel and files","タッチパッド・パネル・ファイル"};
 constexpr Words playSubtitle{"Stream both screens","上下画面をPCへ配信"};
+constexpr Words playHR{"Set 3.6 HR as default","3.6 HR を既定にして起動"};
+constexpr Words playHRButton{"Play on PC · 3.6 HR","ゲームを映す · 3.6 HR"};
+constexpr Words hrWait{"Leave the buttons untouched for 3 seconds.","ボタンを押さずに約3秒待ちます。"};
+constexpr Words hrOpen{"Open Selector","Selectorを開く"};
+constexpr Words hrSetup{"Finish setup first if prompted.","初回は案内に従って設定します。"};
+constexpr Words hrPick{"Choose 3.6 HR on the version screen.","版の選択画面で「3.6 HR」を選びます。"};
 constexpr Words ways{"Choose a mode","使い方を選択"};
 constexpr Words onPc{"Use this system to control your computer.","この本体からPCをリモート操作します。"};
 constexpr Words onConsole{"View a game running on this system.","この本体で遊ぶゲームをPCに映します。"};
@@ -30,7 +36,8 @@ constexpr Words gameState[] = {
     {"This title ID is in use","同じタイトルIDが使われています"},
     {"SD card space is low","SDカードの空き容量が不足しています"},
     {"Could not finish setup","導入を完了できませんでした"},
-    {"Open from the HOME Menu","HOMEメニューから開いてください"}
+    {"Open from the HOME Menu","HOMEメニューから開いてください"},
+    {"Choose 3.6 HR in Selector","Selectorで「3.6 HR」を選択"}
 };
 constexpr Words gameHelp[] = {
     {"",""},
@@ -44,7 +51,8 @@ constexpr Words gameHelp[] = {
     {"No replacement. Check the existing or pending title.","上書きしません。既存・導入途中の項目を確認します。"},
     {"Free some space, then try again.","空き容量を増やしてから再試行します。"},
     {"Check the SD card and your existing setup.","SDカードと本体の環境を確認します。"},
-    {"This loader cannot switch apps directly.","この環境ではアプリを直接切り替えられません。"}
+    {"This loader cannot switch apps directly.","この環境ではアプリを直接切り替えられません。"},
+    {"No compatible saved preference was available.","自動選択用の設定を確認できませんでした。"}
 };
 constexpr Words gameSend{"Dualink will notify the connected PC and exit.","接続中のPCに通知してDualinkを終了します。"};
 constexpr Words gameManual{"Open the viewer manually on the PC.","PC側でビューアを手動で開いてください。"};

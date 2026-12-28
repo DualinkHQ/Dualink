@@ -2,6 +2,8 @@
 
 ## 0.0.1 (unreleased)
 
+On New 3DS models, Play on PC now selects 3.6 HR in a compatible BootNTR Selector setup. The first change backs up the original preference. First-time setup and unrecognized files use the selector's own menu.
+
 Added a frameless Screens only view for all five flat layouts. Game audio now keeps its selection when the device list changes and starts playback on Windows outputs using a different mix format. PC remote reports sound activity and output errors.
 
 PC remote now targets up to 60 fps in low latency mode. The PC adapts compression to decode feedback and releases stale frames when the console skips ahead. Sent fps, acknowledged fps and frame round trip are visible while sharing.
