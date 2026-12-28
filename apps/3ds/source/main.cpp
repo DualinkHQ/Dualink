@@ -6,9 +6,7 @@
 #include <cstdio>
 #include <cstring>
 #include <malloc.h>
-#ifdef DUALINK_DIRECT
 #include <arpa/inet.h>
-#endif
 
 extern "C" {
 // Software keyboard, libjpeg and the system font all use the application stack.
@@ -102,9 +100,6 @@ void App::pair(std::string ip, bool reconnect) {
     focus=0;
 }
 void App::drop(Words why) {
-#ifdef DUALINK_DIRECT
-    gameView.lost();
-#endif
     resetInput();
     link.disconnect();
     media.reset();
@@ -116,7 +111,7 @@ void App::drop(Words why) {
     focus=0;
     observed=LinkState::Idle;
     pcIndex=0;
-    searching=!home && !gameView.active() && canNetwork && discovery.open();
+    searching=!home && !gameOpen() && canNetwork && discovery.open();
     say(why);
 }
 void App::resetInput() {
@@ -149,12 +144,6 @@ bool App::read(Message &msg) {
         }
         online=true;
         resetInput();
-#ifdef DUALINK_DIRECT
-        if (gameView.connecting()) {
-            gameView.welcome();
-            return true;
-        }
-#endif
         lid.reset();
         reportShell(LidSample::Poll);
         link.send(Type::Mode,{Byte(pref.video)});
@@ -174,7 +163,7 @@ bool App::read(Message &msg) {
     case Type::Settings: case Type::Audio: case Type::Jpeg: case Type::H264:
         return media.consume(msg.type,b,link);
     default:
-        if (gameView.active() && msg.type>=Type::List) {
+        if (gameOpen() && msg.type>=Type::List) {
             if (msg.type==Type::Get || msg.type==Type::Begin || msg.type==Type::List) link.send(Type::Cancel);
             return true;
         }
@@ -209,12 +198,11 @@ void App::handle(Action act, int value) {
         searching=canNetwork && discovery.open();
         break;
     case Action::Back:
-        if (gameView.active()) {
-#ifdef DUALINK_DIRECT
-            if (gameView.connecting()) drop(word::disconnected);
-#endif
-            gameView.cancel();
+        if (gameOpen()) {
+            ntr.cancel();
+            guide.cancel();
             if (online) tab=Tab::Settings;
+            else home=true;
         } else {
             home=true;
             searching=false;
@@ -223,41 +211,34 @@ void App::handle(Action act, int value) {
         focus=0;
         notice.clear();
         break;
-    case Action::Game: {
+    case Action::Game:
+    case Action::Viewer: {
         if (storage.busy()) { say(word::busy); return; }
         resetInput();
         focus=0;
         notice.clear();
-#ifdef DUALINK_DIRECT
-        localAddress.clear();
-        if (canNetwork) {
-            in_addr self{};
-            self.s_addr=static_cast<u32>(gethostid());
-            char address[INET_ADDRSTRLEN]{};
-            if (inet_ntop(AF_INET,&self,address,sizeof address) && usableIP(address))
-                localAddress=address;
+        if (act==Action::Game) {
+            ntr.begin();
+        } else {
+            localAddress.clear();
+            if (canNetwork) {
+                in_addr self{};
+                self.s_addr=static_cast<u32>(gethostid());
+                char address[INET_ADDRSTRLEN]{};
+                if (inet_ntop(AF_INET,&self,address,sizeof address) && usableIP(address))
+                    localAddress=address;
+            }
+            guide.begin();
         }
-        gameView.begin(online);
-#else
-        gameView.begin();
-#endif
         break;
     }
-#ifdef DUALINK_DIRECT
-    case Action::OpenViewer:
-        if (canNetwork && pref.key.size()==32 && usableIP(pref.address)) {
-            gameView.reconnect();
-            pair(pref.address,true);
-        }
-        break;
     case Action::ReturnHome:
-        gameView.exitToHome();
+        guide.exitToHome();
+        if (guide.ready()) link.requestStop();
         break;
-#else
     case Action::Reboot:
         rebootPending=true;
         break;
-#endif
     case Action::Discover:
         searching=discovery.open();
         if (!searching) say(word::unavailable);
@@ -362,7 +343,7 @@ void App::processTouch() {
             pressedAction=buttons[i].act;
             break;
         }
-        if (active<0 && online && !gameView.active() && tab==Tab::Pad && !paused && y>=42 && y<187) {
+        if (active<0 && online && !gameOpen() && tab==Tab::Pad && !paused && y>=42 && y<187) {
             pointing=x<265;
             scrolling=!pointing;
         }
@@ -392,7 +373,7 @@ void App::processTouch() {
     touching=pressed;
 }
 void App::padInput() {
-    if (!online || gameView.active() || paused || tab!=Tab::Pad) return;
+    if (!online || gameOpen() || paused || tab!=Tab::Pad) return;
     u32 mask=held&(extra?0xcfff:0x0fff);
     if (extra) mask|=irrstKeysHeld()&(KEY_ZL|KEY_ZR);
     if ((mask & (KEY_START|KEY_SELECT)) == (KEY_START|KEY_SELECT)) return;
@@ -438,7 +419,8 @@ void App::tick() {
     }
     if (suspend) {
         suspend=false;
-        gameView.cancel();
+        ntr.cancel();
+        guide.cancel();
         discovery.closeSocket();
         searching=false;
         drop(word::disconnected);
@@ -452,19 +434,17 @@ void App::tick() {
         return;
     }
     if (online && now>=lastShell && now-lastShell>=100) reportShell(LidSample::Poll);
-#ifndef DUALINK_DIRECT
-    gameView.advance();
-#endif
+    ntr.advance();
     compose();
     if (!buttons.empty()) {
         if (focus>=int(buttons.size())) focus=0;
-        if (gameView.active() || !online || tab!=Tab::Pad) {
+        if (gameOpen() || !online || tab!=Tab::Pad) {
             int n=buttons.size();
             if (down&(KEY_DUP|KEY_DLEFT)) focus=(focus+n-1)%n;
             if (down&(KEY_DDOWN|KEY_DRIGHT)) focus=(focus+1)%n;
             if (down&KEY_A) handle(buttons[focus].act,buttons[focus].value);
             else if (down&KEY_B) {
-                if (gameView.active()) handle(Action::Back);
+                if (gameOpen()) handle(Action::Back);
                 else if (online) handle(Action::Tab,int(Tab::Pad));
                 else if (observed!=LinkState::Idle) drop(word::disconnected);
                 else if (waitForget) waitForget=false;
@@ -485,7 +465,8 @@ bool App::run() {
         auto &app=*static_cast<App *>(ctx);
         if (event==APTHOOK_ONSLEEP || (event==APTHOOK_ONSUSPEND && !app.keyboardOpen)) {
             app.suspend=true;
-            app.gameView.cancel();
+            app.ntr.cancel();
+            app.guide.cancel();
             app.link.suspendInput();
         }
         // Never treat a HOME transition or network loss as physical closure.
@@ -503,21 +484,15 @@ bool App::run() {
         if (extra) irrstScanInput();
         held=hidKeysHeld();
         down=hidKeysDown();
-        if (observed==LinkState::Idle && !gameView.active() && down&KEY_START) {
+        if (observed==LinkState::Idle && !gameOpen() && down&KEY_START) {
             // Only the explicit in-app exit still owns the display.
             C3D_FrameSync();
             break;
         }
         tick();
-#ifndef DUALINK_DIRECT
         if (rebootPending) { C3D_FrameSync(); break; }
-#endif
-#ifdef DUALINK_DIRECT
-        if (gameView.ready(online)) {
-#else
-        if (gameView.ready()) {
-#endif
-            if (online) link.handoff();
+        if (ntr.ready() || guide.ready()) {
+            if (ntr.ready() && online) link.handoff();
             C3D_FrameSync();
             break;
         }
@@ -537,17 +512,11 @@ int main() {
     auto *memory=static_cast<u32 *>(memalign(0x1000,1024*1024));
     bool sockets=memory && R_SUCCEEDED(socInit(memory,1024*1024));
     bool rng=sockets && R_SUCCEEDED(sslcInit(0));
-#ifndef DUALINK_DIRECT
     bool reboot=false;
-#endif
     if (C3D_Init(C3D_DEFAULT_CMDBUF_SIZE)) {
         if (C2D_Init(2048)) {
             C2D_Prepare();
-#ifndef DUALINK_DIRECT
             { pad::App app(sockets && rng); reboot=app.run(); }
-#else
-            { pad::App app(sockets && rng); app.run(); }
-#endif
             C2D_Fini();
         }
         C3D_Fini();
@@ -556,12 +525,10 @@ int main() {
     if (sockets) socExit();
     free(memory);
     gfxExit();
-#ifndef DUALINK_DIRECT
     // A failed load after boot services were patched needs a clean console.
     if (reboot && R_SUCCEEDED(ptmSysmInit())) {
         PTMSYSM_RebootAsync(0);
         ptmSysmExit();
     }
-#endif
     return 0;
 }

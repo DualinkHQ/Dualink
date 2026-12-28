@@ -4,23 +4,15 @@
 #include "storage.hpp"
 #include "strings.hpp"
 #include "lid.hpp"
-#ifdef DUALINK_DIRECT
-#include "viewer_handoff.hpp"
-#else
 #include "ntr_launch.hpp"
-#endif
+#include "viewer_guide.hpp"
 
 namespace pad {
 enum class Action {
     None, Discover, Manual, Pair, Retry, Reconnect, Forget, Language, PrevPC, NextPC, Disconnect,
     Tab, Left, Right, Drag, Keyboard, Run, Page, SwitchSource, ChooseFile,
     CopyFile, Refresh, Stop, Profile, ToggleMode, Mute, Gyro, Pause,
-    Control, Game, Back,
-#ifdef DUALINK_DIRECT
-    OpenViewer, ReturnHome
-#else
-    Reboot
-#endif
+    Control, Game, Viewer, Back, ReturnHome, Reboot
 };
 enum class Tab { Pad, Panel, Files, Settings };
 struct Button {
@@ -40,12 +32,9 @@ class App {
     Discovery discovery;
     Media media;
     LidTracker lid;
-#ifdef DUALINK_DIRECT
-    ViewerHandoff gameView;
+    NtrLaunch ntr;
+    ViewerGuide guide;
     std::string localAddress;
-#else
-    NtrLaunch gameView;
-#endif
     std::vector<Button> buttons;
     std::string labels[12], status, target, notice, model;
     bool isNew{}, gyro{}, extra{}, batteryService{}, online{}, searching{}, waitForget{}, fromSD{}, paused{};
@@ -61,6 +50,7 @@ class App {
     Tab tab{Tab::Pad};
     LinkState observed{LinkState::Idle};
     const char *tr(Words pair) const { return pair(pref.japanese); }
+    bool gameOpen() const { return ntr.active() || guide.active(); }
     void say(Words pair);
     void save();
     void pair(std::string address, bool reconnect);

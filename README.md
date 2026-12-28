@@ -52,4 +52,4 @@ More details: [Viewer](docs/viewer.md), [handheld](apps/3ds/README.md), [handhel
 
 The desktop application and shared protocol are [MIT](LICENSE). The handheld application is [GPL-2.0-only](apps/3ds/LICENSING.md). Third-party terms are in [licenses](licenses) and the [handheld notices](apps/3ds/third_party/NOTICE.md).
 
-The optional [Direct test build](apps/3ds/README.md#direct-test-build) opens the PC viewer for an existing stream without the NTR-HR loader. It cannot start NTR-HR after a cold boot.
+The handheld app includes **Play on PC**, which loads the bundled NTR-HR 3.6 HR and returns to HOME, and a local **Game viewer** guide that shows the console IP for an existing stream. Return to HOME exits without reconnecting. Loading NTR-HR requires Luma3DS v13+ with the 3GX loader.

@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""Cross-check both packages against the exact build inputs. No signature claim."""
-import argparse
+"""Cross-check the package against the exact build inputs. No signature claim."""
 import hashlib
 from pathlib import Path
 import re
@@ -9,10 +8,6 @@ import subprocess
 import tempfile
 
 root = Path("build")
-parser = argparse.ArgumentParser()
-parser.add_argument("--direct", action="store_true")
-args = parser.parse_args()
-outdir = root/"direct" if args.direct else root
 title = "000400000fd41b00"
 
 def check(ok, reason):
@@ -20,8 +15,7 @@ def check(ok, reason):
         raise RuntimeError(reason)
 
 def artifact(ext):
-    directory = root if ext in ("smdh", "bnr") else outdir
-    return (directory / f"Dualink.{ext}").read_bytes()
+    return (root / f"Dualink.{ext}").read_bytes()
 
 elf = artifact("elf")
 check(elf[:6] == b"\x7fELF\x01\x01", "expected ELF32 little-endian")
@@ -64,7 +58,7 @@ with tempfile.TemporaryDirectory(dir=root) as temporary:
     exheader = base/"exheader.bin"
     report = subprocess.run([str(root/"tools/ctrtool"), "--exefsdir="+str(extracted),
                              "--exheader="+str(exheader), "--logo="+str(logo),
-                             "--decompresscode", str(outdir/"Dualink.cia")],
+                             "--decompresscode", str(root/"Dualink.cia")],
                             check=True, capture_output=True, text=True).stdout
     check(re.search(r"RomFS size:\s+0x0+\b",report,re.I), "Unexpected RomFS in CIA")
     for pattern in (r"CiaHeader:", r"TitleId:\s+"+title, r"Program id:\s+"+title,
@@ -73,7 +67,7 @@ with tempfile.TemporaryDirectory(dir=root) as temporary:
                     r"Direct SDMC", r"soc:U", r"ssl:C", r"mvd:STD", r"dsp::DSP"):
         check(re.search(pattern,report,re.I), "CIA metadata mismatch: "+pattern)
     check(not re.search(r"am:(u|net|sys)\b", report), "Unexpected AM service")
-    check(bool(re.search(r"\bptm:sysm\b", report)) != args.direct, "Unexpected ptm:sysm access")
+    check(bool(re.search(r"\bptm:sysm\b", report)), "Missing ptm:sysm access")
     expected_logo = (root/"prebuilt_homebrew_logo-padded.lz11").read_bytes()
     check(logo.is_file() and len(expected_logo) == 0x2000 and logo.read_bytes() == expected_logo,
           "CIA launch logo missing or altered")
@@ -86,22 +80,12 @@ with tempfile.TemporaryDirectory(dir=root) as temporary:
     calls = system_calls(exheader.read_bytes())
     payloads = sorted(Path("assets/ntr").glob("ntr.hr.*.bin"))
     check(len(payloads) == 7, "Expected seven NTR-HR payloads")
-    if args.direct:
-        check(not (loader_calls & calls), "Unexpected loader system calls")
-        check(b"ntr.hr.boot.bin" not in code and b"ntr.hr.boot.bin" not in binary,
-              "NTR loader data present")
-        check(all(payload.read_bytes() not in code and payload.read_bytes() not in binary
-                  for payload in payloads), "NTR payload present in Direct build")
-        check(b"Open viewer on PC" in code, "Viewer handoff missing")
-        symbols = (outdir/"Dualink.map").read_text()
-        check("ntr_launcher.o" not in symbols and "ntr_launch.o" not in symbols,
-              "NTR loader linked")
-    else:
-        check(loader_calls <= calls, "Loader system calls missing")
-        check(b"ntr.hr.boot.bin" in code, "NTR loader data missing")
-        check(all(payload.read_bytes() in code and payload.read_bytes() in binary
-                  for payload in payloads), "NTR payload missing from standard build")
-        check(b"Open viewer on PC" not in code, "Unexpected viewer handoff in standard build")
+    check(loader_calls <= calls, "Loader system calls missing")
+    check(b"ntr.hr.boot.bin" in code, "NTR loader data missing")
+    check(all(payload.read_bytes() in code and payload.read_bytes() in binary
+              for payload in payloads), "NTR payload missing from build")
+    check(b"Return to HOME" in code and b"Back to Dualink" in code, "Viewer guide missing")
+    check(b"Open viewer on PC" not in code, "Legacy PC viewer request present")
     for address, segment, _ in segments:
         check(code[address:address+len(segment)]==segment,"CIA code and ELF disagree")
 
@@ -111,4 +95,4 @@ for extension in ("3dsx","cia"):
     data=artifact(extension)
     lines.append(f"{hashlib.sha256(data).hexdigest()}  Dualink.{extension}")
     print(f"Dualink.{extension}  {len(data)} bytes")
-(outdir/"SHA256SUMS").write_text("\n".join(lines)+"\n",encoding="ascii")
+(root/"SHA256SUMS").write_text("\n".join(lines)+"\n",encoding="ascii")

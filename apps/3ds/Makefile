@@ -22,13 +22,11 @@ NTR_OBJECTS := $(patsubst source/ntr/%.c,build/ntr/%.o,$(NTR_C)) \
                $(patsubst source/ntr/%.cpp,build/ntr/%.o,$(wildcard source/ntr/*.cpp)) \
                $(patsubst source/ntr/%.s,build/ntr/%.o,$(NTR_S))
 OBJECTS := $(patsubst source/%.cpp,build/%.o,$(wildcard source/*.cpp)) $(NTR_OBJECTS)
-DIRECT_OBJECTS := $(patsubst build/%.o,build/direct/%.o,$(filter-out build/ntr_launch.o $(NTR_OBJECTS),$(OBJECTS)))
 LDFLAGS := $(ARM) -specs=3dsx.specs -Wl,-Map,build/Dualink.map -L$(TLS)/library -L$(PORT)/lib -L$(CTR)/lib
 LIBS := -lmbedtls -lmbedcrypto -lturbojpeg -lcitro2d -lcitro3d -lctru -lm
 
-.PHONY: all direct cia verify
+.PHONY: all cia verify
 all: build/Dualink.3dsx
-direct: build/direct/Dualink.3dsx
 
 build/.prepared: tools/prepare.py assets/probe.h264
 	python3 tools/prepare.py
@@ -55,14 +53,6 @@ build/ntr/%.o: source/ntr/%.s
 
 build/ntr/ntr_payloads.o: $(NTR_PAYLOADS)
 
-build/direct/%.o: source/%.cpp $(TLS)/library/libmbedtls.a
-	mkdir -p build/direct
-	arm-none-eabi-g++ $(CXXFLAGS) -DDUALINK_DIRECT -c $< -o $@
-
-build/direct/Dualink.elf: $(DIRECT_OBJECTS) Makefile
-	arm-none-eabi-g++ $(subst build/Dualink.map,build/direct/Dualink.map,$(LDFLAGS)) $(DIRECT_OBJECTS) $(LIBS) -o $@
-	arm-none-eabi-size $@
-
 build/Dualink.elf: $(OBJECTS) Makefile
 	arm-none-eabi-g++ $(LDFLAGS) $(OBJECTS) $(LIBS) -o $@
 	arm-none-eabi-size $@
@@ -73,15 +63,10 @@ build/Dualink.smdh: assets/icon.png build/.prepared
 build/Dualink.3dsx: build/Dualink.elf build/Dualink.smdh
 	3dsxtool $< $@ --smdh=build/Dualink.smdh
 
-build/direct/Dualink.3dsx: build/direct/Dualink.elf build/Dualink.smdh
-	3dsxtool $< $@ --smdh=build/Dualink.smdh
-
 cia: all
 	python3 tools/package.py
 
-verify: cia direct
+verify: cia
 	python3 tools/verify.py
-	python3 tools/package.py --direct
-	python3 tools/verify.py --direct
 
--include $(OBJECTS:.o=.d) $(DIRECT_OBJECTS:.o=.d)
+-include $(OBJECTS:.o=.d)
