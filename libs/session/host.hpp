@@ -6,7 +6,37 @@
 #include <QUdpSocket>
 #include <QTimer>
 #include <QPointer>
+#include <deque>
 namespace dl {
+// At most two independent pictures are in flight. A decoded frame implies
+// that all older ones have either been decoded or discarded by Link::deliver.
+struct VideoWindow {
+    std::deque<qint64> sent;
+    qint64 due=0;
+    int rate=0,turnaround=-1;
+    bool ready(qint64 now,int target) const {
+        return sent.size()<2 && (target!=rate || now*target>=due);
+    }
+    void push(qint64 now,int target) {
+        sent.push_back(now);
+        // Deadlines in 1/target milliseconds. Preserve fractional periods
+        // across timer ticks but never send a burst after a long hold.
+        const auto current=now*target;
+        if(rate!=target || current-due>=500)due=current;
+        rate=target;
+        due+=1000;
+    }
+    int acknowledge(quint32 stamp,qint64 now) {
+        for(int i=0;i<int(sent.size());++i){
+            if(quint32(sent[i])!=stamp)continue;
+            const int ms=int(now-sent[i]);
+            turnaround=turnaround<0?ms:(3*turnaround+ms+2)/4;
+            sent.erase(sent.begin(),sent.begin()+i+1);
+            return i;
+        }
+        return -1;
+    }
+};
 class Host : public QObject {
     Q_OBJECT
 public:
@@ -31,9 +61,11 @@ private:
     void disconnectPeer(QString reason);
     void stats();
     void sendFrame();
+    void resetPacing();
     void streamAudio();
     void labels();
     QTcpServer *server=nullptr;
+    QTimer *timer=nullptr;
     QUdpSocket *udp=nullptr;
     QPointer<QTcpSocket> socket;
     std::unique_ptr<Transport> tls;
@@ -46,8 +78,11 @@ private:
     Loopback loopback;
     Encoder encoder;
     QString state="idle",detail,device,ip,system;
-    qint64 now=0,expires=0,connected=0,lastRx=0,lastTx=0,lastStats=0,lastDiscovery=-2000,lastFrame=0,lastReport=0,lastAudio=0;
-    int failures=0,flags=0,battery=255,codec=0,quality=60,outstanding=0,frames=0,fps=0,rtt=-1,skips=0;
+    qint64 now=0,expires=0,connected=0,lastRx=0,lastTx=0,lastStats=0,lastDiscovery=-2000,lastReport=0,lastAudio=0;
+    VideoWindow video;
+    int failures=0,flags=0,battery=255,codec=0,quality=60,frames=0,fps=0,rtt=-1,skips=0;
+    int decoded=0,decodedFps=0,target=20,meanBytes=0,tuneCount=0,omitted=0;
+    bool fast=false,reduceDetail=false;
     double encodeMs=0;
     bool active=false,pending=false,wantsVideo=true,forceJpeg=false,sound=false;
     int lid=-1;

@@ -6,6 +6,8 @@ Dualink connects a PC and a Nintendo 3DS on a trusted LAN. The desktop app has a
 
 Try **Game viewer → 3D device**. The [console view](docs/console.md) puts live screens on one of six rotating models. Set the two case colors, choose a lid angle, or use a transparent device-only window. On Controller, click a physical button to edit the PC assignment. Use matching desktop and handheld builds for open/closed reporting.
 
+**PC remote → Low latency** is enabled by default. It targets up to 60 fps, adapting compression and detail on the PC. During sharing, compare the sent and decoded rates. Frame round trip includes encoding, transport, decoding and the reply, excluding the display refresh. Turn off Low latency for manual limits. Actual rates depend on capture, Wi-Fi and console performance.
+
 **0.0.1** is an unreleased, unsigned test build. An earlier build displayed both screens from a New 3DS XL. The new launcher handoff and installation flow still need device testing. See the [verification log](docs/verification.md) and [protocol](docs/wire.md).
 
 Controller keeps the 3D controls next to the selected mapping. Edit both shortcut pages in Action panel. In Files, choose a PC folder, connect a console and drag files between the two lists or use the directional transfer button. The PC folder can be changed without reconnecting. Only direct children are shared.
