@@ -2,6 +2,8 @@
 
 ## 0.0.1 (unreleased)
 
+Fixed white patches at the rounded corners of the Windows main window. The window outline follows resizing and display scaling, and expands to a rectangle when maximized or full screen.
+
 On New 3DS models, Play on PC now selects 3.6 HR in a compatible BootNTR Selector setup. The first change backs up the original preference. First-time setup and unrecognized files use the selector's own menu.
 
 Added a frameless Screens only view for all five flat layouts. Game audio now keeps its selection when the device list changes and starts playback on Windows outputs using a different mix format. PC remote reports sound activity and output errors.
