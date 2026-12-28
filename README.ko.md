@@ -8,7 +8,7 @@ Dualink는 **무료 오픈 소스 앱**입니다. 같은 네트워크에서 3DS�
 
 [다운로드 페이지](https://dualink.riyo.me/ko/download/)에서 Windows x64용 설치 파일과 3DS용 파일을 받으세요. HOME 메뉴에서 실행하려면 CIA를, Homebrew Launcher를 사용한다면 3DSX를 선택하세요. Windows에서 처음 실행하면 영어로 설정 화면이 열립니다. **Language → 한국어**를 선택하세요.
 
-내장 NTR-HR 로더와 CIA 업데이트는 실기기 검증이 필요합니다. [검증 기록](docs/verification.md) · [통신 규격](docs/wire.md)
+[검증 기록](docs/verification.md) · [통신 규격](docs/wire.md)
 
 ## 시작하기
 

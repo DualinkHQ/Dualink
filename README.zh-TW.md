@@ -8,7 +8,7 @@ Dualink 是一款**免費且開放原始碼**的應用程式。您可以在 PC �
 
 請到[下載頁面](https://dualink.riyo.me/zh-tw/download/)取得 Windows x64 安裝程式及 3DS 版。從 HOME 選單啟動請選 CIA，使用 Homebrew Launcher 請選 3DSX。Windows 初次設定時會顯示英文，在 **Language** 選擇 **繁體中文** 即可切換。
 
-內建的 NTR-HR 載入器與 CIA 更新仍需實機驗證。[驗證記錄](docs/verification.md) · [通訊協定](docs/wire.md)
+[驗證記錄](docs/verification.md) · [通訊協定](docs/wire.md)
 
 ## 開始使用
 
