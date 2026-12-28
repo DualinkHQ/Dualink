@@ -2,6 +2,8 @@
 
 ## 0.0.1 (unreleased)
 
+Added a frameless Screens only view for all five flat layouts. Game audio now keeps its selection when the device list changes and starts playback on Windows outputs using a different mix format. PC remote reports sound activity and output errors.
+
 PC remote now targets up to 60 fps in low latency mode. The PC adapts compression to decode feedback and releases stale frames when the console skips ahead. Sent fps, acknowledged fps and frame round trip are visible while sharing.
 
 Added an optional local packaging step for one-time game streaming setup with a verified, user-supplied BootNTR Selector. Standard builds exclude it.

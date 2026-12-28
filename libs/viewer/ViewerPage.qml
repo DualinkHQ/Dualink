@@ -116,21 +116,39 @@ Item {
             session.refreshDevices()
         options.open()
     }
+    function openSound(): void {
+        openSettings()
+        options.soundTab()
+    }
     function showDevice(): void {
         session.arm(false)
         layout.currentIndex = 5
     }
     function deviceOnly(): void {
+        showDevice()
+        hideUi()
+    }
+    function hideUi(): void {
         const host = page.Window.window
         if (!host || !host.visible || floating.visible)
             return
-        showDevice()
+        session.arm(false)
         options.close()
         topView.hide()
         bottomView.hide()
         floating.previousState = host.visibility
-        floating.width = Math.max(320, Math.min(geometry.deviceWidth, page.Screen.width - 32))
-        floating.height = Math.max(280, Math.min(geometry.deviceHeight, page.Screen.height - 68))
+        floating.mode = layout.currentIndex
+        const maxW = page.Screen.desktopAvailableWidth - 32
+        const maxH = page.Screen.desktopAvailableHeight - 32
+        if (floating.mode === 5) {
+            floating.width = Math.min(geometry.deviceWidth, maxW)
+            floating.height = Math.min(geometry.deviceHeight, maxH)
+        } else {
+            const ratio = standalone.contentRatio
+            const preferred = Number(geometry.cleanWidths[floating.mode]) || 800
+            floating.width = Math.max(floating.minimumWidth, Math.round(Math.min(preferred, maxW, maxH * ratio)))
+            floating.height = Math.round(floating.width / ratio)
+        }
         floating.x = host.x + (host.width - floating.width) / 2
         floating.y = host.y + (host.height - floating.height) / 2
         floating.showNormal()
@@ -143,8 +161,14 @@ Item {
         if (!floating.visible)
             return
         session.arm(false)
-        geometry.deviceWidth = floating.width
-        geometry.deviceHeight = floating.height
+        if (floating.mode === 5) {
+            geometry.deviceWidth = floating.width
+            geometry.deviceHeight = floating.height
+        } else {
+            const widths = geometry.cleanWidths.slice()
+            widths[floating.mode] = floating.width
+            geometry.cleanWidths = widths
+        }
         const host = page.Window.window
         if (host) {
             if (floating.previousState === Window.Maximized)
@@ -247,6 +271,13 @@ Item {
         localIp: page.localIp
         onAddressEdited: value => page.applyAddress(value)
         onEditNetwork: { options.close(); page.editNetwork() }
+        liveSession: page.running && !page.demo
+        onReconnectSound: {
+            if (!liveSession || session.movie === 1) return
+            const config = options.configuration()
+            session.start(config)
+            options.close()
+        }
         modern: page.newModel
         monitor: session
     }
@@ -255,6 +286,7 @@ Item {
         category: "viewer/layout"
         property int deviceWidth: 680
         property int deviceHeight: 720
+        property var cleanWidths: [960, 550, 1100, 800, 640]
         property alias mode: layout.currentIndex
         property alias topWidth: topView.width
         property alias topHeight: topView.height
@@ -289,14 +321,16 @@ Item {
     Window {
         id: floating
         objectName: "deviceOnlyWindow"
+        property int mode: 5
         property int previousState: Window.Windowed
         transientParent: null
         title: "Dualink · " + (page.demo ? "DEMO" : session.armed
-            ? page.label("Luma input enabled", "Luma 入力中") : page.label("Device only", "本体のみ"))
+            ? page.label("Luma input enabled", "Luma 入力中")
+            : mode === 5 ? page.label("Device only", "本体のみ") : page.label("Screens only", "映像のみ"))
         flags: Qt.Window | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint
         color: "transparent"
-        minimumWidth: 320
-        minimumHeight: 280
+        minimumWidth: mode === 5 ? 320 : Math.ceil(Math.max(224, 120 * standalone.contentRatio))
+        minimumHeight: mode === 5 ? 280 : Math.round(minimumWidth / standalone.contentRatio)
         Component.onCompleted: session.watchWindow(floating)
         onClosing: event => {
             event.accepted = false
@@ -305,13 +339,14 @@ Item {
         onActiveChanged: if (!active) session.arm(false)
         ViewerStage {
             id: standalone
+            objectName: "cleanStage"
             anchors.fill: parent
             monitor: session
             visible: floating.visible
             focus: true
             filterMode: options.filterMode
-            swapped: false
-            layoutMode: 5
+            swapped: options.swapped
+            layoutMode: floating.mode
             deviceVisual: consoleVisual
         }
         MouseArea {
@@ -445,6 +480,15 @@ Item {
                 color: page.muted
             }
             VButton {
+                objectName: "viewerSound"
+                symbol: options.muted || session.audio === 0 && page.running ? "volume-x" : "volume-2"
+                dark: page.dark
+                text: page.large ? page.label("Sound", "音声") : ""
+                Accessible.name: page.label("Game audio", "ゲーム音声")
+                hint: page.running ? options.audioStatus : Accessible.name
+                onClicked: page.openSound()
+            }
+            VButton {
                 objectName: "viewerSettings"
                 symbol: "settings"
                 dark: page.dark
@@ -555,12 +599,13 @@ Item {
             }
             VButton {
                 objectName: "onlyConsole"
-                visible: page.deviceSelected
                 dark: page.dark
-                text: page.label("Device only", "本体のみ")
-                hint: page.label("Right drag to move · Left drag to rotate · Wheel to resize · Esc or F11 to return",
+                text: page.deviceSelected ? page.label("Device only", "本体のみ") : page.label("Screens only", "映像のみ")
+                hint: page.deviceSelected ? page.label("Right drag to move · Left drag to rotate · Wheel to resize · Esc or F11 to return",
                                  "右ドラッグで移動 · 左ドラッグで回転 · ホイールで拡大縮小 · Esc または F11 で戻る")
-                onClicked: page.deviceOnly()
+                    : page.label("Hide the UI · Right drag to move · Wheel to resize · Esc or F11 to return",
+                                 "UI を隠す · 右ドラッグで移動 · ホイールで拡大縮小 · Esc または F11 で戻る")
+                onClicked: page.hideUi()
             }
             Item { Layout.fillWidth: true }
             VButton {

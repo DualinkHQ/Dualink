@@ -18,6 +18,10 @@ Item {
     readonly property real w2: first ? 400 : 320
     readonly property real gap: both ? Math.min(width, height) * 0.024 : 0
     readonly property real scale2: layoutMode === 0 ? 0.60 : 1.0
+    // The gap is 2.4% of the short side. Keep the detached window tight
+    // around the same layout, including the smaller screen in Focus.
+    readonly property real contentRatio: vertical ? 400 / (480 + 400 * 0.024)
+        : (w1 + (both ? w2 * scale2 + 240 * 0.024 : 0)) / 240
     readonly property real unit: vertical ? Math.min((height - gap) / 480, width / 400)
                                   : Math.min(height / 240, (width - gap) / (w1 + (both ? w2 * scale2 : 0)))
     readonly property real extent: unit * (w1 + (both ? w2 * scale2 : 0)) + gap
@@ -40,6 +44,7 @@ Item {
     }
 
     ViewerSurface {
+        objectName: "primarySurface"
         visible: !stage.device
         width: stage.unit * stage.w1
         height: stage.unit * 240
@@ -57,6 +62,7 @@ Item {
         sourceComponent: stage.deviceVisual
     }
     ViewerSurface {
+        objectName: "secondarySurface"
         visible: stage.both
         width: stage.unit * stage.w2 * stage.scale2
         height: stage.unit * 240 * stage.scale2

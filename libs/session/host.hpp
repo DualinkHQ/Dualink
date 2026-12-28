@@ -87,5 +87,6 @@ private:
     bool active=false,pending=false,wantsVideo=true,forceJpeg=false,sound=false;
     int lid=-1;
     qint64 bytes=0,kbps=0,lastTune=0;
+    qint64 lastSound=-1;
 };
 }
