@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 #include "ui.hpp"
 #include "safety.hpp"
 #include <mbedtls/platform_util.h>
@@ -5,6 +6,9 @@
 #include <cstdio>
 #include <cstring>
 #include <malloc.h>
+#ifdef DUALINK_DIRECT
+#include <arpa/inet.h>
+#endif
 
 extern "C" {
 // Software keyboard, libjpeg and the system font all use the application stack.
@@ -98,6 +102,9 @@ void App::pair(std::string ip, bool reconnect) {
     focus=0;
 }
 void App::drop(Words why) {
+#ifdef DUALINK_DIRECT
+    gameView.lost();
+#endif
     resetInput();
     link.disconnect();
     media.reset();
@@ -109,7 +116,7 @@ void App::drop(Words why) {
     focus=0;
     observed=LinkState::Idle;
     pcIndex=0;
-    searching=!home && !selector.active() && canNetwork && discovery.open();
+    searching=!home && !gameView.active() && canNetwork && discovery.open();
     say(why);
 }
 void App::resetInput() {
@@ -142,6 +149,12 @@ bool App::read(Message &msg) {
         }
         online=true;
         resetInput();
+#ifdef DUALINK_DIRECT
+        if (gameView.connecting()) {
+            gameView.welcome();
+            return true;
+        }
+#endif
         lid.reset();
         reportShell(LidSample::Poll);
         link.send(Type::Mode,{Byte(pref.video)});
@@ -161,7 +174,7 @@ bool App::read(Message &msg) {
     case Type::Settings: case Type::Audio: case Type::Jpeg: case Type::H264:
         return media.consume(msg.type,b,link);
     default:
-        if (selector.active() && msg.type>=Type::List) {
+        if (gameView.active() && msg.type>=Type::List) {
             if (msg.type==Type::Get || msg.type==Type::Begin || msg.type==Type::List) link.send(Type::Cancel);
             return true;
         }
@@ -196,8 +209,11 @@ void App::handle(Action act, int value) {
         searching=canNetwork && discovery.open();
         break;
     case Action::Back:
-        if (selector.active()) {
-            selector.cancel();
+        if (gameView.active()) {
+#ifdef DUALINK_DIRECT
+            if (gameView.connecting()) drop(word::disconnected);
+#endif
+            gameView.cancel();
             if (online) tab=Tab::Settings;
         } else {
             home=true;
@@ -207,21 +223,46 @@ void App::handle(Action act, int value) {
         focus=0;
         notice.clear();
         break;
-    case Action::Game:
+    case Action::Game: {
         if (storage.busy()) { say(word::busy); return; }
         resetInput();
         focus=0;
         notice.clear();
-        selector.begin();
+#ifdef DUALINK_DIRECT
+        localAddress.clear();
+        if (canNetwork) {
+            in_addr self{};
+            self.s_addr=static_cast<u32>(gethostid());
+            char address[INET_ADDRSTRLEN]{};
+            if (inet_ntop(AF_INET,&self,address,sizeof address) && usableIP(address))
+                localAddress=address;
+        }
+        gameView.begin(online);
+#else
+        gameView.begin();
+#endif
         break;
+    }
+#ifdef DUALINK_DIRECT
+    case Action::OpenViewer:
+        if (canNetwork && pref.key.size()==32 && usableIP(pref.address)) {
+            gameView.reconnect();
+            pair(pref.address,true);
+        }
+        break;
+    case Action::ReturnHome:
+        gameView.exitToHome();
+        break;
+#else
     case Action::Install:
-        selector.confirm();
+        gameView.confirm();
         focus=0;
         break;
     case Action::OpenSelector:
-        selector.openNormally();
+        gameView.openNormally();
         focus=0;
         break;
+#endif
     case Action::Discover:
         searching=discovery.open();
         if (!searching) say(word::unavailable);
@@ -326,7 +367,7 @@ void App::processTouch() {
             pressedAction=buttons[i].act;
             break;
         }
-        if (active<0 && online && !selector.active() && tab==Tab::Pad && !paused && y>=42 && y<187) {
+        if (active<0 && online && !gameView.active() && tab==Tab::Pad && !paused && y>=42 && y<187) {
             pointing=x<265;
             scrolling=!pointing;
         }
@@ -356,7 +397,7 @@ void App::processTouch() {
     touching=pressed;
 }
 void App::padInput() {
-    if (!online || selector.active() || paused || tab!=Tab::Pad) return;
+    if (!online || gameView.active() || paused || tab!=Tab::Pad) return;
     u32 mask=held&(extra?0xcfff:0x0fff);
     if (extra) mask|=irrstKeysHeld()&(KEY_ZL|KEY_ZR);
     if ((mask & (KEY_START|KEY_SELECT)) == (KEY_START|KEY_SELECT)) return;
@@ -402,7 +443,7 @@ void App::tick() {
     }
     if (suspend) {
         suspend=false;
-        selector.cancel();
+        gameView.cancel();
         discovery.closeSocket();
         searching=false;
         drop(word::disconnected);
@@ -416,17 +457,19 @@ void App::tick() {
         return;
     }
     if (online && now>=lastShell && now-lastShell>=100) reportShell(LidSample::Poll);
-    selector.advance();
+#ifndef DUALINK_DIRECT
+    gameView.advance();
+#endif
     compose();
     if (!buttons.empty()) {
         if (focus>=int(buttons.size())) focus=0;
-        if (selector.active() || !online || tab!=Tab::Pad) {
+        if (gameView.active() || !online || tab!=Tab::Pad) {
             int n=buttons.size();
             if (down&(KEY_DUP|KEY_DLEFT)) focus=(focus+n-1)%n;
             if (down&(KEY_DDOWN|KEY_DRIGHT)) focus=(focus+1)%n;
             if (down&KEY_A) handle(buttons[focus].act,buttons[focus].value);
             else if (down&KEY_B) {
-                if (selector.active()) handle(Action::Back);
+                if (gameView.active()) handle(Action::Back);
                 else if (online) handle(Action::Tab,int(Tab::Pad));
                 else if (observed!=LinkState::Idle) drop(word::disconnected);
                 else if (waitForget) waitForget=false;
@@ -447,7 +490,7 @@ void App::run() {
         auto &app=*static_cast<App *>(ctx);
         if (event==APTHOOK_ONSLEEP || (event==APTHOOK_ONSUSPEND && !app.keyboardOpen)) {
             app.suspend=true;
-            app.selector.cancel();
+            app.gameView.cancel();
             app.link.suspendInput();
         }
         // Never treat a HOME transition or network loss as physical closure.
@@ -465,13 +508,17 @@ void App::run() {
         if (extra) irrstScanInput();
         held=hidKeysHeld();
         down=hidKeysDown();
-        if (observed==LinkState::Idle && !selector.active() && down&KEY_START) {
+        if (observed==LinkState::Idle && !gameView.active() && down&KEY_START) {
             // Only the explicit in-app exit still owns the display.
             C3D_FrameSync();
             break;
         }
         tick();
-        if (selector.schedule(isNew)) {
+#ifdef DUALINK_DIRECT
+        if (gameView.ready(online)) {
+#else
+        if (gameView.schedule(isNew)) {
+#endif
             if (online) link.handoff();
             C3D_FrameSync();
             break;

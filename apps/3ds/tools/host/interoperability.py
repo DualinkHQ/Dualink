@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-only
 """Independent loopback peer for the handheld code. Requires Python >=3.13."""
 import hashlib
 import os

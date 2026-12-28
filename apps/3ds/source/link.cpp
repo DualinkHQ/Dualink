@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 #include "link.hpp"
 #include <arpa/inet.h>
 #include <netinet/tcp.h>

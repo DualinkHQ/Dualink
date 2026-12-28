@@ -1,6 +1,6 @@
 # Dualink desktop library notices
 
-The MIT license in the project root covers Dualink's own work. This notice accompanies the optional third-party shared libraries in desktop packages. The exact plugin and translation set depends on the operating system. All these libraries retain their own copyrights and terms.
+The MIT license in the project root covers Dualink’s original desktop and shared protocol code. This notice accompanies the optional third-party shared libraries in desktop packages. The exact plugin and translation set depends on the operating system. All these libraries retain their own copyrights and terms.
 
 ## Qt
 

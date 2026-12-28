@@ -1,10 +1,18 @@
 # Dualink for 3DS
 
-[日本語](../../docs/3ds.ja.md) · [Protocol](../../docs/wire.md) · [Licenses](third_party/NOTICE.md)
+[日本語](../../docs/3ds.ja.md) · [Protocol](../../docs/wire.md) · [GPL-2.0-only](LICENSE) · [Licensing](LICENSING.md) · [Third-party notices](third_party/NOTICE.md)
 
-Start Dualink and choose **Control PC** for remote desktop, buttons, panels and files or **Play on PC** to hand off to an installed BootNTR Selector. Dualink runs in the foreground and exits before the game starts.
+Start Dualink and choose **Control PC** for remote desktop, buttons, panels and files. The standard build also offers **Play on PC** to hand off to an installed BootNTR Selector. Dualink runs in the foreground and exits before the game starts.
 
 The selector handoff and first installation have not been tested on hardware. The 3DSX and CIA are unsigned homebrew builds. Use only in an existing compatible environment.
+
+## Direct test build
+
+`build/direct/Dualink.cia` and `build/direct/Dualink.3dsx` omit the installer and the launcher. The CIA does not request the AM user service. Installing this CIA replaces the standard Dualink app because both editions use the same title ID. It leaves other titles alone. Keep the standard CIA to return to the previous flow.
+
+For games, an existing NTR-HR stream is required. Direct cannot start it after a reboot. **Game viewer** shows the console IP. Enter it on the PC to view an active stream. To notify a paired PC waiting for connections, select **Open viewer on PC**. From a connected session choose **Settings → Open viewer on PC**. Dualink releases controls, sends the viewer request and exits. A request does not confirm that the PC has received a picture.
+
+Run `make direct` in the same build environment as the standard app. Then run `python3 tools/package.py --direct` and `python3 tools/verify.py --direct`. The WSL build includes both variants. The personal installer option cannot be combined with Direct.
 
 ## Installation
 

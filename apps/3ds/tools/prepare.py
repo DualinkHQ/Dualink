@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-only
 """Fetch only pinned dependencies. Extract no executables from unverified archives."""
 import hashlib
 from pathlib import Path

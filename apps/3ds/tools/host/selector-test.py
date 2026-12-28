@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-only
 """Run in a scratch directory. Optionally pass an already downloaded, regular release CIA."""
 from pathlib import Path
 import subprocess

@@ -1,8 +1,18 @@
 # Dualink 3DS版
 
-[English](../apps/3ds/README.md) · [通信仕様](wire.md) · [ライセンス](../apps/3ds/third_party/NOTICE.md)
+[English](../apps/3ds/README.md) · [通信仕様](wire.md) · [GPLv2](../apps/3ds/LICENSE) · [適用範囲](../apps/3ds/LICENSING.md) · [第三者のライセンス](../apps/3ds/third_party/NOTICE.md)
 
-起動後に「PCを操作する」または「ゲームを映す」を選びます。ゲーム配信では別アプリのBootNTR Selectorに切り替えてDualinkを終了します。今回の初回導入とアプリ切替は実機未確認です。
+「PCを操作する」からPCリモート、コントローラー、操作パネル、ファイル転送を利用できます。標準版の「ゲームを映す」は別アプリのBootNTR Selectorに切り替えてDualinkを終了します。初回導入とアプリ切替は実機未確認です。
+
+## Directテスト版
+
+`build/direct/Dualink.cia` にはSelectorの起動・導入機能がありません。標準版と同じタイトルIDで、インストールすると既存のDualinkを置き換えます。別のソフトの追加や削除は行いません。元に戻すには標準版を再インストールします。
+
+ゲームの映像と音声を送るには本体でNTR-HRがすでに動作している必要があります。再起動後にDirectだけで配信を立ち上げる機能はありません。
+
+1. 3DSの「ゲームビューア」に表示される本体IPをPCのビューアに入力して、起動済みの配信を表示できます。
+2. 登録済みのPCを接続待ちにした場合は「PCでビューアを開く」を押します。接続中なら「設定」から同じ操作ができます。PCに切り替えを通知し、入力を解除してDualinkを終了します。
+3. HOMEでゲームを開きます。通知が届かなかった場合はPCのビューアを手動で開きます。
 
 ## 導入
 

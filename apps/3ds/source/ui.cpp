@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 #include "ui.hpp"
 #include <algorithm>
 #include <cmath>
@@ -74,21 +75,32 @@ void App::button(int x,int y,int w,int h,Action action,std::string caption,int v
 }
 void App::compose() {
     buttons.clear();
-    if (selector.active()) {
+    if (gameView.active()) {
+#ifdef DUALINK_DIRECT
+        if (gameView.connecting()) {
+            button(10,177,300,49,Action::Back,tr(word::cancel));
+        } else if (gameView.state()==ViewerHandoff::State::Details) {
+            if (canNetwork && pref.key.size()==32 && usableIP(pref.address))
+                button(10,117,300,48,Action::OpenViewer,tr(word::notifyPC),0,true);
+            button(10,177,112,49,Action::Back,tr(word::back));
+            button(132,177,178,49,Action::ReturnHome,tr(word::homeMenu));
+        }
+#else
         using S=Selector::State;
-        if (selector.state()==S::Ready) return;
-        if (selector.state()==S::Consent) {
+        if (gameView.state()==S::Ready) return;
+        if (gameView.state()==S::Consent) {
             button(10,177,102,49,Action::Back,tr(word::cancel));
             button(120,177,190,49,Action::Install,tr(word::install),0,true);
-        } else if (selector.state()==S::ChooseHR) {
+        } else if (gameView.state()==S::ChooseHR) {
             button(120,177,190,49,Action::OpenSelector,tr(word::hrOpen),0,true);
             button(10,177,102,49,Action::Back,tr(word::back));
-        } else if (selector.state()==S::Checking || selector.importing()) {
+        } else if (gameView.state()==S::Checking || gameView.importing()) {
             button(10,177,300,49,Action::Back,tr(word::cancel));
         } else {
             button(10,177,146,49,Action::Back,tr(word::back));
             button(164,177,146,49,Action::Game,tr(word::retry),0,true);
         }
+#endif
         return;
     }
     if (!online) {
@@ -134,7 +146,7 @@ void App::compose() {
     case Tab::Panel:
         for (int i=0; i<6; ++i) {
             auto &s=labels[6*page+i];
-            button(7+104*(i%3),46+72*(i/3),98,66,Action::Run,s.empty()?"—":s,page*6+i);
+            button(7+104*(i%3),46+72*(i/3),98,66,Action::Run,s.empty()?"â€”":s,page*6+i);
         }
         button(7,190,306,43,Action::Page,"<     "+number(page+1)+"  /  2     >");
         break;
@@ -164,7 +176,11 @@ void App::compose() {
                tr(!gyro?word::noGyro:pref.gyro?word::gyro:word::gyroOff),0,pref.gyro&&gyro);
         button(7,142,150,41,Action::Language,tr(word::languages));
         button(163,142,150,41,Action::Pause,tr(paused?word::enable:word::disable),0,paused);
+#ifdef DUALINK_DIRECT
+        button(7,190,185,43,Action::Game,tr(word::notifyPC),0,true);
+#else
         button(7,190,185,43,Action::Game,tr(isNew?word::playHRButton:word::playPC),0,true);
+#endif
         button(199,190,114,43,Action::Disconnect,tr(word::disconnect));
         break;
     }
@@ -188,11 +204,31 @@ void App::drawHome() {
         C2D_DrawCircleSolid(200+d*(i*11-24),106,.1f,2.2f,i<2?edge:game?mint:aqua);
     chevron(200+d*24,106,d,game?mint:aqua);
     label(tr(word::ways),200,179,366,.68f,ink,true);
+#ifdef DUALINK_DIRECT
+    label(tr(game?word::alreadyStreaming:word::onPc),200,210,366,.45f,soft,true);
+#else
     label(tr(game?(isNew?word::hrWait:word::onConsole):word::onPc),200,210,366,.45f,soft,true);
+#endif
 }
-void App::drawSelector() {
+void App::drawGameView() {
+#ifdef DUALINK_DIRECT
+    const bool paired=canNetwork && pref.key.size()==32 && usableIP(pref.address);
+    label(tr(word::existingStream),200,76,368,.67f,ink,true);
+    label(tr(word::alreadyStreaming),200,110,368,.46f,mint,true);
+    label(tr(word::viewFromPC),200,145,368,.46f,soft,true);
+    if (gameView.connecting()) label(tr(word::state[1]),200,195,368,.51f,aqua,true);
+    else if (!notice.empty()) label(notice,200,195,368,.47f,aqua,true);
+    else label(tr(paired ? word::notifyHelp : word::returnHelp),200,195,368,.45f,soft,true);
+    C2D_TargetClear(bottom,night);
+    C2D_SceneBegin(bottom);
+    roundBox(10,10,300,95,11,screen);
+    label(tr(word::selfAddress),160,34,275,.44f,soft,true);
+    label(localAddress.empty()?tr(word::checkWifi):localAddress,160,69,274,.65f,ink,true);
+    if (!paired) label(tr(word::returnHelp),160,140,284,.41f,aqua,true);
+    else if (gameView.connecting()) label(pref.address,160,140,284,.49f,aqua,true);
+#else
     using S=Selector::State;
-    const S state=selector.state();
+    const S state=gameView.state();
     const bool running=state==S::Checking || state==S::Installing;
     const bool warning=state==S::Invalid || state==S::Unavailable || state==S::Conflict ||
                        state==S::NoSpace || state==S::Failed || state==S::Manual;
@@ -200,10 +236,10 @@ void App::drawSelector() {
     label(tr(word::gameHelp[int(state)]),200,120,364,.46f,soft,true);
     if (running) {
         rect(46,152,308,6,tile);
-        rect(46,152,3.08f*selector.percent(),6,mint);
-    } else if (selector.error()) {
+        rect(46,152,3.08f*gameView.percent(),6,mint);
+    } else if (gameView.error()) {
         char code[16];
-        std::snprintf(code,sizeof code,"0x%08lX",static_cast<unsigned long>(selector.error()));
+        std::snprintf(code,sizeof code,"0x%08lX",static_cast<unsigned long>(gameView.error()));
         label(code,200,153,300,.45f,aqua,true);
     } else if (state==S::Consent) label(tr(word::verified),200,155,368,.48f,mint,true);
     label(tr(warning?word::manualSelector:online?word::gameSend:word::gameManual),
@@ -222,7 +258,7 @@ void App::drawSelector() {
     } else if (state==S::Conflict || state==S::Manual || state==S::Unavailable) {
         label("HOME     >     BootNTR Selector",160,109,267,.47f,ink,true);
         label("000400000EB00000",160,135,268,.4f,soft,true);
-    } else if (selector.bundled()) {
+    } else if (gameView.bundled()) {
         label(tr(word::bundledSource),160,99,271,.40f,mint,true);
         label(tr(word::selectorRole),160,119,273,.42f,ink,true);
         if (state==S::Consent) label(tr(word::once),160,141,270,.39f,soft,true);
@@ -231,13 +267,14 @@ void App::drawSelector() {
         label("sdmc:/cias/",160,119,270,.40f,aqua,true);
         label("BootNTRSelector-PabloMK7-Banner.cia",160,141,278,.40f,ink,true);
     }
+#endif
 }
 void App::drawButtons() {
     for (int i=0;i<int(buttons.size());++i) {
         const auto &b=buttons[i];
-        bool selected=i==focus && (selector.active() || !online || tab!=Tab::Pad);
+        bool selected=i==focus && (gameView.active() || !online || tab!=Tab::Pad);
         bool pressed=active==i && touching && b.act==pressedAction;
-        bool mode=home && !selector.active() && (b.act==Action::Control || b.act==Action::Game);
+        bool mode=home && !gameView.active() && (b.act==Action::Control || b.act==Action::Game);
         const float radius=mode?12:6;
         if (selected || pressed) roundBox(b.x-2,b.y-2,b.w+4,b.h+4,radius+2,pressed?ink:aqua);
         if (mode) {
@@ -247,7 +284,11 @@ void App::drawButtons() {
             if (game) handheld(b.x+16,b.y+22,.43f,accent);
             else monitor(b.x+14,b.y+24,.42f,accent);
             label(b.caption,b.x+70,b.y+28,191,.60f,ink);
+#ifdef DUALINK_DIRECT
+            label(tr(game?word::existingStream:word::pcSubtitle),b.x+70,b.y+54,194,.4f,
+#else
             label(tr(game?(isNew?word::playHR:word::playSubtitle):word::pcSubtitle),b.x+70,b.y+54,194,.4f,
+#endif
                   game?mint:pale);
             chevron(b.x+b.w-23,b.y+b.h/2,1,accent);
         } else {
@@ -262,7 +303,7 @@ void App::render() {
     C2D_TextBufClear(text);
     C2D_TargetClear(top,night);
     C2D_SceneBegin(top);
-    const bool playing=!selector.active() && online && pref.video && media.draw(now);
+    const bool playing=!gameView.active() && online && pref.video && media.draw(now);
     if (!playing) {
         rect(0,43,400,1,tile);
         roundBox(15,10,24,24,6,ocean);
@@ -277,8 +318,8 @@ void App::render() {
         rect(348,16,29,14,edge); rect(377,20,3,6,edge);
         rect(350,18,25,10,night);
         if (battery<=5) rect(350,18,5*battery,10,mint);
-        if (selector.active()) {
-            drawSelector();
+        if (gameView.active()) {
+            drawGameView();
             drawButtons();
             C3D_FrameEnd(0);
             return;

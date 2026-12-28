@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 #pragma once
 #include <string>
 
@@ -10,8 +11,23 @@ struct Words {
 };
 namespace word {
 constexpr Words controlPC{"Control PC","PCを操作する"};
-constexpr Words playPC{"Play on PC","ゲームを映す"};
 constexpr Words pcSubtitle{"Touchpad, panel and files","タッチパッド・パネル・ファイル"};
+constexpr Words ways{"Choose a mode","使い方を選択"};
+constexpr Words onPc{"Use this system to control your computer.","この本体からPCをリモート操作します。"};
+constexpr Words back{"Back","戻る"};
+#ifdef DUALINK_DIRECT
+constexpr Words playPC{"Game viewer","ゲームビューア"};
+constexpr Words existingStream{"View an active stream","起動済みの配信を表示"};
+constexpr Words alreadyStreaming{"NTR-HR must already be running.","NTR-HRが起動している場合に使えます。"};
+constexpr Words viewFromPC{"Enter this IP in the PC viewer.","PCのゲームビューアに下のIPを入力します。"};
+constexpr Words selfAddress{"This system's IP","本体のIPアドレス"};
+constexpr Words checkWifi{"Check Wi-Fi","Wi-Fiを確認してください"};
+constexpr Words notifyPC{"Open viewer on PC","PCでビューアを開く"};
+constexpr Words notifyHelp{"The paired PC must be listening.","登録したPCを接続待ちにしてから通知できます。"};
+constexpr Words returnHelp{"Return to HOME and start the game.","HOMEに戻ってゲームを起動してください。"};
+constexpr Words homeMenu{"Return to HOME","HOMEに戻る"};
+#else
+constexpr Words playPC{"Play on PC","ゲームを映す"};
 constexpr Words playSubtitle{"Stream both screens","上下画面をPCへ配信"};
 constexpr Words playHR{"Set 3.6 HR as default","3.6 HR を既定にして起動"};
 constexpr Words playHRButton{"Play on PC · 3.6 HR","ゲームを映す · 3.6 HR"};
@@ -19,10 +35,7 @@ constexpr Words hrWait{"Leave the buttons untouched for 3 seconds.","ボタン�
 constexpr Words hrOpen{"Open Selector","Selectorを開く"};
 constexpr Words hrSetup{"Finish setup first if prompted.","初回は案内に従って設定します。"};
 constexpr Words hrPick{"Choose 3.6 HR on the version screen.","版の選択画面で「3.6 HR」を選びます。"};
-constexpr Words ways{"Choose a mode","使い方を選択"};
-constexpr Words onPc{"Use this system to control your computer.","この本体からPCをリモート操作します。"};
 constexpr Words onConsole{"View a game running on this system.","この本体で遊ぶゲームをPCに映します。"};
-constexpr Words back{"Back","戻る"};
 constexpr Words install{"Install & open","導入して開く"};
 constexpr Words gameState[] = {
     {"",""},
@@ -63,6 +76,7 @@ constexpr Words once{"One-time setup","初回のみインストール"};
 constexpr Words gameSource{"Official file on your SD card","配布元のファイルを置く場所"};
 constexpr Words manualSelector{"If installed, open BootNTR Selector manually.","導入済みなら手動でBootNTR Selectorを開きます。"};
 constexpr Words regular{"Regular edition","通常版"};
+#endif
 constexpr Words state[] = {
     {"Choose your PC","接続先を選択"},
     {"Connecting…","接続中…"},

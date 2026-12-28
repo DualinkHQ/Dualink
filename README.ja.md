@@ -2,13 +2,15 @@
 
 [English](README.md) · [公式サイト](https://dualinkhq.github.io/Website/) · [ビルド結果](https://github.com/DualinkHQ/Dualink/actions) · [配布](https://github.com/DualinkHQ/Dualink/releases)
 
-同じ LAN の PC と 3DS をつなぐ無料の独立した homebrew プロジェクトです。任天堂との提携はありません。初回版は未署名の実験版です。従来版では New 3DS LL の実機から上下画面を受信した報告があります。新版の本体切り替えと初回導入は実機未確認です。[検証表](docs/verification.md)も確認してください。
+同じ LAN の PC と 3DS をつなぐ無料の独立した homebrew プロジェクトです。任天堂との提携はありません。初回版は未署名の実験版です。New 3DS LLで3.6 HRを起動した利用者から、ゲーム配信で60 fpsの表示と音声再生の報告があります。新版の本体切り替えと初回導入は実機未確認です。[検証表](docs/verification.md)も確認してください。
 
 「ゲームビューア」→「3D 本体」で6機種の[本体ビュー](docs/console.md)を使えます。内外の色、開き角度、背景透過の「本体のみ」表示を選べます。PC用の割り当ては「コントローラー」のボタンを直接クリックして編集します。開閉状態を送るには PC 版と 3DS 版を同時に更新してください。
 
 「コントローラー」は左の本体図から右の割り当てを編集できます。「操作パネル」は 2 ページ分のボタンをまとめて編集し、実行は本体から行います。「ファイル」では PC と SD の一覧間でドラッグするか、選択して送受信します。共有先の変更で再接続は不要です。共有する対象はフォルダ直下のファイルだけです。
 
 「PC リモート」では「低遅延モード」が初期設定でオンです。最大60 fpsを目標に、PCが圧縮率と細部の情報量を調整します。映像の共有中に送信と3DSの復号のfpsを比較できます。「映像の往復」は圧縮開始から3DSの復号確認が戻るまでの時間で、液晶表示までの時間は含みません。手動で画質や上限を決める場合は低遅延モードをオフにします。実際の速度は画面の取得速度、無線環境、本体の処理能力に依存します。
+
+[Directテスト版](docs/3ds.ja.md#directテスト版) は、Selectorを導入・起動せずに既存の配信をPC側で開けます。本体を再起動したあとにNTR-HRを起動する機能はありません。
 
 ## 本体を追加する
 
@@ -36,4 +38,4 @@ Windows の Visual Studio C++、Windows SDK、PowerShell 7、CMake 3.28 以降�
 ./scripts/package.ps1
 ```
 
-セットアップは Inno Setup 6.3 以降で `./scripts/installer.ps1` を実行します。3DS は [専用の devkitARM 環境](docs/3ds.ja.md) で `./apps/3ds/build.ps1` を実行します。ほかの OS の依存は [CI 定義](.github/workflows/desktop.yml) を参照してください。[ゲームビューア](docs/viewer.ja.md)、[通信仕様](docs/wire.md)と[ライセンス](licenses)を同梱します。独自部分は MIT です。
+セットアップは Inno Setup 6.3 以降で `./scripts/installer.ps1` を実行します。3DS は [専用の devkitARM 環境](docs/3ds.ja.md) で `./apps/3ds/build.ps1` を実行します。ほかの OS の依存は [CI 定義](.github/workflows/desktop.yml) を参照してください。[ゲームビューア](docs/viewer.ja.md)、[通信仕様](docs/wire.md)と[ライセンス](licenses)を同梱します。PC版と共通通信コードは[MIT](LICENSE)、3DS版は[GPLv2のみ](apps/3ds/LICENSING.md)です。

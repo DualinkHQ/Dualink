@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 #pragma once
 // Linux integration-test adapters for the libctru calls used by link.cpp.
 // TCP, Mbed TLS, framing, hashing and SD I/O use the production code paths.

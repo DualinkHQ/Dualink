@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 #pragma once
 // Unit-test substitutes for AM, APT and RomFS. No install, launch or IPC runs on a host.
 #include <3ds.h>

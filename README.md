@@ -50,4 +50,6 @@ For other desktop systems set `CMAKE_PREFIX_PATH` to the Qt prefix and run `cmak
 
 More details: [Viewer](docs/viewer.md), [handheld](apps/3ds/README.md), [handheld validation](docs/3ds-verification.md). Use `./apps/3ds/build.ps1` for the WSL build or follow the pinned container instructions.
 
-MIT for original code. Third-party licenses and corresponding source information are in [licenses](licenses), the console notices and the distribution. No telemetry, external game runtimes, keys or game data are bundled.
+The desktop application and shared protocol are [MIT](LICENSE). The handheld application is [GPL-2.0-only](apps/3ds/LICENSING.md). Third-party terms are in [licenses](licenses) and the [handheld notices](apps/3ds/third_party/NOTICE.md).
+
+The optional [Direct test build](apps/3ds/README.md#direct-test-build) can open the PC viewer for an existing stream without installing or launching another title. It cannot start NTR-HR after a cold boot.
