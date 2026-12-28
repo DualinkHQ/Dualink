@@ -5,15 +5,17 @@
 #include "strings.hpp"
 #include "lid.hpp"
 #include "ntr_launch.hpp"
+#include "update.hpp"
 
 namespace pad {
 enum class Action {
     None, Discover, Manual, Pair, Retry, Reconnect, Forget, Language, PrevPC, NextPC, Disconnect,
     Tab, Left, Right, Drag, Keyboard, Run, Page, SwitchSource, ChooseFile,
     CopyFile, Refresh, Stop, Profile, ToggleMode, Mute, Gyro, Pause,
-    Control, Game, Back, Reboot, SetLanguage
+    Control, Game, Back, Reboot, SetLanguage, View,
+    Updates, SetClock, AutoUpdates, CheckUpdate, InstallUpdate, CancelUpdate, Exit
 };
-enum class Tab { Pad, Panel, Files, Settings };
+enum class Tab { Pad, Panel, Files, Settings, View };
 struct Button {
     int x,y,w,h;
     Action act;
@@ -33,11 +35,15 @@ class App {
     Media media;
     LidTracker lid;
     NtrLaunch ntr;
+    Updater updater;
+    bool updatePage{}, confirmUpdate{}, exitAfterUpdate{}, installPending{};
+    u64 autoCheckAt{};
     std::vector<Button> buttons;
     std::string labels[12], status, target, notice, model;
     bool isNew{}, gyro{}, extra{}, batteryService{}, online{}, searching{}, waitForget{}, fromSD{}, paused{};
     bool keyboardOpen{}, suspend{}, canNetwork{}, home{true};
-    bool choosingLanguage{};
+    bool choosingLanguage{}, viewReady{};
+    std::array<Byte,6> view{};
     int previousFocus{};
     int focus{}, page{}, pcIndex{}, fileIndex{}, active{-1}, previousX{}, previousY{};
     Action pressedAction{Action::None};
@@ -66,12 +72,12 @@ class App {
     void drawButtons();
     void label(const std::string &s, float x, float y, float maxWidth, float scale, u32 color, bool center=false);
     void button(int x,int y,int w,int h,Action action,std::string caption,int value=0,bool high=false);
-    std::string keyboard(Words hint, int count, bool hide=false);
+    std::string keyboard(Words hint, int count, bool hide=false,bool numeric=false);
     bool read(Message &msg);
     bool sync();
     void tick();
 public:
-    explicit App(bool ready);
+    App(bool ready,const char *path);
     ~App();
     bool run();
 };

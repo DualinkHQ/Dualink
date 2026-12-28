@@ -1,12 +1,15 @@
 #ifndef PackageDir
   #define PackageDir "..\out\stage"
 #endif
+#ifndef BuildVersion
+  #error Run scripts/installer.ps1 to supply the build version and languages
+#endif
 [Setup]
 AppId=DualinkHQ.Dualink
 AppName=Dualink
-AppVersion=0.0.1
+AppVersion={#BuildVersion}
 AppPublisher=DualinkHQ
-AppPublisherURL=https://dualinkhq.github.io/Website/
+AppPublisherURL=https://dualink.riyo.me/
 AppSupportURL=https://github.com/DualinkHQ/Dualink/issues
 AppUpdatesURL=https://github.com/DualinkHQ/Dualink/releases
 DefaultDirName={localappdata}\Programs\Dualink
@@ -14,30 +17,100 @@ DefaultGroupName=Dualink
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-OutputDir=..\dist
-OutputBaseFilename=Dualink-0.0.1-windows-x64-setup
+OutputDir=..\dist\release
+OutputBaseFilename=Dualink-Setup
 SetupIconFile=..\apps\desktop\dualink.ico
 UninstallDisplayIcon={app}\bin\Dualink.exe
 WizardStyle=modern
+WizardImageFile=setup-cover.png
+WizardSmallImageFile=..\apps\desktop\dualink.png
+WizardSizePercent=112
 Compression=lzma2
 SolidCompression=yes
 DisableWelcomePage=no
-AllowNoIcons=yes
+DisableDirPage=no
+DisableProgramGroupPage=yes
+DisableFinishedPage=yes
+ShowLanguageDialog=auto
 CloseApplications=no
 RestartApplications=no
 UsePreviousAppDir=no
-VersionInfoVersion=0.0.1.0
+Uninstallable=not IsPortable
+CreateUninstallRegKey=not IsPortable
+VersionInfoVersion={#BuildVersion}.0
+AppMutex=Local\DualinkHQ.Dualink.Running
 
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "ja"; MessagesFile: "compiler:Languages\Japanese.isl"
+Name: "ko"; MessagesFile: "compiler:Languages\Korean.isl"
+Name: "zh"; MessagesFile: "{#LanguageDir}\ChineseSimplified.isl"
+Name: "tw"; MessagesFile: "{#LanguageDir}\ChineseTraditional.isl"
+
+[Messages]
+en.WelcomeLabel2=Connect your PC and 3DS over your home network.%n%nAfter installation, choose your language, updates, startup, desktop shortcut and system tray settings.
+ja.WelcomeLabel2=PCと3DSを同じネットワークでつなぎます。%n%nインストール後に、表示言語、自動アップデート、自動起動、デスクトップアイコン、トレイへの格納を設定できます。
+ko.WelcomeLabel2=같은 네트워크에서 PC와 3DS를 연결하세요.%n%n설치 후 언어, 업데이트, 자동 시작, 바로 가기 및 시스템 트레이 설정을 선택합니다.
+zh.WelcomeLabel2=在同一网络上连接电脑与 3DS。%n%n安装后可设置语言、自动更新、开机启动、桌面快捷方式和系统托盘。
+tw.WelcomeLabel2=在相同網路上連接電腦與 3DS。%n%n安裝後可設定語言、自動更新、開機啟動、桌面捷徑及系統匣。
 
 [Files]
 Source: "{#PackageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\Dualink"; Filename: "{app}\bin\Dualink.exe"; WorkingDir: "{app}\bin"
-Name: "{group}\Dualink Licenses"; Filename: "{app}\licenses"
+Name: "{group}\Dualink"; Filename: "{app}\bin\Dualink.exe"; WorkingDir: "{app}\bin"; Check: not IsPortable
+Name: "{group}\Dualink Licenses"; Filename: "{app}\licenses"; Check: not IsPortable
 
 [Run]
-Filename: "{app}\bin\Dualink.exe"; Description: "{cm:LaunchProgram,Dualink}"; Flags: nowait postinstall skipifsilent unchecked
+Filename: "{app}\bin\Dualink.exe"; Parameters: "--setup --lang={language}"; WorkingDir: "{app}\bin"; Flags: nowait skipifsilent; Check: not IsUpdate
+Filename: "{app}\bin\Dualink.exe"; WorkingDir: "{app}\bin"; Flags: nowait; Check: Reopen
+
+[UninstallRun]
+Filename: "{app}\bin\Dualink.exe"; Parameters: "--remove-integrations"; Flags: runhidden waituntilterminated skipifdoesntexist
+
+[Code]
+function IsPortable: Boolean;
+begin
+  Result := ExpandConstant('{param:PORTABLE|0}') = '1';
+end;
+
+function IsUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:UPDATE|0}') = '1';
+end;
+
+function Reopen: Boolean;
+begin
+  Result := IsUpdate and (ExpandConstant('{param:REOPEN|0}') = '1');
+end;
+
+function InitializeSetup: Boolean;
+var I: Integer;
+begin
+  Result := True;
+  if IsUpdate then
+  begin
+    for I := 1 to 100 do
+    begin
+      if not CheckForMutexes('Local\DualinkHQ.Dualink.Running') then Exit;
+      Sleep(150);
+    end;
+    Result := False;
+  end;
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  if IsUpdate and (not FileExists(ExpandConstant('{app}\bin\Dualink.exe')) or
+                   not FileExists(ExpandConstant('{app}\bin\Qt6Core.dll'))) then
+    Result := 'Dualink installation missing.';
+end;
+
+procedure InitializeWizard;
+begin
+  WizardForm.WelcomeLabel1.Font.Color := $0050391A;
+  WizardForm.WelcomeLabel2.Font.Color := $00746045;
+  WizardForm.PageNameLabel.Font.Color := $009C6B00;
+  WizardForm.NextButton.Font.Style := [fsBold];
+end;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include "../source/safety.hpp"
 #include "../source/strings.hpp"
+#include "../source/update_clock.hpp"
 #include "../source/avc.hpp"
 #include "../source/lid.hpp"
 #include "wire.hpp"
@@ -13,6 +14,11 @@
 
 int main() {
     using namespace pad;
+    assert(pad::clock::parse("202501010900",9)==1735689600);
+    assert(pad::clock::parse("202602290900",9)<0);
+    assert(pad::clock::parse("202802292359",0)>0);
+    assert(pad::clock::parse("202802302360",0)<0);
+    assert(pad::clock::parse("2028023023XX",0)<0);
     static_assert(storedLanguage(8,0)==Language::English);
     static_assert(storedLanguage(9,0)==Language::Japanese);
     static_assert(storedLanguage(9,255)==Language::Japanese);
@@ -24,6 +30,9 @@ int main() {
         assert(cleanText(word::languages(language)));
         for (const auto &row:word::files) assert(cleanText(row(language)));
     }
+    assert(dl::valid(dl::header(dl::Type::View,0,1),0));
+    assert(dl::valid(dl::header(dl::Type::ViewState,0,6),0));
+    assert(!dl::valid(dl::header(dl::Type::ViewState,0,5),0));
     assert(dl::vectorTest());
     const dl::Header gameBytes{'D','L',1,17,0,0,0,5,0,0,0,0};
     assert(dl::header(dl::Type::Game,5,0)==gameBytes);

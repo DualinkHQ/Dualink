@@ -55,6 +55,7 @@ bool Preferences::load() {
             key.assign(bytes+24, bytes+56);
         }
         language = storedLanguage(bytes[3], bytes[21]);
+        automaticUpdates = bytes[22] != 1; // Legacy settings have a zero here.
         gyro = bytes[3] & 2;
         muted = bytes[3] & 4;
         video = bytes[3] & 8;
@@ -72,6 +73,7 @@ bool Preferences::save() const {
     const bool jp = language == Language::Japanese;
     Byte bytes[56]{'D','L','1',Byte(jp | gyro<<1 | muted<<2 | video<<3),Byte(profile)};
     bytes[21] = static_cast<Byte>(language);
+    bytes[22] = automaticUpdates ? 0 : 1;
     if (key.size() == 32 && usableIP(address)) {
         bytes[5] = address.size();
         memcpy(bytes+6,address.data(),address.size());

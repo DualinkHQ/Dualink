@@ -19,6 +19,7 @@ ApplicationWindow {
     readonly property int frameRadius: rounded ? cornerRadius : 0
     flags: ownFrame ? Qt.Window | Qt.FramelessWindowHint : Qt.Window
     header: WindowBar {
+        id: bar
         host: root
         cornerRadius: root.frameRadius
         visible: root.visibility !== Window.FullScreen
@@ -27,9 +28,30 @@ ApplicationWindow {
         viewing: viewer.running
         onHalt: root.stop()
     }
-    onClosing: {
+    onClosing: event => {
         rememberSize()
+        if (!setup.visible && DesktopService.minimizeToTray()) {
+            event.accepted = false
+            return
+        }
         root.stop()
+        if (DesktopService.autoUpdate) DesktopService.install(false)
+    }
+    FirstRun { id: setup; objectName: "initialSetup"; anchors.centerIn: parent }
+    readonly property var trayLabels: [
+        bar.status,
+        Theme.t("Open Dualink","Dualinkを開く"), Theme.t("Stop all","すべて停止"), Theme.t("Quit","終了")]
+    onTrayLabelsChanged: DesktopService.setTrayLabels(trayLabels)
+    Connections {
+        target: DesktopService
+        function onStopRequested(): void { root.stop() }
+        function onSetupRequested(): void { setup.open() }
+        function onExitRequested(): void {
+            root.rememberSize()
+            root.stop()
+            if (DesktopService.autoUpdate) DesktopService.install(false)
+            Qt.quit()
+        }
     }
     readonly property bool rounded: ownFrame && visibility !== Window.Maximized && visibility !== Window.FullScreen
     color: "transparent"
@@ -78,6 +100,7 @@ ApplicationWindow {
     onWidthChanged: if (visible) settled.restart()
     onHeightChanged: if (visible) settled.restart()
     function go(index: int): void {
+        if (index !== 1) gameDelay.stop()
         if (index !== 2) connectingForFiles=false
         const previous = root.page
         root.page = index
@@ -89,6 +112,7 @@ ApplicationWindow {
         const oversized = savedSize.width >= workWidth || savedSize.height >= workHeight
         width = Math.max(minimumWidth, Math.min(oversized ? 1110 : savedSize.width, workWidth - 48))
         height = Math.max(minimumHeight, Math.min(oversized ? 740 : savedSize.height, workHeight - 48))
+        DesktopService.setTrayLabels(trayLabels)
         home.focusMenu(1)
     }
     function play(): void {
@@ -113,6 +137,7 @@ ApplicationWindow {
     }
     function stop(): void {
         root.resumeGame=false
+        gameDelay.stop()
         viewer.stopAll()
         Hub.run("stop")
         Hub.set("input", false)
@@ -233,12 +258,23 @@ ApplicationWindow {
             }
         }
     }
+    Timer {
+        id: gameDelay
+        interval: 4000
+        onTriggered: {
+            root.resumeGame=true
+            root.readyToLaunch()
+        }
+    }
     Shortcut { sequence: "Ctrl+Shift+F12"; context: Qt.ApplicationShortcut; onActivated: root.stop() }
     Connections {
         target: Hub
         function onPanic(): void { root.stop() }
         function onUpdated(): void {
-            if (Hub.live.state === "confirm") root.go(2)
+            if (Hub.live.state === "confirm") {
+                if (!root.visible) DesktopService.restore()
+                root.go(2)
+            }
             if (root.connectingForFiles && Hub.live.active) root.go(5)
             if (Hub.live.state === "idle" && root.page === 2 && !change.visible)
                 root.connectingForFiles=false
@@ -246,8 +282,9 @@ ApplicationWindow {
         }
         function onGameRequested(): void {
             change.close()
-            root.resumeGame=true
-            root.readyToLaunch()
+            DesktopService.restore()
+            root.go(1)
+            gameDelay.restart()
         }
     }
     ColumnLayout {

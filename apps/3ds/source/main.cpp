@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include "ui.hpp"
+#include "update_clock.hpp"
 #include "safety.hpp"
 #include <mbedtls/platform_util.h>
 #include <algorithm>
@@ -14,7 +15,9 @@ extern const unsigned int ui_font_size;
 u32 __stacksize__ = 256*1024;
 }
 namespace pad {
-App::App(bool ready) : canNetwork(ready) {
+App::App(bool ready,const char *path) : canNetwork(ready) {
+    updater.init(path);
+    autoCheckAt=osGetTime()+3500;
     top = C2D_CreateScreenTarget(GFX_TOP,GFX_LEFT);
     bottom = C2D_CreateScreenTarget(GFX_BOTTOM,GFX_LEFT);
     text = C2D_TextBufNew(2048);
@@ -38,6 +41,7 @@ App::App(bool ready) : canNetwork(ready) {
     default: pref.language=Language::English; break;
     }
     pref.load();
+    clock::init();
     media.mute(pref.muted);
     if (isNew) {
         osSetSpeedupEnable(true);
@@ -47,6 +51,8 @@ App::App(bool ready) : canNetwork(ready) {
     gyro=R_SUCCEEDED(HIDUSER_EnableGyroscope());
 }
 App::~App() {
+    updater.cancel();
+    updater.join();
     link.disconnect();
     discovery.closeSocket();
     if (text) C2D_TextBufDelete(text);
@@ -63,10 +69,12 @@ void App::say(Words pair) {
 void App::save() {
     if (!pref.save()) say(word::notSaved);
 }
-std::string App::keyboard(Words hint,int count,bool hide) {
+std::string App::keyboard(Words hint,int count,bool hide,bool numeric) {
+    // Finish the GPU frame before handing the display to the keyboard applet.
+    C3D_FrameSync();
     SwkbdState kb{};
-    swkbdInit(&kb,hide?SWKBD_TYPE_NUMPAD:SWKBD_TYPE_NORMAL,2,count);
-    swkbdSetValidation(&kb,hide?SWKBD_FIXEDLEN:SWKBD_NOTEMPTY,0,0);
+    swkbdInit(&kb,(numeric||hide)?SWKBD_TYPE_NUMPAD:SWKBD_TYPE_NORMAL,2,count);
+    swkbdSetValidation(&kb,(numeric||hide)?SWKBD_FIXEDLEN:SWKBD_NOTEMPTY,0,0);
     swkbdSetHintText(&kb,tr(hint));
     if (hide) swkbdSetPasswordMode(&kb,SWKBD_PASSWORD_HIDE_DELAY);
     char value[1025]{};
@@ -76,7 +84,7 @@ std::string App::keyboard(Words hint,int count,bool hide) {
     hidScanInput();
     held=down=0;
     std::string result;
-    if (ok) result=value;
+    if (ok) result.assign(value,strnlen(value,sizeof value));
     mbedtls_platform_zeroize(value,sizeof value);
     return result;
 }
@@ -100,11 +108,12 @@ void App::pair(std::string ip, bool reconnect) {
     searching=waitForget=false;
     pcIndex=0;
     target=ip;
-    auto flags=Byte(isNew | media.capabilities(isNew) | (gyro?8:0));
+    auto flags=Byte(isNew | media.capabilities(isNew) | (gyro?8:0) | dl::ClockCapability | dl::ViewCapability);
     Bytes hello{flags,battery};
     hello.insert(hello.end(),model.begin(),model.end());
     link.connectTo(ip,key,hello);
     mbedtls_platform_zeroize(key.data(),key.size());
+    observed=LinkState::Connecting;
     notice.clear();
     focus=0;
 }
@@ -116,6 +125,7 @@ void App::drop(Words why) {
     for (auto &caption:labels) caption.clear();
     status.clear();
     choosingLanguage=false;
+    viewReady=false;
     online=paused=false;
     tab=Tab::Pad;
     focus=0;
@@ -153,11 +163,16 @@ bool App::read(Message &msg) {
             mbedtls_platform_zeroize(b.data(),b.size());
         }
         online=true;
+        pref.video=true;
         resetInput();
         lid.reset();
         reportShell(LidSample::Poll);
         link.send(Type::Mode,{Byte(pref.video)});
         link.send(Type::Profile,{Byte(pref.profile)});
+        return true;
+    case Type::Clock:
+        if (!online || b.size()!=4)return false;
+        if (!clock::adjust(dl::get32(b.data())))say(word::notSaved);
         return true;
     case Type::Label: {
         if (b.empty() || b[0]>=12) return false;
@@ -170,6 +185,11 @@ bool App::read(Message &msg) {
         if (cleanText(s)) status=s;
         return true;
     }
+    case Type::ViewState:
+        if (b.size()!=6 || b[0]>b[1] || b[2]<10 || b[2]>80 || b[4]>100 || b[5]>100) return false;
+        std::copy(b.begin(),b.end(),view.begin());
+        viewReady=true;
+        return true;
     case Type::Settings: case Type::Audio: case Type::Jpeg: case Type::H264:
         return media.consume(msg.type,b,link);
     default:
@@ -202,12 +222,65 @@ bool App::sync() {
 void App::handle(Action act, int value) {
     if (act!=Action::Forget) waitForget=false;
     switch (act) {
+    case Action::Updates:
+        updatePage=true;
+        confirmUpdate=false;
+        focus=0;
+        notice.clear();
+        break;
+    case Action::SetClock: {
+        updater.cancel();
+        updater.join();
+        autoCheckAt=0;
+        const auto value=keyboard(word::clockHint,12,false,true);
+        if(value.empty())break;
+        const auto utc=clock::parse(value,pref.language==Language::Japanese?9:0);
+        if(utc<0){say(word::invalidTime);break;}
+        if(!clock::adjust(utc)){say(word::notSaved);break;}
+        notice.clear();
+        if(canNetwork)updater.check();
+        else say(word::unavailable);
+        break;
+    }
+    case Action::AutoUpdates:
+        pref.automaticUpdates=!pref.automaticUpdates;
+        if(!pref.automaticUpdates)updater.cancel();
+        else if(updater.state()!=Updater::State::Ready && canNetwork)updater.check();
+        save();
+        break;
+    case Action::CheckUpdate:
+        autoCheckAt=0;
+        if(canNetwork)updater.check();
+        else say(word::unavailable);
+        break;
+    case Action::CancelUpdate:
+        updater.cancel();
+        break;
+    case Action::InstallUpdate:
+        if(updater.state()!=Updater::State::Ready)break;
+        if(confirmUpdate)installPending=true;
+        else confirmUpdate=true;
+        focus=0;
+        break;
+    case Action::Exit:
+        exitAfterUpdate=true;
+        break;
     case Action::Control:
+        updater.cancel();
+        updater.join();
+        media.startAudio();
         home=false;
         focus=pcIndex=0;
         searching=canNetwork && discovery.open();
         break;
     case Action::Back:
+        if (updatePage) {
+            if (updater.state()==Updater::State::Installed) {exitAfterUpdate=true;break;}
+            if (confirmUpdate)confirmUpdate=false;
+            else updatePage=false;
+            focus=0;
+            break;
+        }
         if (choosingLanguage) {
             choosingLanguage=false;
             focus=previousFocus;
@@ -219,6 +292,7 @@ void App::handle(Action act, int value) {
             else home=true;
         } else {
             home=true;
+            media.stopAudio();
             searching=false;
             discovery.closeSocket();
         }
@@ -227,7 +301,23 @@ void App::handle(Action act, int value) {
         break;
     case Action::Game: {
         if (storage.busy()) { say(word::busy); return; }
+        updater.cancel();
+        updater.join();
+        // Do not boot a second stream while the remote worker is still
+        // receiving video or the decoder and DSP still own frame buffers.
         resetInput();
+        discovery.closeSocket();
+        searching=false;
+        if (online) link.handoff();
+        else link.disconnect();
+        C3D_FrameSync();
+        media.reset();
+        media.stopAudio();
+        storage.reset();
+        online=paused=viewReady=false;
+        observed=LinkState::Idle;
+        tab=Tab::Pad;
+        home=true;
         focus=0;
         notice.clear();
         ntr.begin();
@@ -284,8 +374,11 @@ void App::handle(Action act, int value) {
     case Action::Tab:
         resetInput();
         tab=Tab(value);
-        focus=4;
+        focus=5;
         if (tab==Tab::Files) { fileIndex=0; storage.refresh(); }
+        break;
+    case Action::View:
+        if (viewReady) link.send(Type::View,{Byte(value)});
         break;
     case Action::Drag: if (!paused) drag=!drag; break;
     case Action::Keyboard: {
@@ -418,6 +511,19 @@ void App::padInput() {
 }
 void App::tick() {
     now=osGetTime();
+    if (installPending && !suspend) {
+        installPending=false;
+        C3D_FrameSync();
+        updater.install();
+        confirmUpdate=false;
+        focus=0;
+        hidScanInput();
+        held=down=0;
+    }
+    if(autoCheckAt && now>=autoCheckAt && home && !online && !ntr.active() && !suspend && !choosingLanguage) {
+        autoCheckAt=0;
+        if(canNetwork && pref.automaticUpdates && updater.state()==Updater::State::Idle)updater.check();
+    }
     if (batteryService && now-lastBattery>10000) {
         if (R_FAILED(PTMU_GetBatteryLevel(&battery))) battery=255;
         lastBattery=now;
@@ -430,6 +536,8 @@ void App::tick() {
     }
     if (suspend) {
         suspend=false;
+        installPending=confirmUpdate=false;
+        updater.cancel();
         ntr.cancel();
         discovery.closeSocket();
         searching=false;
@@ -454,7 +562,7 @@ void App::tick() {
             if (down&(KEY_DDOWN|KEY_DRIGHT)) focus=(focus+1)%n;
             if (down&KEY_A) handle(buttons[focus].act,buttons[focus].value);
             else if (down&KEY_B) {
-                if (choosingLanguage || ntr.active()) handle(Action::Back);
+                if (updatePage || choosingLanguage || ntr.active()) handle(Action::Back);
                 else if (online) handle(Action::Tab,int(Tab::Pad));
                 else if (observed!=LinkState::Idle) drop(word::disconnected);
                 else if (waitForget) waitForget=false;
@@ -474,6 +582,7 @@ bool App::run() {
     aptHook(&hook, [](APT_HookType event,void *ctx) {
         auto &app=*static_cast<App *>(ctx);
         if (event==APTHOOK_ONSLEEP || (event==APTHOOK_ONSUSPEND && !app.keyboardOpen)) {
+            app.updater.cancel();
             app.suspend=true;
             app.ntr.cancel();
             app.link.suspendInput();
@@ -499,9 +608,8 @@ bool App::run() {
             break;
         }
         tick();
-        if (rebootPending) { C3D_FrameSync(); break; }
+        if (rebootPending || exitAfterUpdate) { C3D_FrameSync(); break; }
         if (ntr.ready()) {
-            if (online) link.handoff();
             C3D_FrameSync();
             break;
         }
@@ -515,7 +623,7 @@ bool App::run() {
 }
 }
 
-int main() {
+int main(int argc,char **argv) {
     gfxInitDefault();
     gfxSet3D(false);
     auto *memory=static_cast<u32 *>(memalign(0x1000,1024*1024));
@@ -525,7 +633,7 @@ int main() {
     if (C3D_Init(C3D_DEFAULT_CMDBUF_SIZE)) {
         if (C2D_Init(2048)) {
             C2D_Prepare();
-            { pad::App app(sockets && rng); reboot=app.run(); }
+            { pad::App app(sockets && rng,argc>0 && argv ? argv[0] : nullptr); reboot=app.run(); }
             C2D_Fini();
         }
         C3D_Fini();

@@ -1,6 +1,13 @@
 # Changes
 
-## 0.0.1 (unreleased)
+## 0.0.4
+
+- Refreshed Windows, installer and handheld screens, with a new SVG app icon and five display languages.
+- Added Windows and 3DS updates from GitHub Releases, including in-app CIA updates, PC time sync and manual update clock settings.
+- Added Windows setup preferences, system tray controls and remote view controls for multiple displays.
+- Updated the game viewer, including stable 3D model sizing during rotation and a moving background.
+
+## Earlier development builds
 
 The Direct build and its Game viewer guide were removed. The single Dualink handheld app offers Control PC and Play on PC. Play on PC loads the bundled NTR-HR 3.6 HR payloads with the BootNTR-derived loader, writes them to `sdmc:/3ds/Dualink/ntr/` and exits to HOME, where the game can be started. Loading requires Luma3DS v13 or newer with the 3GX loader. The Direct build option, packaging flag and viewer-only edition were removed. Hardware loading is still untested.
 

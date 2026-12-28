@@ -54,7 +54,7 @@ constexpr Words gameHelp[] = {
     {"Luma3DS v13+ with the 3GX loader and a supported firmware are required.","Luma3DS v13以降の3GXローダーと対応ファームウェアが必要です。","Luma3DS v13 이상, 3GX 로더와 호환 펌웨어가 필요합니다.","需要 Luma3DS v13 以上、3GX 加载器和兼容固件。","需要 Luma3DS v13 以上、3GX 載入器與相容韌體。"},
     {"Restart, then try again.","再起動してからもう一度お試しください。","다시 시작한 후 재시도하세요.","请重启后再试。","請重新啟動後再試。"}
 };
-constexpr Words gameFooter{"A connected PC is notified when NTR-HR starts.","接続中のPCには起動時にビューア切替を通知します。","NTR-HR 실행 시 연결된 PC에 알립니다.","启动 NTR-HR 时会通知已连接的电脑。","啟動 NTR-HR 時會通知已連線的電腦。"};
+constexpr Words gameFooter{"PC remote ends before game streaming starts.","PCリモートを終了してゲーム配信に切り替えます。","PC 조작을 종료하고 게임 전송을 시작합니다.","结束电脑控制后开始游戏串流。","結束電腦控制後開始遊戲串流。"};
 constexpr Words cardSubtitle{"Bundled payload · regular mode","同梱ペイロード / 通常モード","내장 파일 · 일반 모드","内置组件 · 普通模式","內建元件 · 一般模式"};
 constexpr Words cardRequirement{"Requires Luma3DS v13+ (3GX loader).","Luma3DS v13以降（3GXローダー）が必要です。","Luma3DS v13 이상(3GX 로더) 필요","需要 Luma3DS v13 以上（3GX 加载器）","需要 Luma3DS v13 以上（3GX 載入器）"};
 constexpr Words state[] = {
@@ -88,7 +88,17 @@ constexpr Words tabs[] = {
     {"Pad","パッド","패드","触控板","觸控板"},
     {"Panel","パネル","패널","面板","面板"},
     {"Files","ファイル","파일","文件","檔案"},
-    {"Settings","設定","설정","设置","設定"}};
+    {"Settings","設定","설정","设置","設定"},
+    {"View","表示","화면","显示","顯示"}};
+constexpr Words fit{"Fit","全体","전체","完整","完整"};
+constexpr Words fill{"Fill","拡大表示","채우기","铺满","填滿"};
+constexpr Words follow{"Follow","追従","따라가기","跟随","跟隨"};
+constexpr Words manual{"Manual","手動","수동","手动","手動"};
+constexpr Words window{"Window","ウィンドウ","창","窗口","視窗"};
+constexpr Words allowSwitch{"Allow monitor switching on PC","PCでモニター切替を許可","PC에서 모니터 전환 허용","请在电脑上允许切换显示器","請在電腦上允許切換螢幕"};
+constexpr Words upgrade{"Update Dualink on the PC","PC版を更新してください","PC 앱을 업데이트하세요","请更新电脑版","請更新電腦版"};
+constexpr Words shareVideo{"Enable picture sharing on PC","PC側で「映像を共有」をオンにします","PC에서 화면 공유를 켜세요","请在电脑上启用共享画面","請在電腦上啟用分享畫面"};
+constexpr Words moveView{"Move view","表示位置","화면 이동","移动画面","移動畫面"};
 constexpr Words unavailable{"Wi-Fi services unavailable","通信サービスを利用できません","Wi-Fi를 사용할 수 없습니다","Wi-Fi 服务不可用","無法使用 Wi-Fi 服務"};
 constexpr Words listen{"Start listening in Dualink on your PC.","PCのDualinkで待ち受けを開始します。","PC의 Dualink에서 연결 대기를 시작하세요.","在电脑的 Dualink 中开始监听。","請在電腦的 Dualink 開始監聽。"};
 constexpr Words verify{"Use a trusted LAN. Check the PC address.","信頼できるLANでPCのIPを確認します。","신뢰하는 LAN에서 PC의 IP를 확인하세요.","请在可信局域网中检查电脑 IP。","請在可信任的區域網路檢查電腦 IP。"};
@@ -140,6 +150,39 @@ constexpr Words empty{"No files to show","表示できるファイルなし","�
 constexpr Words disable{"Stop input","入力を停止","입력 중지","停止输入","停止輸入"};
 constexpr Words enable{"Resume input","入力を再開","입력 재개","恢复输入","恢復輸入"};
 constexpr Words stopped{"Input paused","入力停止中","입력 일시 정지","输入已暂停","輸入已暫停"};
+constexpr Words updates{"Updates","本体アプリ更新","업데이트","检查更新","檢查更新"};
+constexpr Words autoOn{"Auto update   ON","自動更新　オン","자동 업데이트 켜짐","自动更新　开启","自動更新　開啟"};
+constexpr Words autoOff{"Auto update   OFF","自動更新　オフ","자동 업데이트 꺼짐","自动更新　关闭","自動更新　關閉"};
+constexpr Words checkUpdate{"Check for updates","更新を確認","업데이트 확인","检查更新","檢查更新"};
+constexpr Words install{"Install update","更新を適用","업데이트 설치","安装更新","安裝更新"};
+constexpr Words keepOpen{"Keep the system open and powered on.","本体を開いたまま電源を切らずにお待ちください。","본체를 열고 전원을 유지하세요.","请勿合上主机或关闭电源。","請勿闔上主機或關閉電源。"};
+constexpr Words later{"Later","あとで","나중에","稍后","稍後"};
+constexpr Words closeApp{"Exit Dualink","Dualinkを終了","Dualink 종료","退出 Dualink","結束 Dualink"};
+constexpr Words setClock{"Set update clock (UTC)","更新用の日時を合わせる（日本時間）","업데이트 시각 설정 (UTC)","设置更新时间 (UTC)","設定更新時間 (UTC)"};
+constexpr Words clockHint{"UTC YYYYMMDDhhmm","日本時間を12桁で入力 例 202612311830","UTC YYYYMMDDhhmm","UTC 年月日时分 12位","UTC 年月日時分 12位"};
+constexpr Words invalidTime{"Invalid date or time","日時が正しくありません","잘못된 시각","日期或时间有误","日期或時間錯誤"};
+constexpr Words clockHelp{"Connect to the PC to sync time","PCリモート接続でも日時を同期できます","PC 연결 시 시각 동기화","连接电脑可同步时间","連接電腦可同步時間"};
+constexpr Words updateStates[]={
+    {"Check GitHub Releases","GitHub Releasesで更新を確認","GitHub Releases 확인","检查 GitHub Releases","檢查 GitHub Releases"},
+    {"Checking…","更新を確認中…","확인 중…","正在检查…","正在檢查…"},
+    {"Up to date","最新版です","최신 버전입니다","已是最新版","已是最新版"},
+    {"No published update","公開中の更新はありません","공개된 업데이트 없음","暂无更新","暫無更新"},
+    {"Downloading…","ダウンロード中…","다운로드 중…","正在下载…","正在下載…"},
+    {"Verified update ready","検証済みの更新があります","검증된 업데이트 준비 완료","更新验证成功","更新驗證成功"},
+    {"Installing…","更新を適用中…","설치 중…","正在安装…","正在安裝…"},
+    {"Updated. Relaunch Dualink.","更新しました。アプリを開き直してください。","설치 완료. 앱을 다시 여세요.","更新完成。请重新打开应用。","更新完成。請重新開啟應用程式。"},
+    {"Download interrupted","ダウンロードが中断されました","다운로드 중단","下载中断","下載中斷"},
+    {"Update verification failed","更新データの検証に失敗しました","업데이트 검증 실패","更新验证失败","更新驗證失敗"},
+    {"Check SD card and free space","SDカードと空き容量を確認してください","SD 카드와 여유 공간 확인","请检查 SD 卡和剩余空间","請檢查 SD 卡與剩餘空間"},
+    {"Installation failed","インストールできませんでした","설치 실패","安装失败","安裝失敗"},
+    {"Check the title or launch path","タイトルと起動先を確認してください","타이틀 및 실행 경로 확인","请检查软件和启动路径","請檢查軟體與啟動路徑"},
+    {"DNS lookup failed","DNSで接続先を検索できません","DNS 조회 실패","DNS 解析失败","DNS 解析失敗"},
+    {"Cannot connect to GitHub","GitHubに接続できません","GitHub 연결 실패","无法连接 GitHub","無法連線到 GitHub"},
+    {"Check the update clock","証明書の有効期間外です。日時を確認","업데이트 시각 확인","请检查更新时间","請檢查更新時間"},
+    {"Certificate not trusted","サーバー証明書を確認できません","인증서 확인 실패","证书验证失败","憑證驗證失敗"},
+    {"TLS connection failed","TLS接続に失敗しました","TLS 연결 실패","TLS 连接失败","TLS 連線失敗"},
+    {"Unexpected server response","配布ファイルの応答が不正です","서버 응답 오류","服务器响应异常","伺服器回應異常"}
+};
 constexpr Words languages{"Language","表示言語","언어","语言","語言"};
 constexpr Words newKey{"Pair again","再ペア設定","다시 페어링","重新配对","重新配對"};
 constexpr Words controls{"A  Confirm    B  Back","A  決定    B  戻る","A  확인    B  뒤로","A  确认    B  返回","A  確認    B  返回"};

@@ -10,3 +10,8 @@ ui_font_end:
 .balign 4
 ui_font_size:
     .word ui_font_end - ui_font_data
+.balign 4
+.global update_roots
+update_roots:
+    .incbin "assets/github-roots.pem"
+    .byte 0

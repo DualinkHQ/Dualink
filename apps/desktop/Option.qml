@@ -31,10 +31,13 @@ RowLayout {
     }
     Switch {
         id: toggle
+        objectName: root.key ? root.key + "Switch" : ""
+        hoverEnabled: true
+        padding: 0
         visible: root.kind === "switch"
         Accessible.name: root.label
         checked: !!root.value
-        onClicked: root.save(checked)
+        onToggled: root.save(checked)
         implicitWidth: 56
         implicitHeight: 35
         opacity: enabled ? 1 : 0.48
@@ -54,11 +57,11 @@ RowLayout {
                 width: 16; height: 16
             }
             KeySurface {
-                x: 3 + toggle.visualPosition * 26
+                x: toggle.checked ? parent.width - width - 3 : 3
                 y: 2
                 width: 22; height: 24; radius: 11
                 dark: false; hot: toggle.hovered; pressed: toggle.down; focused: false
-                Behavior on x { enabled: Motion.enabled && !toggle.down; NumberAnimation { duration: 110 } }
+
             }
         }
     }

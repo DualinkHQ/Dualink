@@ -8,4 +8,6 @@ Windows 11 x64 では、ユーザー単位のセットアップまたはポー�
 
 セットアップはサービス、ドライバー、ファイアウォール規則を追加しません。登録端末を解除するにはアンインストールの前に「ホーム」→「管理」→「登録を解除」を選んでください。設定、録画、利用者のファイルは自動削除されません。Linux は開発手順記載の Qt ランタイム、X11、XTest、PulseAudio が必要です。macOS は Apple Silicon 向けで Developer ID 署名・公証はありません。
 
-To build setup after the portable layout is staged, run `./scripts/installer.ps1` with Inno Setup 6.3+ installed. Supply `-Compiler` if ISCC.exe is outside the user installation directory and PATH.
+See [updates and Windows setup](updates.md) for automatic updates, tray behavior and distribution signing.
+
+To build setup after the portable layout is staged, run `./scripts/installer.ps1` with Inno Setup 6.5+ installed. Supply `-Compiler` if ISCC.exe is outside the user installation directory and PATH.

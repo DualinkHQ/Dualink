@@ -14,7 +14,7 @@ digest = "68a3fc98800b2a27b371f2fb79991daf3633bd89309d4ffaa6946fd587f375b5"
 
 def required():
     # Include symbols and the default panel labels supplied by the desktop app.
-    text = source.read_text(encoding="utf-8") + "—♪◆▶→★−"
+    text = source.read_text(encoding="utf-8") + "—♪◆▶→★−↑↓←×"
     text += "再生次曲消音量前コピー貼り付け元に戻すデスクトップゲームメディア"
     text += "재생다음소거량이전복사붙여넣기실행취소데스크톱게임미디어"
     text += "播放下一首静音量上复制粘贴撤销桌面游戏媒体靜複製貼復原遊戲媒體"

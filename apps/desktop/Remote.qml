@@ -38,7 +38,12 @@ PageBody {
             Layout.minimumWidth: 0
             spacing: remotePage.shortPage ? 7 : 12
             Option { key: "source"; kind: "choice"; label: Theme.t("Screen to share","共有する画面"); choices: Hub.info.sources.map(s => Hub.info.review ? s.replace("Display", Theme.t("Display","ディスプレイ")) : s) }
-            Option { key: "video"; label: Theme.t("Share picture","映像を共有") }
+            Option {
+                visible: Hub.info.screenCount > 1 && Hub.cfg.source < Hub.info.screenCount && !Hub.cfg.region
+                key: "switchScreens"
+                label: Theme.t("Allow 3DS to switch monitors","3DSからモニター切替を許可")
+            }
+            Option { key: "video"; enabled: !!Hub.live.active; label: Theme.t("Share picture","映像を共有") }
             Option { key: "lowLatency"; label: Theme.t("Low latency","低遅延モード"); objectName: "remoteLowLatency" }
             Label {
                 Layout.fillWidth: true
@@ -96,15 +101,46 @@ PageBody {
                 Option { key: "output"; kind: "choice"; label: Theme.t("Playback device","再生デバイス"); choices: Hub.info.outputs.map(s => (s === "Default" || s === "Default output") ? Theme.t("Default","既定") : s) }
                 Option { key: "volume"; label: Theme.t("Send volume","送信音量"); kind: "range"; suffix: " %" }
             }
+        }
+    }
+    Section { text: Theme.t("View on 3DS","3DSでの見え方") }
+    RowLayout {
+        Layout.fillWidth: true
+        CmdButton {
+            text: Theme.t("Fit","全体表示")
+            primary: !Hub.cfg.fillScreen && Hub.cfg.zoom === 1
+            symbol: "shrink"
+            onClicked: Hub.adjustView(0)
+        }
+        CmdButton {
+            text: Theme.t("Fill","画面いっぱい")
+            primary: Hub.cfg.fillScreen
+            symbol: "expand"
+            onClicked: Hub.adjustView(1)
+        }
+        Item { Layout.fillWidth: true }
+        Repeater {
+            model: [1.5,2,3,4]
             CmdButton {
-                objectName: "moreSharingOptions"
-                symbol: remotePage.advanced ? "chevron-up" : "chevron-down"
-                text: remotePage.advanced ? Theme.t("Hide advanced settings","詳細設定を閉じる") : Theme.t("More sharing options","共有の詳細設定")
-                onClicked: {
-                    remotePage.revealOptions = !remotePage.advanced
-                    remotePage.advanced = !remotePage.advanced
-                }
+                required property real modelData
+                text: modelData + "×"
+                primary: Hub.cfg.zoom === modelData
+                onClicked: { Hub.set("zoom",modelData); Hub.set("follow",true) }
             }
+        }
+    }
+    Option { key: "zoom"; label: Theme.t("Zoom","拡大率"); kind: "range"; low: 1; high: 8; step: 0.1; suffix: " ×" }
+    Option { key: "follow"; label: Theme.t("Follow cursor","カーソルを追う"); visible: Hub.cfg.zoom > 1 || Hub.cfg.fillScreen }
+    Option { key: "panX"; label: Theme.t("Horizontal pan","左右位置"); kind: "range"; visible: (Hub.cfg.zoom > 1 || Hub.cfg.fillScreen) && !Hub.cfg.follow }
+    Option { key: "panY"; label: Theme.t("Vertical pan","上下位置"); kind: "range"; visible: (Hub.cfg.zoom > 1 || Hub.cfg.fillScreen) && !Hub.cfg.follow }
+    Option { key: "speed"; label: Theme.t("Sensitivity","感度"); kind: "range"; low: 0.1; high: 4; step: 0.1; suffix: " ×" }
+    CmdButton {
+        objectName: "moreSharingOptions"
+        symbol: remotePage.advanced ? "chevron-up" : "chevron-down"
+        text: remotePage.advanced ? Theme.t("Hide advanced settings","詳細設定を閉じる") : Theme.t("More sharing options","共有の詳細設定")
+        onClicked: {
+            remotePage.revealOptions = !remotePage.advanced
+            remotePage.advanced = !remotePage.advanced
         }
     }
     ColumnLayout {
@@ -115,8 +151,8 @@ PageBody {
         Label {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: Theme.t("Selecting a different source stops sharing. Turn it on again after you check the source.",
-                          "映像ソースを変更すると共有が止まります。選択先を確認してから再度オンにしてください。")
+            text: Theme.t("Switching displays shares the selected screen. Refreshing the list pauses sharing.",
+                          "共有中に画面を選ぶとすぐに切り替わります。画面一覧の更新時には共有を一時停止します。")
             color: Theme.dim
         }
         Section { text: Theme.t("Capture","キャプチャ") }
@@ -143,10 +179,6 @@ PageBody {
                 }
             }
         }
-        Option { key: "zoom"; label: Theme.t("Zoom","拡大率"); kind: "range"; low: 1; high: 8; step: 0.1; suffix: " ×" }
-        Option { key: "follow"; label: Theme.t("Follow cursor","カーソルを追う"); visible: Hub.cfg.zoom > 1 }
-        Option { key: "panX"; label: Theme.t("Horizontal pan","左右位置"); kind: "range"; visible: Hub.cfg.zoom > 1 && !Hub.cfg.follow }
-        Option { key: "panY"; label: Theme.t("Vertical pan","上下位置"); kind: "range"; visible: Hub.cfg.zoom > 1 && !Hub.cfg.follow }
         Option { key: "cursor"; label: Theme.t("Pointer marker","ポインター表示") }
         Label {
             visible: !!Hub.info.captureError

@@ -1,4 +1,5 @@
 #include "session/host.hpp"
+#include "protocol/release.hpp"
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -22,9 +23,11 @@ class Suite : public QObject {
         QVERIFY(socket.waitForConnected(1000));
         remote=std::make_unique<Transport>(socket,key,true);
     }
-    void hello(){
+    void hello(bool views=false){
         QTRY_VERIFY_WITH_TIMEOUT(remote->handshake(),3000);
-        QVERIFY(remote->send(Type::Hello,QByteArray::fromHex("0d04")+"test"));
+        auto caps=QByteArray::fromHex("0d04");
+        if(views)caps[0]=char(uchar(caps[0])|ViewCapability);
+        QVERIFY(remote->send(Type::Hello,caps+"test"));
     }
     std::optional<Message> wait(Type t,int timeout=4000){
         QElapsedTimer timer;timer.start();
@@ -45,6 +48,17 @@ private slots:
         cfg={{"local","127.0.0.1"},{"share",home.path()},{"video",true},{"fps",20},{"quality",65}};
         host.configure(cfg);
     }
+    void rejectUnsignedUpdates(){
+        std::array<Byte,release::manifestSize> bytes{};
+        std::memcpy(bytes.data(),"DLU1",4);
+        bytes[6]=42;
+        release::Asset asset;
+        QCOMPARE(release::check(bytes.data(),bytes.size(),release::Target::Windows,asset),release::Check::Invalid);
+        QVERIFY(asset.url.empty());
+        QCOMPARE(release::versionNumber("1.2.3"),0x010203u);
+        QCOMPARE(release::versionNumber("1.2.3pre"),0u);
+        QCOMPARE(release::versionNumber("256.2.3"),0u);
+    }
     void wire(){
         QVERIFY(vectorTest());
         auto bad=header(Type::Hello,0,2);bad[2]=2;QVERIFY(!valid(bad,0));
@@ -55,6 +69,23 @@ private slots:
         for(auto name:{"..","../x","c:evil","aux.txt","NUL","con .txt",".temp","a\\b","a ","x.","x/y","LPT3","CONIN$","bad?"})
             QVERIFY(!Transfer::safeName(name));
         QVERIFY(Transfer::safeName(QStringLiteral("写真.txt").toUtf8()));
+    }
+    void remoteViewport(){
+        QVERIFY(valid(header(Type::View,0,1),0));
+        QVERIFY(!valid(header(Type::View,0,0),0));
+        QVERIFY(valid(header(Type::ViewState,0,6),0));
+        QVERIFY(!valid(header(Type::ViewState,0,7),0));
+        QImage wide(3440,1440,QImage::Format_RGB32);
+        wide.fill(Qt::red);
+        QVariantMap options{{"fillScreen",true},{"cursor",false}};
+        auto full=Encoder::compose(wide,options,{-1,-1});
+        QCOMPARE(full.pixelColor(0,0),QColor(Qt::red));
+        options={{"region",true},{"left",1800},{"top",240},{"cw",1200},{"ch",720},
+                 {"zoom",2.},{"follow",true},{"cursor",true}};
+        auto crop=Encoder::compose(wide,options,{2400./3440,600./1440});
+        QCOMPARE(crop.pixelColor(200,120),QColor(Qt::white));
+        auto outside=Encoder::compose(wide,options,{-1,-1});
+        QCOMPARE(outside.pixelColor(200,120),QColor(Qt::red));
     }
     void compression(){
         QImage image(880,360,QImage::Format_RGB32);image.fill(Qt::red);
@@ -122,14 +153,34 @@ private slots:
         QVERIFY(token.isEmpty());
     }
     void pairAndStream(){
+        cfg["screenCount"]=2;
+        cfg["zoom"]=2.;
+        cfg["switchScreens"]=true;
+        host.configure(cfg);
         host.command("pair");QTest::qWait(180);
         dial({status["code"].toByteArray(),{}});
-        hello();
+        hello(true);
         QTRY_COMPARE(status["state"].toString(),QString("confirm"));
         host.command("yes");
         auto welcome=wait(Type::Welcome);QVERIFY(welcome);
         QCOMPARE(welcome->body,token);QCOMPARE(token.size(),32);
         auto settings=wait(Type::Settings);QVERIFY(settings);QCOMPARE(settings->body[0],char(1));
+        auto view=wait(Type::ViewState);
+        QVERIFY(view);
+        QCOMPARE(view->body.size(),6);
+        QCOMPARE(view->body.left(4),QByteArray::fromHex("01021404"));
+        QSignalSpy requested(&host,&Host::viewRequested);
+        QVERIFY(remote->send(Type::View,QByteArray(1,char(ViewCommand::Next))));
+        QTRY_COMPARE(requested.count(),1);
+        QCOMPARE(requested.first()[0].toInt(),int(ViewCommand::Next));
+        cfg["region"]=true;
+        cfg["cw"]=800;cfg["ch"]=480;
+        host.configure(cfg);
+        view=wait(Type::ViewState);
+        QVERIFY(view);
+        QCOMPARE(int(view->body[3])&4,0);
+        cfg["region"]=false;cfg["zoom"]=1.;cfg["switchScreens"]=false;
+        host.configure(cfg);
         QImage image(800,480,QImage::Format_ARGB32);image.fill(Qt::blue);
         for(int i=0;i<12;++i){
             box.put(QVideoFrame(image));

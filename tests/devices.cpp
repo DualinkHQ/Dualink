@@ -42,6 +42,35 @@ private slots:
         QCOMPARE(saved.config()["label1"].toString(),QStringLiteral("My custom key"));
         saved.set("language",0);
     }
+    void autoShareOnConnection(){
+        Hub h;
+        QVERIFY(h.config()["video"].toBool());
+        QVERIFY(!h.config()["audio"].toBool() && !h.config()["input"].toBool());
+        QVERIFY(!h.live()["active"].toBool());
+        h.set("source",0);
+        QVERIFY(h.config()["video"].toBool());
+        h.set("video",false);
+        h.set("source",0);
+        QVERIFY(!h.config()["video"].toBool());
+        Hub reopened;
+        QVERIFY(reopened.config()["video"].toBool());
+    }
+    void viewControls(){
+        Hub h;
+        h.adjustView(0);
+        QCOMPARE(h.config()["zoom"].toDouble(),1.);
+        h.adjustView(1);
+        QVERIFY(h.config()["fillScreen"].toBool());
+        QVERIFY(h.config()["follow"].toBool());
+        h.adjustView(3);
+        QCOMPARE(h.config()["zoom"].toDouble(),1.5);
+        h.adjustView(5);
+        QCOMPARE(h.config()["panX"].toInt(),40);
+        QVERIFY(!h.config()["follow"].toBool());
+        h.adjustView(10);
+        QCOMPARE(h.config()["source"].toInt(),0);
+        h.adjustView(0);
+    }
     void separateProfiles(){
         Hub h;
         QCOMPARE(h.info()["selected"].toInt(),0);

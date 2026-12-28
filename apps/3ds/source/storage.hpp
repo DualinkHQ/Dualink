@@ -10,7 +10,7 @@ struct Preferences {
     Bytes key;
     std::string address;
     Language language{Language::English};
-    bool gyro{}, muted{}, video{true};
+    bool gyro{}, muted{}, video{true}, automaticUpdates{true};
     int profile{};
     bool load();
     bool save() const;

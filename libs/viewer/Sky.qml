@@ -19,6 +19,7 @@ Rectangle {
         height: sky.height * 1.08
         x: -sky.width * .045
         y: -sky.height * .04
+        fillMode: width < height ? Image.PreserveAspectCrop : Image.Stretch
         source: "air.svg"
         sourceSize: Qt.size(2048, 840)
         opacity: sky.dark ? 0.58 : 1

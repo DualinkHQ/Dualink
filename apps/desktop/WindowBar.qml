@@ -17,6 +17,7 @@ Rectangle {
     readonly property bool canStop: viewing || busy || !!Hub.cfg.input || !!Hub.live.active
     readonly property string status: streaming ? Theme.t("Receiving video","映像を受信中")
         : viewing ? Theme.t("Waiting for video","映像を待機中")
+        : Hub.live.active && Hub.live.codec && Hub.cfg.video && !Hub.info.captureError ? Theme.t("Sharing screen","画面を共有中")
         : Hub.cfg.input ? Theme.t("PC control on","PC 操作を許可中")
         : Hub.live.active ? Theme.t("Connected","接続済み")
         : Hub.live.state === "confirm" ? Theme.t("Approval required","承認待ち")
@@ -57,7 +58,7 @@ Rectangle {
         anchors.leftMargin: 17
         anchors.rightMargin: 14
         spacing: 9
-        Image { source: "dualink.png"; sourceSize: Qt.size(54,54); Layout.preferredWidth: 25; Layout.preferredHeight: 25 }
+        Image { source: "dualink.svg"; sourceSize: Qt.size(54,54); Layout.preferredWidth: 25; Layout.preferredHeight: 25 }
         Label { text: "Dualink"; font.pixelSize: 18; color: Theme.ink; font.weight: Font.Bold }
         Rectangle { Layout.leftMargin: 7; Layout.rightMargin: 7; implicitWidth: 1; implicitHeight: 20; color: Theme.rule }
         Glyph {

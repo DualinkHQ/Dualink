@@ -61,13 +61,17 @@ with tempfile.TemporaryDirectory(dir=root) as temporary:
                              "--exheader="+str(exheader), "--logo="+str(logo),
                              "--decompresscode", str(root/"Dualink.cia")],
                             check=True, capture_output=True, text=True).stdout
+    version = Path("../../libs/protocol/version.hpp").read_text(encoding="ascii")
+    release = re.search(r'DUALINK_VERSION "(\d+\.\d+\.\d+)"', version).group(1)
+    check(re.search(r"TitleVersion:\s+"+re.escape(release)+r"\s", report), "Wrong CIA version")
     check(re.search(r"RomFS size:\s+0x0+\b",report,re.I), "Unexpected RomFS in CIA")
     for pattern in (r"CiaHeader:", r"TitleId:\s+"+title, r"Program id:\s+"+title,
                     r"Name:\s+Dualink", r"Logo size:\s+0x0*2000\b", r"IsSnakeOnly:\s+false",
                     r"Main thread priority:\s+48",r"Code stack size:\s+0x00040000",
                     r"Direct SDMC", r"soc:U", r"ssl:C", r"mvd:STD", r"dsp::DSP"):
         check(re.search(pattern,report,re.I), "CIA metadata mismatch: "+pattern)
-    check(not re.search(r"am:(u|net|sys)\b", report), "Unexpected AM service")
+    check(bool(re.search(r"\bam:u\b", report)), "Missing SD update service")
+    check(not re.search(r"am:(net|sys)\b", report), "Unexpected AM service")
     check(bool(re.search(r"\bptm:sysm\b", report)), "Missing ptm:sysm access")
     expected_logo = (root/"prebuilt_homebrew_logo-padded.lz11").read_bytes()
     check(logo.is_file() and len(expected_logo) == 0x2000 and logo.read_bytes() == expected_logo,
@@ -79,6 +83,8 @@ with tempfile.TemporaryDirectory(dir=root) as temporary:
     code = (extracted/"code.bin").read_bytes()
     loader_calls = {51, 52, 82, 84, 85, 102, 112, 113, 114, 123, 125}
     calls = system_calls(exheader.read_bytes())
+    for required in (b"Dualink.update", b"Dualink.cia", b"Dualink.3dsx", b"https://github.com/DualinkHQ/Dualink/releases", b"-----BEGIN CERTIFICATE-----"):
+        check(required in code and required in binary, "Missing updater dependency: " + str(required))
     font = ui_font.font.read_bytes()
     ui_font.verify(font)
     check(font in code and font in binary, "Missing embedded UI font")

@@ -4,7 +4,7 @@
 
 The user reported 60 fps and game audio on a New 3DS LL after starting 3.6 HR. This report covers the existing stream. It does not establish a cold start by Dualink or a rate in the other direction.
 
-The single handheld build provides **Control PC** and **Play on PC** with the bundled NTR-HR loader. Package checks cover the embedded loader data, `ptm:sysm` service and loader system calls; the former Direct viewer-only build and Game viewer guide are no longer produced. The build requests neither `am:u`, `am:net` nor `am:sys`. NTR-HR loading and its system patches have not been tested on hardware.
+The single handheld build provides **Control PC** and **Play on PC** with the bundled NTR-HR loader. Package checks cover the embedded loader data, `ptm:sysm` service and loader system calls; the former Direct viewer-only build and Game viewer guide are no longer produced. Version 0.0.1 did not request AM services. Version 0.0.2 adds `am:u` for signed, same-title SD updates. NTR-HR loading and its system patches have not been tested on hardware.
 
 | Check | Environment | Result |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ The single handheld build provides **Control PC** and **Play on PC** with the bu
 
 The host test compiles the production `link.cpp` and `storage.cpp` with Linux adapters for the clock, entropy, thread and lock calls. It enables loopback only in this test build. The test peer implements its own big-endian framing in Python, using an independently generated temporary key. It does not assess console entropy, performance, Wi-Fi, FAT quirks or the PC application's behavior.
 
-The Linux payload test compiles `source/ntr/payload_patch.cpp` against the bundled payload files and a temporary output folder. It does not exercise the BootNTR loader, SVC wrappers or NTR-HR runtime. The C and assembly loader files under `source/ntr/` and `source/ntr_launch.cpp` are only cross-compiled. The console build links the loader's custom SVC wrappers from `source/ntr/csvc.s`. The CIA check verifies neither `am:u`, `am:net` nor `am:sys` is requested, and `ptm:sysm`, the loader system calls and payload data are present. No BootNTR Selector installer is bundled and no separate Direct build is produced.
+The Linux payload test compiles `source/ntr/payload_patch.cpp` against the bundled payload files and a temporary output folder. It does not exercise the BootNTR loader, SVC wrappers or NTR-HR runtime. The C and assembly loader files under `source/ntr/` and `source/ntr_launch.cpp` are only cross-compiled. The console build links the loader's custom SVC wrappers from `source/ntr/csvc.s`. The CIA check now verifies that `am:u` is present, `am:net` and `am:sys` are absent, and `ptm:sysm`, the loader system calls and payload data are present. No BootNTR Selector installer is bundled and no separate Direct build is produced.
 
 ## Reproduction
 

@@ -186,7 +186,7 @@ Link::~Link() { disconnect(); }
 void Link::cleanup() {
     stop = true;
     if (worker) { threadJoin(worker, UINT64_MAX); threadFree(worker); worker = nullptr; }
-    mbedtls_platform_zeroize(secret.data(), secret.size());
+    if (!secret.empty()) mbedtls_platform_zeroize(secret.data(), secret.size());
     secret.clear();
     incoming.clear();
     outgoing.clear();
@@ -221,7 +221,7 @@ void Link::connectTo(const std::string &ip, const Bytes &key, const Bytes &greet
     s32 priority = 0x30;
     svcGetThreadPriority(&priority, CUR_THREAD_HANDLE);
     worker = threadCreate([](void *ctx) { static_cast<Link *>(ctx)->run(); }, this,
-                          96 * 1024, priority, -2, false);
+                          192 * 1024, priority, -2, false);
     if (!worker) state = LinkState::Busy;
 }
 bool Link::send(Type type, const Bytes &body) {

@@ -1,6 +1,6 @@
 # Dualink
 
-[English](README.md) · [公式サイト](https://dualinkhq.github.io/Website/) · [ビルド結果](https://github.com/DualinkHQ/Dualink/actions) · [配布](https://github.com/DualinkHQ/Dualink/releases)
+[English](README.md) · [公式サイト](https://dualink.riyo.me/) · [ビルド結果](https://github.com/DualinkHQ/Dualink/actions) · [配布](https://github.com/DualinkHQ/Dualink/releases)
 
 同じ LAN の PC と 3DS をつなぐ無料の独立した homebrew プロジェクトです。任天堂との提携はありません。初回版は未署名の実験版です。New 3DS LLで3.6 HRを起動した利用者から、ゲーム配信で60 fpsの表示と音声再生の報告があります。新版のNTR-HR読み込みは実機未確認です。[検証表](docs/verification.md)も確認してください。
 
@@ -9,6 +9,16 @@
 「コントローラー」は左の本体図から右の割り当てを編集できます。「操作パネル」は 2 ページ分のボタンをまとめて編集し、実行は本体から行います。「ファイル」では PC と SD の一覧間でドラッグするか、選択して送受信します。共有先の変更で再接続は不要です。共有する対象はフォルダ直下のファイルだけです。
 
 「PC リモート」では「低遅延モード」が初期設定でオンです。最大60 fpsを目標に、PCが圧縮率と細部の情報量を調整します。映像の共有中に送信と3DSの復号のfpsを比較できます。「映像の往復」は圧縮開始から3DSの復号確認が戻るまでの時間で、液晶表示までの時間は含みません。手動で画質や上限を決める場合は低遅延モードをオフにします。実際の速度は画面の取得速度、無線環境、本体の処理能力に依存します。
+
+## 初期設定と更新
+
+0.0.2 以降は Windows 版の初回設定で、言語、自動更新、自動起動、ショートカット、トレイ格納を選べます。トレイ格納中は接続と共有が続きます。3DS 版はホームの「本体アプリ更新」から確認・適用します。[更新方法と配布手順](docs/updates.md)を参照してください。
+
+## PCリモートの表示調整
+
+PC版と3DS版を両方更新します。接続前に「PC リモート」で共有する画面を選びます。認証後に映像共有が始まります。「映像を共有」をオフにすると一時停止できます。3DSの「表示」タブで上下左右の矢印を押すと手動で表示位置を動かせます。「手動」を押すとカーソルを追従します。「全体」は画面全体を収め、「拡大表示」は縦横比を保って上画面いっぱいに表示します。＋と−で1～8倍に調整できます。
+
+複数の画面を使う場合は、PCで「3DSからモニター切替を許可」をオンにすると、3DSの「表示」タブで左右の記号（＜ ＞）から別のモニターへ移れます。対象アプリの制限がなくPC操作も許可している場合は、マウスポインターも切り替え先の中央へ移動します。ウィンドウ共有・範囲指定中は切り替えできません。接続を終了すると切り替えの許可は解除されます。
 
 ## 表示言語とアニメーション
 
@@ -24,7 +34,7 @@ PC 版のホームでは、左右キーで機能を選び Enter キーで開け�
 
 1. PC 版を起動し、本体の HOME メニューから Dualink を開きます。初回の導入は [3DS 版の説明](docs/3ds.ja.md)と[Windows 版の説明](docs/install.md)を確認してください。
 2. **ゲームを映す** — 本体の「ゲームを映す」を押すと、Dualink が同梱の NTR-HR 3.6 HR を読み込んで HOME に戻ります（Luma3DS v13 以降の 3GX ローダーが必要）。HOME でゲームを起動します。NTR-HR がすでに動作中なら読み込み直しません。PC のホームで「ゲームを映す」を選びます。登録済みの本体 IP を自動入力します。変更はホーム、ビューア、ビューア設定で行えます。PIN は不要です。実機を PC から操作するには Luma InputRedirection を有効にします。
-3. **PC を操作する** — 両端で「PC を操作する」を選び、初回は PC に表示される 4 桁の PIN を 3DS に入力して PC で許可します。画面共有・入力・音声はそれぞれオンにできます。Ctrl+Shift+F12 で全停止します。
+3. **PC を操作する** — 両端で「PC を操作する」を選び、初回は PC に表示される 4 桁の PIN を 3DS に入力して PC で許可します。画面共有は接続時に開始されます。入力と音声は個別に許可します。Ctrl+Shift+F12 で全停止します。
 4. 全画面ではマウスを動かして「元に戻す」をクリックするか Esc / F11 を押します。「本体のみ」の移動は右ドラッグ、窓ごとの拡大縮小はホイールです。
 5. NTR / Luma の通信は暗号化されません。信頼できる LAN で使い、ポートを外部に開放しないでください。
 
@@ -42,4 +52,4 @@ Windows の Visual Studio C++、Windows SDK、PowerShell 7、CMake 3.28 以降�
 ./scripts/package.ps1
 ```
 
-セットアップは Inno Setup 6.3 以降で `./scripts/installer.ps1` を実行します。3DS は [専用の devkitARM 環境](docs/3ds.ja.md) で `./apps/3ds/build.ps1` を実行します。ほかの OS の依存は [CI 定義](.github/workflows/desktop.yml) を参照してください。[ゲームビューア](docs/viewer.ja.md)、[通信仕様](docs/wire.md)と[ライセンス](licenses)を同梱します。PC版と共通通信コードは[MIT](LICENSE)、3DS版は[GPLv2のみ](apps/3ds/LICENSING.md)です。
+セットアップは Inno Setup 6.5 以降で `./scripts/installer.ps1` を実行します。3DS は [専用の devkitARM 環境](docs/3ds.ja.md) で `./apps/3ds/build.ps1` を実行します。ほかの OS の依存は [CI 定義](.github/workflows/desktop.yml) を参照してください。[ゲームビューア](docs/viewer.ja.md)、[通信仕様](docs/wire.md)と[ライセンス](licenses)を同梱します。PC版と共通通信コードは[MIT](LICENSE)、3DS版は[GPLv2のみ](apps/3ds/LICENSING.md)です。

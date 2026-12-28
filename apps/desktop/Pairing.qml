@@ -53,7 +53,7 @@ ColumnLayout {
                 horizontalAlignment: root.wide ? Text.AlignHCenter : Text.AlignLeft
                 color: Theme.dim
                 text: Hub.live.active ? Theme.t("Choose what to share. To play a game, select Play on PC on your console.","共有する内容を選びます。ゲームに切り替えるときは本体の「ゲームを映す」を押します。")
-                    : root.state === "confirm" ? Theme.t("Approve only the device you just paired.","いま自分で接続した本体か確認してください。")
+                    : root.state === "confirm" ? Theme.t("Allow only your own console. Screen sharing starts on connection.","自分の本体か確認してください。許可すると画面の共有が始まります。")
                     : root.standby ? Theme.t("Open Dualink on the console and choose Control PC.","本体の Dualink を開き、「PC を操作する」を選びます。")
                     : Hub.live.code ? Theme.t("Choose this PC on the 3DS and enter this PIN.","3DS でこの PC を選び、次の PIN を入力してください。")
                     : Theme.t("Choose Reconnect on the 3DS. No PIN needed.","3DS で「再接続」を押してください。PIN は不要です。")

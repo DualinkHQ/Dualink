@@ -18,7 +18,9 @@ Media::Media() {
         videoReady = true;
     }
     pcm = static_cast<Byte *>(linearAlloc(Block*AudioSlots));
-    if (pcm && R_SUCCEEDED(ndspInit())) {
+}
+void Media::startAudio() {
+    if (!audioReady && pcm && R_SUCCEEDED(ndspInit())) {
         ndspSetOutputMode(NDSP_OUTPUT_STEREO);
         ndspChnReset(0);
         ndspChnSetInterp(0,NDSP_INTERP_LINEAR);
@@ -29,17 +31,28 @@ Media::Media() {
         audioReady = true;
     }
 }
+void Media::stopAudio() {
+    if (audioReady) {
+        flushAudio();
+        ndspExit();
+        audioReady=false;
+    }
+}
 Media::~Media() {
     reset();
-    if (audioReady) ndspExit();
+    stopAudio();
     if (pcm) linearFree(pcm);
     if (jpeg) tj3Destroy(jpeg);
     if (videoReady) C3D_TexDelete(&image);
     if (pixels) linearFree(pixels);
 }
 Byte Media::capabilities(bool isNew) {
-    endMvd();
-    if (videoReady && isNew) {
+    // Pairing must not allocate decoder buffers or call the MVD service.
+    canTryMvd = videoReady && isNew;
+    return (canTryMvd ? 2 : 0) | (audioReady ? 4 : 0);
+}
+void Media::startMvd() {
+    if (canTryMvd && !mvdReady) {
         nal = static_cast<Byte *>(linearMemAlign(dl::MaxPayload+32,128));
         decoded = static_cast<Byte *>(linearMemAlign(Width*Height*2,128));
         if (nal && decoded && R_SUCCEEDED(mvdstdInit(MVDMODE_VIDEOPROCESSING, MVD_INPUT_H264,
@@ -47,13 +60,11 @@ Byte Media::capabilities(bool isNew) {
             mvdReady = true;
             mvdstdGenerateDefaultConfig(&mvdConfig,Width,Height,Width,Height,nullptr,
                                       reinterpret_cast<u32 *>(decoded),nullptr);
-            // Never advertise MVD based on a model number alone. Confirm a
-            // complete independent blue/white test image before negotiation.
+            // Verify the decoder before accepting the first H.264 frame.
             if (!h264(probe,sizeof probe) || !memcmp(decoded,decoded+2*(120*Width+200),2))
                 endMvd();
         } else endMvd();
     }
-    return (mvdReady ? 2 : 0) | (audioReady ? 4 : 0);
 }
 void Media::endMvd() {
     if (mvdReady) mvdstdExit();
@@ -141,8 +152,10 @@ bool Media::consume(Type type, const Bytes &packet, Link &link) {
         useAudio=data[1];
         format=data[0];
         fresh=hasPicture=awaiting=false;
-        if (format==2 && !mvdReady) fallback(link);
-        if (format==1) endMvd();
+        if (format==2) {
+            startMvd();
+            if (!mvdReady) fallback(link);
+        } else endMvd();
         return !format || videoReady;
     }
     if (type==Type::Audio) { play(packet); return true; }

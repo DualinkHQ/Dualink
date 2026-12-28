@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include "ui.hpp"
+#include "update_clock.hpp"
 #include <3ds/util/utf.h>
 #include <algorithm>
 #include <cmath>
@@ -76,6 +77,24 @@ void App::button(int x,int y,int w,int h,Action action,std::string caption,int v
 }
 void App::compose() {
     buttons.clear();
+    if (updatePage) {
+        using U=Updater::State;
+        const auto state=updater.state();
+        if (state==U::Installed) {
+            button(12,90,296,56,Action::Exit,tr(word::closeApp),0,true);
+        } else if(confirmUpdate) {
+            button(12,37,296,65,Action::Back,tr(word::later));
+            button(12,119,296,65,Action::InstallUpdate,tr(word::install),0,true);
+        } else {
+            button(12,12,296,52,Action::AutoUpdates,tr(pref.automaticUpdates?word::autoOn:word::autoOff),0,pref.automaticUpdates);
+            if (updater.busy())button(12,68,296,48,Action::CancelUpdate,tr(word::cancel));
+            else if(state==U::Ready)button(12,68,296,48,Action::InstallUpdate,tr(word::install),0,true);
+            else button(12,68,296,48,Action::CheckUpdate,tr(word::checkUpdate),0,true);
+            button(12,123,296,48,Action::SetClock,tr(word::setClock));
+            button(12,179,296,48,Action::Back,tr(word::back));
+        }
+        return;
+    }
     if (choosingLanguage) {
         for (int i=0;i<languageCount;++i)
             button(16,6+i*38,288,33,Action::SetLanguage,languageNames[i],i,i==int(pref.language));
@@ -101,6 +120,7 @@ void App::compose() {
             button(12,11,296,80,Action::Control,tr(word::controlPC));
             button(12,100,296,80,Action::Game,tr(word::playPC));
             button(10,189,146,42,Action::Language,tr(word::languages));
+            button(164,189,146,42,Action::Updates,tr(word::updates),0,updater.state()==Updater::State::Ready);
             return;
         }
         if (observed!=LinkState::Idle) {
@@ -128,7 +148,7 @@ void App::compose() {
             button(158,190,152,40,Action::Pair,tr(word::newKey));
         return;
     }
-    for (int i=0; i<4; ++i) button(4+i*79,4,75,34,Action::Tab,tr(word::tabs[i]),i,i==int(tab));
+    for (int i=0;i<5;++i) button(4+i*63,4,60,34,Action::Tab,tr(word::tabs[i]),i,i==int(tab));
     switch (tab) {
     case Tab::Pad:
         button(6,191,71,43,Action::Left,tr(word::left));
@@ -158,6 +178,27 @@ void App::compose() {
             button(271,93,42,48,Action::ChooseFile,">",1);
             button(7,187,306,45,Action::CopyFile,tr(fromSD?word::upload:word::download),0,true);
         }
+        break;
+    }
+    case Tab::View: {
+        if (!viewReady || !media.codec()) break;
+        using V=dl::ViewCommand;
+        auto control=[&](int x,int y,int w,V command,const char *caption,bool enabled=true,bool high=false){
+            button(x,y,w,36,enabled?Action::View:Action::None,caption,int(command),high);
+        };
+        const bool swap=view[3]&4, follow=view[3]&1, fill=view[3]&2;
+        const bool movable=fill || view[2]>10;
+        control(7,44,60,V::Previous,"<",swap);
+        control(253,44,60,V::Next,">",swap);
+        control(7,85,72,V::Fit,tr(word::fit),true,!fill && view[2]==10);
+        control(85,85,73,V::Fill,tr(word::fill),true,fill);
+        control(163,85,72,V::Smaller,"−",view[2]>10);
+        control(241,85,72,V::Larger,"+",view[2]<80);
+        control(7,129,96,V::Follow,tr(follow?word::follow:word::manual),movable,follow);
+        control(175,129,65,V::Up,"↑",movable);
+        control(106,169,65,V::Left,"←",movable);
+        control(175,169,65,V::Down,"↓",movable);
+        control(244,169,69,V::Right,"→",movable);
         break;
     }
     case Tab::Settings:
@@ -216,7 +257,7 @@ void App::drawHome() {
     for (int i=0;i<4;++i)
         C2D_DrawCircleSolid(200+d*(i*11-24),106,.1f,2.2f,i<2?edge:game?mint:aqua);
     chevron(200+d*24,106,d,game?mint:aqua);
-    label(tr(word::ways),200,179,366,.68f,ink,true);
+    label(tr(updater.state()==Updater::State::Ready?word::updateStates[int(Updater::State::Ready)]:word::ways),200,179,366,.61f,ink,true);
     label(tr(game?word::gameSubtitle:word::onPc),200,210,366,.45f,soft,true);
 }
 void App::drawGameView() {
@@ -251,11 +292,14 @@ void App::drawButtons() {
         bool pressed=active==i && touching && b.act==pressedAction;
         bool mode=home && !ntr.active() && (b.act==Action::Control || b.act==Action::Game);
         const float radius=mode?12:6;
-        if (selected || pressed) roundBox(b.x-2,b.y-2,b.w+4,b.h+4,radius+2,pressed?ink:aqua);
+        if (selected || pressed) roundBox(b.x-2,b.y-2,b.w+4,b.h+4,radius+2,pressed?ink:mint);
+        else roundBox(b.x,b.y+2,b.w,b.h,radius,rgba(5,10,17));
         if (mode) {
             bool game=b.act==Action::Game;
             u32 accent=game?mint:aqua;
             roundBox(b.x,b.y,b.w,b.h,radius,game?sea:rgba(24,55,111));
+            roundBox(b.x+2,b.y+2,b.w-4,b.h/2-2,10,game?rgba(18,86,82):rgba(32,76,154));
+            rect(b.x+12,b.y+2,b.w-24,1,game?mint:aqua);
             if (game) handheld(b.x+16,b.y+22,.43f,accent);
             else monitor(b.x+14,b.y+24,.42f,accent);
             label(b.caption,b.x+70,b.y+28,191,.60f,ink);
@@ -263,7 +307,13 @@ void App::drawButtons() {
                   game?mint:pale);
             chevron(b.x+b.w-23,b.y+b.h/2,1,accent);
         } else {
-            roundBox(b.x,b.y,b.w,b.h,radius,pressed?aqua:b.highlighted?ocean:tile);
+            const bool disabled=b.act==Action::None;
+            const u32 face=pressed?aqua:disabled?screen:b.highlighted?sea:tile;
+            roundBox(b.x,b.y,b.w,b.h,radius,face);
+            if (!disabled && !pressed) {
+                roundBox(b.x+1,b.y+1,b.w-2,b.h/2,5,b.highlighted?rgba(20,118,108):rgba(44,65,93));
+                rect(b.x+6,b.y+1,b.w-12,1,b.highlighted?mint:edge);
+            }
             label(b.caption,b.x+b.w/2,b.y+b.h/2,b.w-10,b.h>38?.48f:.43f,
                   pressed?night:b.act==Action::None?soft:ink,true);
         }
@@ -277,18 +327,48 @@ void App::render() {
     const bool playing=!choosingLanguage && !ntr.active() && online && pref.video && media.draw(now);
     if (!playing) {
         rect(0,43,400,1,tile);
-        roundBox(15,10,24,24,6,ocean);
-        rect(22,16,12,3,ink);
-        rect(31,16,3,7,ink);
-        rect(19,22,15,2,aqua);
-        rect(19,23,3,6,aqua);
-        rect(19,27,12,2,aqua);
+        roundBox(15,10,24,24,6,rgba(56,207,255));
+        roundBox(16,11,22,22,5,rgba(10,80,228));
+        roundBox(16,11,22,12,5,rgba(12,152,250));
+        rect(18,14,4,1,ink); rect(19.5f,12.5f,1,4,ink);
+        roundBox(21,15,13,8,3,ink);
+        roundBox(23,17,9,4,2,rgba(12,152,250));
+        rect(21,19,5,4,rgba(12,152,250));
+        roundBox(20,21,13,8,3,mint);
+        roundBox(22,23,9,4,2,rgba(10,80,228));
+        rect(28,23,5,2,rgba(10,80,228));
+        rect(27,21,6,2,ink);
         label("Dualink",48,22,120,.64f,ink);
         label(model,193,22,112,.46f,soft);
         for (unsigned i=0; i<3; ++i) rect(318+i*5,27-i*4,3,4+i*4,i<osGetWifiStrength()?aqua:edge);
         rect(348,16,29,14,edge); rect(377,20,3,6,edge);
         rect(350,18,25,10,night);
         if (battery<=5) rect(350,18,5*battery,10,mint);
+        if (updatePage) {
+            using U=Updater::State;
+            const auto state=installPending?U::Installing:updater.state();
+            static_assert(sizeof word::updateStates/sizeof *word::updateStates==int(U::Http)+1);
+            label(std::string("Dualink  v")+DUALINK_VERSION+(updater.isCia()?"   CIA":"   3DSX"),200,75,370,.62f,ink,true);
+            label(tr(word::updateStates[int(state)]),200,116,370,.53f,mint,true);
+            if(state==U::Downloading) {
+                rect(41,151,318,7,tile);
+                rect(41,151,3.18f*updater.percent(),7,aqua);
+                label(number(updater.percent())+"%",200,182,120,.46f,ink,true);
+            } else if(state==U::Ready || state==U::Installed) {
+                label("v"+updater.version(),200,154,340,.61f,ink,true);
+            } else if(state==U::InstallFailed && updater.error()) {
+                char detail[16]; std::snprintf(detail,sizeof detail,"0x%08X",updater.error());
+                label(detail,200,159,320,.5f,aqua,true);
+            }
+            if (!confirmUpdate && !updater.busy() && state!=U::Ready && state!=U::Installed && state!=U::InstallFailed)
+                label(clock::display(pref.language==Language::Japanese?9:0),200,160,350,.48f,ink,true);
+            label(!notice.empty()?notice:tr(confirmUpdate?word::keepOpen:word::clockHelp),200,213,376,.42f,soft,true);
+            C2D_TargetClear(bottom,night);
+            C2D_SceneBegin(bottom);
+            drawButtons();
+            C3D_FrameEnd(0);
+            return;
+        }
         if (choosingLanguage) {
             label(tr(word::languages),200,94,365,.72f,ink,true);
             label(languageNames[focus<languageCount ? focus : int(pref.language)],200,143,366,.66f,mint,true);
@@ -342,11 +422,12 @@ void App::render() {
     }
     C2D_TargetClear(bottom,night);
     C2D_SceneBegin(bottom);
-    if (!online && home) {
-        label(tr(word::exit),236,210,144,.44f,soft,true);
-    } else if (!online) {
+    if (!online && !home) {
         if (observed!=LinkState::Idle) {
-            label(tr(word::state[int(observed)]),160,80,304,.57f,ink,true);
+            roundBox(12,20,296,99,12,screen);
+            label(tr(word::state[int(observed)]),160,54,282,.55f,ink,true);
+            for(int i=0;i<3;++i)
+                roundBox(36+i*84,87,78,6,3,i<int(observed)?mint:edge);
         } else {
             if (discovery.peers.empty() && target.empty())
                 label(tr(canNetwork?word::waitKey:word::unavailable),160,83,304,.46f,soft,true);
@@ -356,15 +437,28 @@ void App::render() {
             }
             if (pref.address.empty()) label(tr(word::onlyCode),160,147,302,.41f,soft,true);
         }
-    } else if (tab==Tab::Pad) {
-        rect(6,44,254,141,pointing?tile:screen);
-        rect(266,44,48,141,scrolling?ocean:tile);
+    } else if (online && tab==Tab::View) {
+        if (!viewReady || !media.codec()) {
+            monitor(125,65,.70f,aqua);
+            label(tr(!viewReady?word::upgrade:word::shareVideo),160,152,294,.5f,ink,true);
+        } else {
+            const std::string name=view[0] ? "PC   "+number(view[0])+" / "+number(view[1]) : tr(word::window);
+            label(name+"     "+number(view[2]/10)+"."+number(view[2]%10)+"×",160,62,176,.55f,mint,true);
+            label(tr(word::moveView),55,188,94,.4f,soft,true);
+            if (view[1]>1 && !(view[3]&4)) label(tr(word::allowSwitch),160,223,302,.39f,aqua,true);
+            else label("X  "+number(view[4])+"%      Y  "+number(view[5])+"%",160,223,296,.44f,soft,true);
+        }
+    } else if (online && tab==Tab::Pad) {
+        roundBox(6,44,254,141,10,pointing?tile:screen);
+        for(int y=55;y<181;y+=15)
+            for(int x=17;x<254;x+=15)rect(x,y,1,1,edge);
+        roundBox(266,44,48,141,10,scrolling?ocean:tile);
         rect(288,65,4,99,edge);
         rect(283,98,14,33,aqua);
         label(tr(paused?word::stopped:word::move),133,99,238,.55f,ink,true);
         if (!paused) label(tr(pref.gyro&&gyro?word::gyro:word::tap),133,132,232,.43f,aqua,true);
         if (pointing) C2D_DrawCircleSolid(previousX,previousY,.65f,5,aqua);
-    } else if (tab==Tab::Files) {
+    } else if (online && tab==Tab::Files) {
         const auto &list=fromSD?storage.sdFiles:storage.pcFiles;
         if (storage.busy()) {
             label(storage.current.name,160,75,306,.49f,ink,true);
