@@ -24,6 +24,7 @@ void Host::configure(QVariantMap options){
     if(changed("share")){
         if(active&&transfer.busy())transfer.command(*tls,"cancel","");
         transfer.setRoot(options["share"].toString());
+        if(active&&transfer.available())transfer.command(*tls,"list","");
     }
     bool restart=changed("video")||changed("audio")||changed("avc")||changed("output");
     if(changed("quality"))quality=options["quality"].toInt();
@@ -71,7 +72,7 @@ void Host::stop(){
 void Host::disconnectPeer(QString reason){
     if(tls){tls->close();tls.reset();}
     if(socket){socket->disconnectFromHost();socket->deleteLater();socket=nullptr;}
-    input.release();transfer.clear();transfer.remote.clear();transfer.status.clear();
+    input.release();transfer.reset();
     loopback.stop();encoder.reset();mailbox->clear();
     active=pending=forceJpeg=sound=false;wantsVideo=true;lid=-1;
     codec=flags=outstanding=fps=frames=skips=0;device.clear();ip.clear();battery=255;rtt=-1;
@@ -268,6 +269,8 @@ void Host::stats(){
         {"ttl",int(qMax<qint64>(0,expires-now)/1000)},{"buttons",input.previous},{"pad",input.padActive},
         {"codec",codec},{"audio",sound},{"fps",fps},{"encode",encodeMs},{"rtt",rtt},{"kbps",kbps},{"skips",skips},
         {"quality",quality},{"queue",outstanding},{"stats",system},{"progress",transfer.percent()},
-        {"busy",transfer.busy()},{"file",transfer.status},{"remote",transfer.remote}});
+        {"busy",transfer.busy()},{"file",transfer.status},{"remote",transfer.remote},
+        {"remoteSizes",transfer.remoteSizes},{"listing",transfer.listing()},
+        {"fileName",transfer.filename},{"toSD",transfer.toSD},{"revision",transfer.revision}});
 }
 }

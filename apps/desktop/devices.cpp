@@ -89,6 +89,8 @@ void Hub::loadDevice(int index){
     status["peer"]="";
     status["code"]="";
     resources["saveFailed"]=false;
+    resources["sdNames"]=QStringList{};
+    resources["sdSizes"]=QVariantMap{};
     QMetaObject::invokeMethod(host,[h=host,key]{
         h->stop();
         h->command("restore",QString::fromLatin1(key.toBase64()));
