@@ -1,6 +1,8 @@
 # Dualink
 
-[日本語](README.ja.md) · [Website](https://dualink.riyo.me/) · [Builds](https://github.com/DualinkHQ/Dualink/actions) · [Releases](https://github.com/DualinkHQ/Dualink/releases)
+**English** · [日本語](README.ja.md) · [한국어](README.ko.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md)
+
+[Website](https://dualink.riyo.me/) · [Builds](https://github.com/DualinkHQ/Dualink/actions) · [Releases](https://github.com/DualinkHQ/Dualink/releases)
 
 Dualink connects a PC and a Nintendo 3DS on a trusted LAN. The desktop app has a game viewer, PC remote, input profiles, action panel and folder transfer. Independent homebrew project. No affiliation with Nintendo.
 
@@ -8,7 +10,7 @@ Try **Game viewer → 3D device**. The [console view](docs/console.md) puts live
 
 **PC remote → Low latency** is enabled by default. It targets up to 60 fps, adapting compression and detail on the PC. During sharing, compare the sent and decoded rates. Frame round trip includes encoding, transport, decoding and the reply, excluding the display refresh. Turn off Low latency for manual limits. Actual rates depend on capture, Wi-Fi and console performance.
 
-**0.0.2** is a test build. Update manifests carry a project signature. The Windows installer does not carry an Authenticode signature. An earlier build displayed both screens from a New 3DS XL. The integrated NTR-HR loader still needs device testing. See the [verification log](docs/verification.md) and [protocol](docs/wire.md).
+**v0.0.4** is the first public release. Update manifests carry a project signature. The Windows installer does not carry an Authenticode signature. An earlier build displayed both screens from a New 3DS XL. The integrated NTR-HR loader still needs device testing. See the [verification log](docs/verification.md) and [protocol](docs/wire.md).
 
 Controller keeps the 3D controls next to the selected mapping. Edit both shortcut pages in Action panel. In Files, choose a PC folder, connect a console and drag files between the two lists or use the directional transfer button. The PC folder can be changed without reconnecting. Only direct children are shared.
 
