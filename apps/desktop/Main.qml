@@ -13,15 +13,18 @@ ApplicationWindow {
     visible: true
     title: "Dualink"
     readonly property bool ownFrame: Qt.platform.os === "windows"
+    readonly property int cornerRadius: 16
+    readonly property int frameRadius: rounded ? cornerRadius : 0
     flags: ownFrame ? Qt.Window | Qt.FramelessWindowHint : Qt.Window
     header: WindowBar {
         host: root
+        cornerRadius: root.frameRadius
         visible: root.ownFrame && root.visibility !== Window.FullScreen
     }
     onClosing: root.stop()
     readonly property bool rounded: ownFrame && visibility !== Window.Maximized && visibility !== Window.FullScreen
     color: "transparent"
-    background: Rectangle { color: Theme.bg; radius: root.rounded ? 16 : 0 }
+    background: Rectangle { color: Theme.bg; radius: root.frameRadius }
     Binding { target: Motion; property: "enabled"; value: Hub.cfg.motion }
     font.pixelSize: Math.round(14 * Theme.scale)
     palette.window: Theme.bg
@@ -214,7 +217,7 @@ ApplicationWindow {
             Layout.fillHeight: true
             Layout.preferredWidth: root.width < 900 ? 68 : 206
             current: root.page
-            rounded: root.rounded
+            cornerRadius: root.frameRadius
             streaming: viewer.streaming
             viewing: viewer.running
             onNavigate: index => root.go(index)

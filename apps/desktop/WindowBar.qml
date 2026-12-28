@@ -5,10 +5,11 @@ pragma ComponentBehavior: Bound
 Rectangle {
     id: bar
     required property ApplicationWindow host
+    required property int cornerRadius
     readonly property bool maximized: host.visibility === Window.Maximized
     implicitHeight: 41
     color: Theme.side
-    topLeftRadius: bar.maximized ? 0 : 16
+    topLeftRadius: bar.cornerRadius
     topRightRadius: topLeftRadius
     function toggle(): void {
         if (bar.maximized) host.showNormal()
@@ -54,7 +55,7 @@ Rectangle {
                 ToolTip.delay: 650
                 ToolTip.text: Accessible.name
                 background: Rectangle {
-                    topRightRadius: caption.index===2 && !bar.maximized ? 16 : 0
+                    topRightRadius: caption.index===2 ? bar.cornerRadius : 0
                     color: caption.hovered || caption.down ? (caption.index===2 ? "#ce313c" : Theme.rule) : "transparent"
                     border.color: caption.visualFocus ? Theme.blue : "transparent"
                 }

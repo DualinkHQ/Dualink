@@ -6,10 +6,10 @@ import QtQuick.Layouts
 Rectangle {
     id: root
     required property int current
-    required property bool rounded
+    required property int cornerRadius
     required property bool streaming
     required property bool viewing
-    bottomLeftRadius: rounded ? 16 : 0
+    bottomLeftRadius: cornerRadius
     signal navigate(int page)
     signal halt()
     color: Theme.side

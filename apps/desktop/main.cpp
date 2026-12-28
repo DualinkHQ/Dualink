@@ -10,6 +10,9 @@
 #include <QImageReader>
 #include <QFile>
 #include <cstdio>
+#ifdef Q_OS_WIN
+#include "windowcorners.h"
+#endif
 
 int main(int argc,char **argv){
     QQuickWindow::setDefaultAlphaBuffer(true);
@@ -33,9 +36,14 @@ int main(int argc,char **argv){
     QObject::connect(&engine,&QQmlApplicationEngine::objectCreationFailed,&app,[](){QCoreApplication::exit(1);},Qt::QueuedConnection);
     engine.loadFromModule("Dualink.Desktop","Main");
     if(engine.rootObjects().isEmpty())return 1;
+    auto w=qobject_cast<QQuickWindow*>(engine.rootObjects().first());
+    if(!w)return 1;
+#ifdef Q_OS_WIN
+    // Leave the transparent handheld and screen-only outputs unmasked.
+    new WindowCorners(w,w->property("cornerRadius").toInt());
+#endif
     if(index>=0){
-        auto w=qobject_cast<QQuickWindow*>(engine.rootObjects().first());
-        if(!w||index+1>=args.size())return 2;
+        if(index+1>=args.size())return 2;
         w->setFlag(Qt::WindowTransparentForInput,true);
         w->setFlag(Qt::WindowDoesNotAcceptFocus,true);
         w->show();
