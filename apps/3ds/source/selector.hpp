@@ -10,7 +10,7 @@ namespace pad {
 class Selector {
 public:
     enum class State { Idle, Checking, Consent, Installing, Ready, Missing, Invalid,
-                       Unavailable, Conflict, NoSpace, Failed, Manual };
+                       Unavailable, Conflict, NoSpace, Failed, Manual, ChooseHR };
     static constexpr u64 title=0x000400000eb00000ULL;
     static constexpr u16 version=2263;
     static constexpr u32 length=2040768;
@@ -29,14 +29,15 @@ public:
     void confirm();
     void advance();
     void cancel();
-    bool schedule();
+    bool schedule(bool preferHR);
+    void openNormally();
 private:
     State step{State::Idle};
     std::unique_ptr<u8[]> package;
     FILE *file{};
     Handle transfer{};
     bool service{};
-    bool mounted{}, fromBundle{};
+    bool mounted{}, fromBundle{}, normalLaunch{};
     mbedtls_sha256_context digest{};
     u32 offset{}, errorCode{};
     bool query(Result result);

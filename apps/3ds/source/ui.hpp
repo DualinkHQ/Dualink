@@ -10,7 +10,7 @@ enum class Action {
     None, Discover, Manual, Pair, Retry, Reconnect, Forget, Language, PrevPC, NextPC, Disconnect,
     Tab, Left, Right, Drag, Keyboard, Run, Page, SwitchSource, ChooseFile,
     CopyFile, Refresh, Stop, Profile, ToggleMode, Mute, Gyro, Pause,
-    Control, Game, Install, Back
+    Control, Game, Install, OpenSelector, Back
 };
 enum class Tab { Pad, Panel, Files, Settings };
 struct Button {
