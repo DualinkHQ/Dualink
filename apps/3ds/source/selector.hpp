@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 #pragma once
 #include <3ds.h>
 #include <mbedtls/sha256.h>

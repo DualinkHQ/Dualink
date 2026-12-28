@@ -2,6 +2,10 @@
 
 ## Results
 
+The user reported 60 fps and game audio on a New 3DS LL after starting 3.6 HR. This report covers the existing stream. It does not establish a cold start by Dualink or a rate in the other direction.
+
+The Direct variant was cross-built with the selector object excluded. Package checks cover absence of AM user access, bundled RomFS installers and selector references. The simulated handoff covers an authenticated welcome, cancellation and disconnection. Hardware verification is pending.
+
 | Check | Environment | Result |
 | --- | --- | --- |
 | Cross-compile | WSL Ubuntu 24.04, devkitPro/devkitarm 20260610 (amd64), devkitARM r68 GCC 16.1.0, C++17 | libctru 2.7.0, citro2d 1.7.0, citro3d 1.7.1 and libjpeg-turbo 3.1.3 linked. Pinned Mbed TLS 3.6.8 built from source with the handheld EC J-PAKE and saved-key PSK configuration. |

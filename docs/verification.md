@@ -1,6 +1,6 @@
 # Verification / 検証記録
 
-An earlier test build received both game screens from a New 3DS LL according to a user test. Device testing of this revision, including the selector handoff, is pending. Results below are software tests. No claim of end-to-end latency or of compatibility with all titles.
+On a New 3DS LL the user reported a 60 fps reading and working game audio on the PC after starting 3.6 HR. This is a single report for the console-to-PC direction. Per-screen rates, sustained performance and end-to-end latency were not measured. The Direct build and automatic launcher handoff still require physical testing. Results below are software tests.
 
 | Function | Implementation and test | Limits |
 | --- | --- | --- |

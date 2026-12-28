@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 #pragma once
 // Minimal Mbed TLS 3.6 profile. Entropy comes from the console's SSL service.
 // No certificate authentication mode or weaker fallback is compiled in.

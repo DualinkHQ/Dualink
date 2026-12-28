@@ -1,6 +1,8 @@
+// SPDX-License-Identifier: GPL-2.0-only
 #include "../source/safety.hpp"
 #include "../source/avc.hpp"
 #include "../source/lid.hpp"
+#include "../source/viewer_handoff.hpp"
 #include "wire.hpp"
 #include <array>
 #include <cassert>
@@ -11,6 +13,28 @@
 
 int main() {
     using namespace pad;
+    ViewerHandoff viewer;
+    assert(!viewer.active() && !viewer.ready(false));
+    viewer.begin(false);
+    assert(viewer.active() && !viewer.ready(true));
+    viewer.reconnect();
+    assert(viewer.connecting() && !viewer.ready(false));
+    viewer.lost();
+    viewer.welcome();
+    assert(!viewer.ready(true));
+    viewer.reconnect();
+    viewer.welcome();
+    assert(viewer.ready(true) && !viewer.ready(false));
+    viewer.cancel();
+    assert(!viewer.active() && !viewer.ready(true));
+    viewer.begin(true);
+    assert(viewer.ready(true));
+    viewer.lost();
+    assert(!viewer.ready(true));
+    viewer.exitToHome();
+    assert(viewer.ready(false));
+    viewer.cancel();
+    std::cout << "Direct viewer handoff, authentication gating, cancel and disconnect passed\n";
     assert(dl::vectorTest());
     const dl::Header gameBytes{'D','L',1,17,0,0,0,5,0,0,0,0};
     assert(dl::header(dl::Type::Game,5,0)==gameBytes);

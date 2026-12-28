@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
 set -euo pipefail
 # Rebuild the pinned client TLS profile for the native integration test.
 test -f build/.prepared || python3 tools/prepare.py

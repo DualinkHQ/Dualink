@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 #include "media.hpp"
 #include "avc.hpp"
 #include "probe.h"

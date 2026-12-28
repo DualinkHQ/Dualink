@@ -2,6 +2,8 @@
 
 ## 0.0.1 (unreleased)
 
+The handheld application now uses GPL-2.0-only. The desktop and shared protocol retain MIT. The optional Direct test build opens the PC viewer for an existing game stream and omits the launcher, title management access and installer.
+
 Fixed white patches at the rounded corners of the Windows main window. The window outline follows resizing and display scaling, and expands to a rectangle when maximized or full screen.
 
 On New 3DS models, Play on PC now selects 3.6 HR in a compatible BootNTR Selector setup. The first change backs up the original preference. First-time setup and unrecognized files use the selector's own menu.
