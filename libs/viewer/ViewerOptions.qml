@@ -19,7 +19,7 @@ Popup {
     property string localIp
     signal addressEdited(string address)
     signal editNetwork()
-    onOpened: { tabs.currentIndex = 0; advanced.checked = false; ipField.reset(); streamPane.contentItem.contentY = 0 }
+    onAboutToShow: { tabs.currentIndex = 0; advanced.checked = false; ipField.reset(); streamPane.contentItem.contentY = 0 }
     property url directory: monitor.defaultFolder
     property int filterMode: 1
     property bool swapped: false

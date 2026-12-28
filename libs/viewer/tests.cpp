@@ -376,7 +376,8 @@ ApplicationWindow {
         auto *mainField = find("viewerAddress");
         auto *start = find("viewerLaunch");
         auto *settings = find("viewerSettings");
-        QVERIFY(mainField && start && settings);
+        auto *options = window->findChild<QObject *>("viewerOptions");
+        QVERIFY(mainField && start && settings && options);
         QVERIFY(mainField->isVisible() && start->isVisible());
         QSignalSpy switchRequested(page, SIGNAL(requestSwitch()));
         QSignalSpy changed(page, SIGNAL(addressEdited(QString)));
@@ -413,6 +414,9 @@ ApplicationWindow {
         QTRY_VERIFY(edit->isVisible());
         QCOMPARE(edit->property("text").toString(), "127.0.0.1");
         edit->setProperty("text", "192.168.4.12");
+        // An edit made during the entrance transition must survive it.
+        QTRY_VERIFY(options->property("opened").toBool());
+        QCOMPARE(edit->property("text").toString(), "192.168.4.12");
         click(apply);
         QCOMPARE(page->property("peer").toString(), "192.168.4.12");
         edit->setProperty("text", "127.0.0.1");
@@ -440,6 +444,7 @@ ApplicationWindow {
         QCOMPARE(qFromLittleEndian<quint32>(first.data()+104), 93u);
         QCOMPARE(qFromLittleEndian<quint32>(first.data()+108), 18u * 131072u);
         click(settings);
+        QTRY_VERIFY(options->property("opened").toBool());
         QTRY_VERIFY(edit->isVisible());
         click(find("qualityPreset2"));
         QByteArray stream;
@@ -505,8 +510,7 @@ ApplicationWindow {
         auto *layout = window->findChild<QObject *>("viewerLayout");
         QVERIFY(settings && options && layout);
         QTest::mouseClick(window, Qt::LeftButton, {}, settings->mapToScene(settings->boundingRect().center()).toPoint());
-        QTRY_VERIFY(options->property("visible").toBool());
-        QTest::qWait(70);
+        QTRY_VERIFY(options->property("opened").toBool());
         QVERIFY(window->grabWindow().save(artifact("settings.png")));
         auto *tab = window->findChild<QQuickItem *>("inputTab");
         QVERIFY(tab);
