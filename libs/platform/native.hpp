@@ -13,7 +13,7 @@ struct Native {
     static QString stats();
     static QString capability();
     static bool emergency();
-    static QByteArray protect(QByteArray data,bool encode);
+    static QByteArray protect(QByteArray data,bool encode,QString account={});
 };
 class Loopback {
     struct Impl;

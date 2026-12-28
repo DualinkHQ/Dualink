@@ -6,8 +6,8 @@ set_source_files_properties(Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 file(GLOB icons RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS "icons/*.svg")
 qt_add_qml_module(Dualink
     URI Dualink.Desktop
-    SOURCES hub.h hub.cpp
-    QML_FILES Main.qml Theme.qml Sidebar.qml CmdButton.qml PageBody.qml Pairing.qml NetworkSetup.qml
+    SOURCES hub.h hub.cpp devices.cpp
+    QML_FILES Main.qml WindowBar.qml Theme.qml Sidebar.qml CmdButton.qml PageBody.qml Pairing.qml NetworkSetup.qml Devices.qml
               Option.qml Section.qml Connection.qml Remote.qml Controls.qml Panel.qml Files.qml SettingsPage.qml DeviceSettings.qml
     RESOURCES dualink.png ${icons}
     IMPORTS Dualink.Viewer)

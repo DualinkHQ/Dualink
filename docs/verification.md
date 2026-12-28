@@ -4,7 +4,7 @@ An earlier test build received both game screens from a New 3DS LL according to 
 
 | Function | Implementation and test | Limits |
 | --- | --- | --- |
-| TLS session | Windows 11, MSVC 19.51, Qt 6.8.3. CTest authenticated-session runs two endpoints over TCP loopback with TLS 1.2, authenticates, rejects an invalid PIN and pre-approval transfer, reconnects five times, revokes | One saved console. No Wi-Fi throughput result |
+| TLS session | Windows 11, MSVC 19.51, Qt 6.8.3. CTest authenticated-session runs two endpoints over TCP loopback with TLS 1.2, authenticates, rejects an invalid PIN and pre-approval transfer, reconnects five times, revokes | One active console at a time. No Wi-Fi throughput result |
 | Files | Bidirectional data match, digest mismatch, cancellation/retry, path rejection and overwrite refusal in session tests | Dedicated subfolder, 100 names, 256 MiB, 1 transfer. Real SD and full-volume test pending |
 | PC remote | 400×240 JPEG decode on test endpoint. H.264 encoder emits SPS/PPS and IDR. Native screen/window sources, system audio and input paths in platform code | MVD, speaker output, keyboard regions and lid recovery need hardware |
 | Game viewer | NTR-HR 0.3.9.0, viewer format reference 0.3.9.1, Luma 13.5. Synthetic JPEG, reliable and delta paths and audio packets tested separately. MJPEG AVI opened with another decoder | No complete title or format compatibility matrix. No raw/lossless support. CSND capture depends on title/runtime |
@@ -12,6 +12,10 @@ An earlier test build received both game screens from a New 3DS LL according to 
 | Console layout | Six projected models, texture mapping, hit IDs, angle changes and the fixed 2DS tested. On Windows verified transparency, rotate, zoom, restore, simultaneous on-screen and keyboard input, drag and neutral via loopback | Styling estimated from photographs. PTMU reports binary lid state only. Real hardware, wireless delivery at sleep, physical gamepad and OS differences remain unconfirmed |
 | Console | devkitARM C++17. New and Old code paths, 3DSX and CIA packaging | No install or on-device test |
 | Desktop OS | Windows x64 primary. Other targets use separate CI builds | macOS and Linux interactive operation unverified. Linux key file is protected by user file permissions. No virtual pad on macOS |
+
+## Saved devices
+
+Windows tests used two simulated consoles with the same model, IP and name. Verified separate credentials, color persistence, rejection of the other key, restart, switching and deletion. Also tested migration of a single saved console. No simultaneous streaming or pairing is assumed.
 
 ## Local integration evidence
 

@@ -71,7 +71,6 @@ Popup {
                 Layout.fillWidth: true
             }
             RowLayout {
-                CmdButton { visible: !!Hub.live.paired; text: Theme.t("Forget device","登録を解除"); danger: true; quiet: true; onClicked: { Hub.run("forget"); net.close() } }
                 Item { Layout.fillWidth: true }
                 CmdButton { text: Theme.t("Cancel","キャンセル"); onClicked: net.close() }
                 CmdButton { accent: true; text: Theme.t("Save","保存"); onClicked: net.save() }

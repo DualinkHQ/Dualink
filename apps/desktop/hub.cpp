@@ -57,6 +57,9 @@ Hub::Hub(QObject *parent):QObject(parent),host(new Host(&mailbox)){
         defaults["label"+n]=labels[i];defaults["kind"+n]=i>=9?3:0;defaults["value"+n]=values[i];
         defaults["icon"+n]=i<6?1:0;
     }
+    deviceFields={"ip","model","runtime","recent","deviceMode","knownDevices","lastDevice","autoAddress","lidSync","openAngle","share"};
+    for(int n=0;n<6;++n)deviceFields<<"inside"+QString::number(n)<<"shell"+QString::number(n);
+    for(const auto &key:deviceFields)initialDevice[key]=defaults[key];
     for(auto it=defaults.begin();it!=defaults.end();++it){
         auto v=prefs.value(it.key(),it.value());
         data[it.key()]=v.convert(it.value().metaType())?v:it.value();
@@ -112,6 +115,7 @@ Hub::Hub(QObject *parent):QObject(parent),host(new Host(&mailbox)){
                 }
                 data["lastDevice"]=model;data["knownDevices"]=known;
                 prefs.setValue("lastDevice",model);prefs.setValue("knownDevices",known);
+                storeDevice();
                 emit changed();
             }
         }
@@ -121,13 +125,7 @@ Hub::Hub(QObject *parent):QObject(parent),host(new Host(&mailbox)){
         capture(status["active"].toBool()&&status["codec"].toInt()!=0&&data["video"].toBool());
     });
     thread.start();
-    auto dir=QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
-    QDir().mkpath(dir);keyFile=dir+"/device.bin";
-    QFile f(keyFile);
-    if(f.open(QFile::ReadOnly)&&f.size()<4096){
-        auto key=Native::protect(f.readAll(),false);
-        if(key.size()==32)run("restore",QString::fromLatin1(key.toBase64()));
-    }
+    openDevices();
     refresh();
     auto timer=new QTimer(this);
     connect(timer,&QTimer::timeout,this,[this]{
@@ -153,15 +151,6 @@ Hub::~Hub(){
     capture(false);
     QMetaObject::invokeMethod(host,&Host::stop,Qt::BlockingQueuedConnection);
     thread.quit();thread.wait();
-}
-void Hub::saveKey(const QByteArray &key){
-    if(key.isEmpty()){Native::protect({},true);QFile::remove(keyFile);return;}
-    QSaveFile file(keyFile);auto blob=Native::protect(key,true);
-    if(!blob.isEmpty()&&file.open(QFile::WriteOnly)){
-        file.setPermissions(QFile::ReadOwner|QFile::WriteOwner);
-        if(file.write(blob)==blob.size()&&file.commit())return;
-    }
-    resources["saveFailed"]=true;emit changed();
 }
 void Hub::capture(bool on){
     if(on==sharing)return;
@@ -265,16 +254,12 @@ void Hub::set(QString key,QVariant value){
     auto path=key;
     if((key.startsWith("mode")&&key!="model")||key.startsWith("key"))path=QString("profiles/%1/").arg(profile)+key;
     if(key!="video"&&key!="audio"&&key!="input"&&key!="source")prefs.setValue(path,value);
+    if(deviceFields.contains(key))storeDevice();
     if(key=="share")files();
     sync();
 }
 void Hub::run(QString op,QString arg){
-    if(op=="forget"){
-        if(data["autoAddress"].toBool()){data["ip"]="";prefs.remove("ip");}
-        data["recent"]=QStringList{};prefs.remove("recent");prefs.remove("autoAddress");data["autoAddress"]=false;
-        data["lastDevice"]=-1;data["knownDevices"]=QVariantMap{};
-        prefs.remove("lastDevice");prefs.remove("knownDevices");emit changed();
-    }
+    if(op=="forget"){removeDevice();return;}
     if(op=="licenses"){
         auto root=QCoreApplication::applicationDirPath();
         for(auto path:{root+"/licenses",root+"/../licenses",root+"/../../../licenses"}){

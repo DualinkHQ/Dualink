@@ -8,6 +8,10 @@ Try **Game viewer → 3D device**. The [console view](docs/console.md) puts live
 
 **0.0.1** is an unreleased, unsigned test build. An earlier build displayed both screens from a New 3DS XL. The new launcher handoff and installation flow still need device testing. See the [verification log](docs/verification.md) and [protocol](docs/wire.md).
 
+## Multiple devices
+
+Use **Add device** on Home for each additional console. Pair with a PIN or save an IP for viewing only. Select the device before reconnecting. **Manage** renames or removes that console. Switching ends the current session after confirmation and disables input and sharing. Pairing keys, addresses, case colors and shared folders are kept per device.
+
 ## First session
 
 1. Open [Dualink on Windows](docs/install.md) and [Dualink on your console](apps/3ds/README.md). Keep both on the same trusted LAN.

@@ -12,6 +12,13 @@ ApplicationWindow {
     minimumHeight: 560
     visible: true
     title: "Dualink"
+    readonly property bool ownFrame: Qt.platform.os === "windows"
+    flags: ownFrame ? Qt.Window | Qt.FramelessWindowHint : Qt.Window
+    header: WindowBar {
+        host: root
+        visible: root.ownFrame && root.visibility !== Window.FullScreen
+    }
+    onClosing: root.stop()
     color: Theme.bg
     font.pixelSize: Math.round(14 * Theme.scale)
     palette.window: Theme.bg
@@ -64,6 +71,16 @@ ApplicationWindow {
     }
     function review(n: int): void {
         if (!Hub.info.review) return
+        if (n === 24) { network.close(); devices.show(true); return }
+        if (n === 25) {
+            devices.close()
+            Hub.addDevice("New 3DS LL · Blue","192.168.100.157")
+            Hub.addDevice("2DS · Mint","192.168.100.158")
+            Hub.set("deviceMode",3)
+            Hub.set("shell2","#20a994")
+            return
+        }
+        if (n === 26) { devices.show(false); return }
         if (n >= 21) {
             viewer.stopAll()
             if (n === 21) { root.go(1); return }
@@ -89,6 +106,29 @@ ApplicationWindow {
         if (root.page === 1) { viewer.startDemo(); viewer.showDevice() }
     }
     DeviceSettings { id: appearance; anchors.centerIn: parent }
+    Devices {
+        id: devices
+        anchors.centerIn: parent
+        activeConnection: root.waiting || viewer.running
+        onBeforeChange: root.stop()
+        onPairDevice: root.remote(true)
+        onNetwork: network.open()
+    }
+    Dialog {
+        id: switchConsole
+        property int choice: -1
+        anchors.centerIn: parent
+        width: Math.min(425,root.width-40)
+        title: Theme.t("Switch device?","本体を切り替えますか？")
+        modal: true
+        contentItem: Label {
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            text: Theme.t("Stop the current connection and switch to ","現在の接続を終了し、次の本体に切り替えます。\n") + (Hub.info.deviceNames[switchConsole.choice] ?? "")
+        }
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        onAccepted: { root.stop(); Hub.selectDevice(choice) }
+    }
     NetworkSetup { id: network; anchors.centerIn: parent; hostActive: root.waiting; viewing: viewer.running }
     Dialog {
         id: change
@@ -156,6 +196,12 @@ ApplicationWindow {
                 viewing: viewer.running
                 onPlay: root.play()
                 onControl: { if (root.waiting) root.go(2); else root.remote(!Hub.live.paired) }
+                onManage: add => devices.show(add)
+                onSelect: index => {
+                    if(index === Hub.info.selected || Hub.live.busy || Hub.live.state === "confirm") return
+                    if(root.waiting || viewer.running) { switchConsole.choice=index; switchConsole.open() }
+                    else Hub.selectDevice(index)
+                }
                 onConfigureDevice: appearance.open()
                 onEditNetwork: network.open()
             }

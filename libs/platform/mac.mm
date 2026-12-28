@@ -195,12 +195,13 @@ QString Native::capability() {
 
 // Keep the credential in the local login keychain. device.bin holds only an
 // opaque identifier. Replacing a pairing invalidates older identifiers.
-QByteArray Native::protect(QByteArray data, bool encode) {
+QByteArray Native::protect(QByteArray data, bool encode, QString account) {
     @autoreleasepool {
+        NSString *recordID=account.isEmpty()?@"paired-console-v1":("paired-console-"+account).toNSString();
         NSMutableDictionary *entry=[@{
             (__bridge id)kSecClass:(__bridge id)kSecClassGenericPassword,
             (__bridge id)kSecAttrService:@"io.github.dualinkhq.Dualink",
-            (__bridge id)kSecAttrAccount:@"paired-console-v1"
+            (__bridge id)kSecAttrAccount:recordID
         } mutableCopy];
         if (encode) {
             if (data.isEmpty()) {
