@@ -42,7 +42,7 @@ ColumnLayout {
     RowLayout {
         spacing: 8
         Layout.fillWidth: true
-        TextField {
+        RoundedField { dark: row.dark;
             id: field
             objectName: row.fieldName
             Layout.fillWidth: true
@@ -53,15 +53,8 @@ ColumnLayout {
             inputMethodHints: Qt.ImhPreferNumbers | Qt.ImhNoPredictiveText
             Accessible.name: row.japanese ? "3DS の IP アドレス" : "3DS IP address"
             placeholderText: row.japanese ? "例  192.168.1.25" : "e.g. 192.168.1.25"
-            color: row.ink
-            placeholderTextColor: row.dark ? "#9aa8ba" : "#728096"
-            background: Rectangle {
-                radius: 8
-                color: row.dark ? "#191e26" : "white"
-                border.width: field.activeFocus || row.invalid ? 2 : 1
-                border.color: row.invalid ? row.error : field.activeFocus ? "#4779e6"
-                            : row.dark ? "#445068" : "#ccd4e0"
-            }
+
+            invalid: row.invalid
             onTextEdited: { row.invalid = false; row.saved = false }
             onAccepted: row.commit()
         }

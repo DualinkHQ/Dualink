@@ -31,14 +31,14 @@ ScrollView {
                 font.weight: Font.DemiBold
                 Layout.fillWidth: true
             }
-            CmdButton { text: Theme.t("Connection settings","接続設定"); onClicked: home.editNetwork() }
-            CmdButton { text: Theme.t("+ Add device","＋ デバイスを追加"); onClicked: home.manage(true) }
+            CmdButton { symbol: "sliders-horizontal"; text: Theme.t("Connection settings","接続設定"); onClicked: home.editNetwork() }
+            CmdButton { symbol: "plus"; text: Theme.t("Add device","デバイスを追加"); onClicked: home.manage(true) }
         }
         RowLayout {
             visible: Hub.info.selected >= 0
             spacing: 10
             Label { text: Theme.t("Device","使う本体"); color: Theme.dim }
-            ComboBox {
+            DropSelect { dark: Theme.dark;
                 id: deviceList
                 objectName: "deviceList"
                 Layout.fillWidth: true
@@ -85,6 +85,7 @@ ScrollView {
                     }
                     CmdButton {
                         anchors.horizontalCenter: parent.horizontalCenter
+                        symbol: "palette"
                         text: Theme.t("Model & color","機種とカラー")
                         quiet: true
                         onClicked: home.configureDevice()
@@ -109,7 +110,7 @@ ScrollView {
                 RowLayout {
                     Layout.fillWidth: true
                     Label { text: Theme.t("3DS IP","本体 IP"); color: Theme.dim }
-                    TextField {
+                    RoundedField { dark: Theme.dark;
                         id: addr
                         objectName: "homeAddress"
                         Accessible.name: Theme.t("3DS IP address","3DS の IP アドレス")
@@ -123,11 +124,7 @@ ScrollView {
                         onAccepted: launch.clicked()
                         onTextEdited: warning.visible=false
                         onEditingFinished: if (Hub.validAddress(text) && text.trim() !== Hub.cfg.ip) Hub.set("ip",text)
-                        background: Rectangle {
-                            radius: 7; color: Theme.bg
-                            border.color: addr.activeFocus ? Theme.blue : Theme.rule
-                            border.width: addr.activeFocus ? 2 : 1
-                        }
+                        invalid: warning.visible
                     }
                 }
                 Label {
@@ -140,6 +137,7 @@ ScrollView {
                 CmdButton {
                     id: launch
                     objectName: "playOnPc"
+                    symbol: "monitor-play"
                     Layout.fillWidth: true
                     implicitHeight: 44
                     accent: true
@@ -168,6 +166,7 @@ ScrollView {
                 }
                 CmdButton {
                     objectName: "controlPc"
+                    symbol: "mouse-pointer-2"
                     Layout.fillWidth: true
                     implicitHeight: 44
                     text: Hub.live.active ? Theme.t("Manage sharing","共有を設定") : Theme.t("Control PC","PC を操作する")

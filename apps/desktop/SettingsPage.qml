@@ -24,7 +24,7 @@ PageBody {
     Section { text: "Dualink   " + Qt.application.version }
     Label {
         Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.dim; lineHeight: 1.4
-        text: "MIT · Mbed TLS 3.6.8 (Apache 2.0) · OpenH264 2.7.0 (BSD)\nQt 6.8.3 (LGPLv3) · FFmpeg 7.1 (LGPLv2.1+)\n"
+        text: "Lucide SVG (ISC / MIT) · licenses/Lucide.txt\nMIT · Mbed TLS 3.6.8 (Apache 2.0) · OpenH264 2.7.0 (BSD)\nQt 6.8.3 (LGPLv3) · FFmpeg 7.1 (LGPLv2.1+)\n"
             + Theme.t("Notices & corresponding sources","ライセンスと対応ソース") + "   licenses/Qt/README.md"
     }
     RowLayout {

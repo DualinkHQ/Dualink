@@ -18,6 +18,7 @@ Item {
     }
     VButton {
         id: returnButton
+        symbol: "minimize"
         objectName: "returnViewer"
         anchors.top: parent.top
         anchors.right: parent.right

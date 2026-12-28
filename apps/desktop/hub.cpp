@@ -172,6 +172,9 @@ void Hub::refresh(){
     data["video"]=false;
     data["audio"]=false;
     data["output"]=0;
+    QStringList drives;
+    for(const auto &drive:QDir::drives())drives<<drive.absoluteFilePath();
+    resources["drives"]=drives;
     QStringList names,ips,src;
     int best=-1,bestScore=-1000;
     const QHostAddress peer(data["ip"].toString());
@@ -270,7 +273,12 @@ void Hub::run(QString op,QString arg){
     if(op=="list")files();
     QMetaObject::invokeMethod(host,[h=host,op,arg]{h->command(op,arg);});
 }
-void Hub::choose(QString k,QUrl url){if(url.isLocalFile())set(k,url.toLocalFile());}
+void Hub::choose(QString k,QUrl url){
+    if(!url.isLocalFile())return;
+    const QFileInfo file(url.toLocalFile());
+    if(k=="share" && file.isDir() && !file.isRoot())set(k,file.canonicalFilePath());
+    else if(k.startsWith("value") && file.isFile() && file.isExecutable())set(k,file.absoluteFilePath());
+}
 void Hub::swapSlots(int a,int b){
     if(a<0||a>11||b<0||b>11)return;
     for(auto key:QStringList{"label","kind","value","icon"}){

@@ -13,6 +13,7 @@
 
 int main(int argc,char **argv){
     QQuickWindow::setDefaultAlphaBuffer(true);
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
     QGuiApplication app(argc,argv);
     app.setApplicationName("Dualink");
     app.setOrganizationName("DualinkHQ");
@@ -49,10 +50,10 @@ int main(int argc,char **argv){
             if(step>=0){
                 const auto name=step<14 ? names[step%7]+(step<7?"-en":"-ja") :
                     step==14?QStringLiteral("appearance"):step<21?QString("model-%1").arg(step-15):
-                    QStringList{"game-start","game-settings","network","add-device","switch-device","manage-device"}.at(step-21);
+                    QStringList{"game-start","game-settings","network","add-device","switch-device","manage-device","network-2","dropdown-dark","dropdown-light","device-light","color-picker"}.at(step-21);
                 if(!w->grabWindow().save(folder+"/"+name+".png"))QCoreApplication::exit(4);
             }
-            if(++step>=(allModels?27:14)){timer->stop();QCoreApplication::quit();return;}
+            if(++step>=(allModels?32:14)){timer->stop();QCoreApplication::quit();return;}
             timer->setInterval(step>=14 ? (step==14?3600:1800) : step%7==1 ? 3600 : step%7==3 || step%7==0 ? 2000 : 560);
             QMetaObject::invokeMethod(w,"review",Q_ARG(int,step));
         });

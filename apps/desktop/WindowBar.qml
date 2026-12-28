@@ -1,6 +1,6 @@
 import QtQuick
+import Dualink.Viewer
 import QtQuick.Controls.Basic
-import QtQuick.Layouts
 pragma ComponentBehavior: Bound
 Rectangle {
     id: bar
@@ -8,6 +8,8 @@ Rectangle {
     readonly property bool maximized: host.visibility === Window.Maximized
     implicitHeight: 41
     color: Theme.side
+    topLeftRadius: bar.maximized ? 0 : 16
+    topRightRadius: topLeftRadius
     function toggle(): void {
         if (bar.maximized) host.showNormal()
         else host.showMaximized()
@@ -52,28 +54,17 @@ Rectangle {
                 ToolTip.delay: 650
                 ToolTip.text: Accessible.name
                 background: Rectangle {
+                    topRightRadius: caption.index===2 && !bar.maximized ? 16 : 0
                     color: caption.hovered || caption.down ? (caption.index===2 ? "#ce313c" : Theme.rule) : "transparent"
                     border.color: caption.visualFocus ? Theme.blue : "transparent"
                 }
                 contentItem: Item {
-                    Rectangle {
-                        visible: caption.index===0
-                        anchors.centerIn: parent; width: 12; height: 1; color: caption.ink
-                    }
-                    Rectangle {
-                        visible: caption.index===1 && bar.maximized
-                        anchors.centerIn: parent; anchors.horizontalCenterOffset: 2; anchors.verticalCenterOffset: -2
-                        width: 10; height: 10; color: "transparent"; border.color: caption.ink
-                    }
-                    Rectangle {
-                        visible: caption.index===1
+                    Glyph {
                         anchors.centerIn: parent
-                        width: bar.maximized ? 10 : 11; height: width
-                        color: caption.hovered ? Theme.rule : Theme.side
-                        border.color: caption.ink
+                        width: 16; height: 16
+                        name: caption.index === 0 ? "minus" : caption.index === 2 ? "x" : bar.maximized ? "copy" : "square"
+                        ink: caption.ink
                     }
-                    Rectangle { visible: caption.index===2; anchors.centerIn: parent; width: 15; height: 1.5; rotation: 45; color: caption.ink }
-                    Rectangle { visible: caption.index===2; anchors.centerIn: parent; width: 15; height: 1.5; rotation: -45; color: caption.ink }
                 }
                 onClicked: {
                     if(index===0) bar.host.showMinimized()
