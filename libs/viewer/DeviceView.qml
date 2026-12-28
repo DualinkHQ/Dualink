@@ -13,6 +13,8 @@ Item {
     required property bool dark
     required property bool interactive
     property bool mapping: false
+    property bool enhance: true
+    property bool fitWindow: false
     property string assignment
     property int selected: -1
     property int held: monitor ? monitor.buttons : 0
@@ -49,9 +51,10 @@ Item {
         angle: body.lidAngle
         yaw: body.yaw
         pitch: body.pitch
-        zoom: body.zoom
+        zoom: body.fitWindow ? 1 : body.zoom
         mapping: body.mapping
         assignment: body.assignment
+        smooth: body.enhance
     }
     Repeater {
         model: mesh.hits
@@ -76,7 +79,7 @@ Item {
         id: orbit
         anchors.fill: parent
         hoverEnabled: true
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        acceptedButtons: body.fitWindow ? Qt.LeftButton : Qt.LeftButton | Qt.RightButton
         property real originX
         property real originY
         property real startYaw
@@ -127,6 +130,13 @@ Item {
         onCanceled: { rotating = false; body.release() }
         onExited: body.hovered = -1
         onDoubleClicked: e => { if (mesh.hitAt(e.x,e.y) < 0) body.home() }
-        onWheel: w => { body.zoom = Math.max(0.6,Math.min(2.4,body.zoom * Math.pow(1.11,w.angleDelta.y/120))); w.accepted=true }
+        onWheel: w => {
+            if (body.fitWindow) {
+                w.accepted = false
+                return
+            }
+            body.zoom = Math.max(0.6,Math.min(2.4,body.zoom * Math.pow(1.11,w.angleDelta.y/120)))
+            w.accepted = true
+        }
     }
 }

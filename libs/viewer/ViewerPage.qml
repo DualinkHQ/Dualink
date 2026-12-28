@@ -15,6 +15,13 @@ Item {
     property color innerColor: "#20252f"
     property real lidAngle: 155
     signal configureDevice()
+    signal addressEdited(string address)
+    signal editNetwork()
+    signal requestSwitch()
+    property bool hostActive: false
+    property bool networkError: false
+    property string targetAddress: ""
+    readonly property bool streaming: session.ready
     readonly property bool deviceSelected: layout.currentIndex === 5
     readonly property bool deviceReady: floating.visible ? standalone.deviceReady : stage.deviceReady
     readonly property bool onlyDevice: floating.visible
@@ -26,33 +33,73 @@ Item {
     readonly property color muted: dark ? "#a7b2c6" : "#53617a"
     readonly property bool running: session.link > 0 && session.link !== 6 && session.link !== 7
     readonly property bool large: width >= 780
-    readonly property string protocolName: ["JPEG Compat", "JPEG RS", "JPEG RS Delta"][session.metrics.mode] || ""
-    readonly property string stateText: japanese
-        ? ["未接続", "配信を待っています", "接続中", "受信中", "映像が届きません。IP と配信設定を確認してください。",
-           "TCP 8000 に再接続中", "接続設定で LAN と実機の IPv4 を選択してください。", "UDP ポートを使用できません。", "映像形式またはパケットを確認してください。"][session.link]
-        : ["Disconnected", "Waiting for a stream", "Connecting", "Receiving", "No video. Check the address and stream settings.",
-           "Retrying TCP 8000", "Select a LAN interface and the console IPv4 address in Connections.", "UDP port unavailable.", "Check stream format and packets."][session.link]
-    readonly property string audioText: japanese
-        ? ["音声オフ", "音声待機", "無音", "音声受信", "再生不可", "入力エラー", "音源非対応"][session.audio]
-        : ["Audio off", "Waiting for audio", "Silence", "Audio in", "No output", "Input error", "Unsupported input"][session.audio]
-
+    readonly property string stateText: {
+        if (networkError || session.link === 6)
+            return label("Choose the PC network your 3DS is using.", "3DS と同じネットワークを選択してください。")
+        if (session.link === 7)
+            return label("The receiving port is in use. Choose another in Settings.", "受信ポートを使用中です。設定の詳細から変更できます。")
+        if (session.link === 8)
+            return label("Try JPEG Compat in Settings, then reconnect.", "設定の詳細で JPEG Compat を選び、再接続してください。")
+        if (session.link === 4 || session.link === 5)
+            return label("Retrying. Check that NTR is running and the 3DS IP is correct.",
+                         "再接続中です。NTR の起動と 3DS の IP アドレスを確認してください。")
+        if (session.link === 3)
+            return label("Live", "受信中")
+        if (session.link === 1 || session.link === 2)
+            return label("Waiting for your 3DS…", "3DS の映像を待っています…")
+        return label("Disconnected", "未接続")
+    }
     function label(en: string, ja: string): string { return japanese ? ja : en }
     function startDemo(): void {
         stopAll()
         demo = true
         session.start({demo: true})
     }
-    function stopAll(): void {
+    function stopPlayback(): void {
         restoreViewer()
-        options.close()
+        networkError = false
         topView.hide()
         bottomView.hide()
         session.stop()
         demo = false
     }
+    function stopAll(): void {
+        options.close()
+        stopPlayback()
+    }
+    function applyAddress(value: string): void {
+        if (!session.validAddress(value))
+            return
+        if (value !== targetAddress && running && !demo)
+            stopPlayback()
+        targetAddress = value
+        if (peer !== value)
+            addressEdited(value)
+    }
     function launch(): void {
+        if (hostActive) {
+            requestSwitch()
+            return
+        }
+        if (!startPanel.validate())
+            return
+        const address = startPanel.target
+        applyAddress(address)
+        if (!session.availableNetwork(localIp, address)) {
+            networkError = true
+            editNetwork()
+            return
+        }
         stopAll()
-        session.start(options.configuration())
+        const config = options.configuration()
+        config.peer = address
+        session.start(config)
+    }
+    function openSettings(): void {
+        session.arm(false)
+        if (!session.sources.length)
+            session.refreshDevices()
+        options.open()
     }
     function showDevice(): void {
         session.arm(false)
@@ -72,6 +119,7 @@ Item {
         floating.x = host.x + (host.width - floating.width) / 2
         floating.y = host.y + (host.height - floating.height) / 2
         floating.showNormal()
+        session.sizeDevice(floating, Qt.point(floating.width / 2, floating.height / 2), 0)
         host.hide()
         floating.requestActivate()
         standalone.forceActiveFocus()
@@ -93,6 +141,20 @@ Item {
             host.requestActivate()
         }
         floating.hide()
+        stage.forceActiveFocus()
+    }
+    function closeOutput(output: QtObject): void {
+        session.arm(false)
+        if (output === floating) {
+            restoreViewer()
+            return
+        }
+        if (output === topView)
+            topView.hide()
+        else if (output === bottomView)
+            bottomView.hide()
+        if (page.Window.window)
+            page.Window.window.requestActivate()
         stage.forceActiveFocus()
     }
     function capture(record: bool): void {
@@ -121,15 +183,37 @@ Item {
         topView.showNormal()
         bottomView.showNormal()
     }
-    onPeerChanged: if (running && !demo) stopAll()
-    onLocalIpChanged: if (running && !demo) stopAll()
-    onNewModelChanged: if (running && !demo) stopAll()
+    onPeerChanged: {
+        if (peer !== targetAddress && running && !demo)
+            stopPlayback()
+        targetAddress = peer
+        networkError = false
+    }
+    onLocalIpChanged: {
+        if (running && !demo)
+            stopPlayback()
+        networkError = false
+    }
+    onNewModelChanged: if (running && !demo) stopPlayback()
+    Component.onCompleted: targetAddress = peer
     onDeviceModelChanged: if (session.armed) session.arm(false)
     onVisibleChanged: if (!visible && session.armed) session.arm(false)
 
     GameMonitor {
         id: session
         objectName: "gameMonitor"
+        onExitRequested: output => page.closeOutput(output)
+        onToggleRequested: output => {
+            if (page.demo || session.link !== 3)
+                return
+            if (output === floating)
+                standalone.forceActiveFocus()
+            else if (output === topView)
+                topView.focusStage()
+            else if (output === bottomView)
+                bottomView.focusStage()
+            session.arm(!session.armed)
+        }
         onStateChanged: {
             if (session.movie === 3)
                 page.note = page.label("Recording failed", "録画に失敗しました")
@@ -143,8 +227,10 @@ Item {
         objectName: "viewerOptions"
         japanese: page.japanese
         dark: page.dark
-        peer: page.peer
+        peer: page.targetAddress
         localIp: page.localIp
+        onAddressEdited: value => page.applyAddress(value)
+        onEditNetwork: { options.close(); page.editNetwork() }
         modern: page.newModel
         monitor: session
     }
@@ -172,12 +258,14 @@ Item {
             japanese: page.japanese
             dark: page.dark
             demo: page.demo
+            enhance: options.filterMode !== 0
+            fitWindow: Window.window === floating
             interactive: session.armed && Window.active && !page.demo
             onContextRequested: {
                 if (Window.window === floating)
                     Qt.callLater(page.restoreViewer)
                 else if (Window.window === topView)
-                    Qt.callLater(topView.hide)
+                    Qt.callLater(page.closeOutput, topView)
             }
         }
     }
@@ -193,6 +281,7 @@ Item {
         color: "transparent"
         minimumWidth: 320
         minimumHeight: 280
+        Component.onCompleted: session.watchWindow(floating)
         onClosing: event => {
             event.accepted = false
             page.restoreViewer()
@@ -210,38 +299,52 @@ Item {
             deviceVisual: consoleVisual
         }
         MouseArea {
+            id: handle
             anchors.fill: parent
-            acceptedButtons: Qt.MiddleButton | Qt.LeftButton
+            acceptedButtons: Qt.RightButton | Qt.MiddleButton | Qt.LeftButton
+            property point origin
+            property point globalOrigin
+            property bool dragging: false
+            property bool moved: false
             onPressed: event => {
-                const edges = (event.x < 14 ? Qt.LeftEdge : event.x > width - 14 ? Qt.RightEdge : 0)
-                            | (event.y < 14 ? Qt.TopEdge : event.y > height - 14 ? Qt.BottomEdge : 0)
-                if (event.button === Qt.MiddleButton || (event.modifiers & Qt.AltModifier)) {
-                    session.arm(false)
-                    floating.startSystemMove()
-                } else if (edges) {
-                    session.arm(false)
-                    floating.startSystemResize(edges)
-                } else {
+                if (event.button === Qt.LeftButton && !(event.modifiers & Qt.AltModifier)) {
                     event.accepted = false
-                }
-            }
-            onWheel: wheel => {
-                if (!(wheel.modifiers & Qt.ControlModifier)) {
-                    wheel.accepted = false
                     return
                 }
-                session.arm(false)
-                const factor = Math.pow(1.1, wheel.angleDelta.y / 120)
-                floating.width = Math.max(320, Math.min(floating.Screen.width, floating.width * factor))
-                floating.height = Math.max(280, Math.min(floating.Screen.height, floating.height * factor))
+                handle.origin = Qt.point(event.x, event.y)
+                handle.globalOrigin = handle.mapToGlobal(event.x, event.y)
+                handle.dragging = true
+                handle.moved = false
+            }
+            onPositionChanged: event => {
+                if (!handle.dragging)
+                    return
+                const p = handle.mapToGlobal(event.x, event.y)
+                if (!handle.moved && Math.hypot(p.x - handle.globalOrigin.x, p.y - handle.globalOrigin.y) < 5)
+                    return
+                if (!handle.moved)
+                    session.arm(false)
+                handle.moved = true
+                session.moveDevice(floating, p, handle.origin)
+            }
+            onReleased: event => {
+                const restore = handle.dragging && !handle.moved && event.button === Qt.RightButton
+                handle.dragging = false
+                if (restore)
+                    Qt.callLater(page.restoreViewer)
+            }
+            onCanceled: handle.dragging = false
+            onWheel: wheel => {
+                const steps = wheel.angleDelta.y ? wheel.angleDelta.y / 120 : wheel.pixelDelta.y / 80
+                session.sizeDevice(floating, Qt.point(wheel.x, wheel.y), steps)
                 wheel.accepted = true
             }
         }
-        Shortcut { sequence: "Escape"; enabled: floating.active; onActivated: page.restoreViewer() }
-        Shortcut {
-            sequence: "F8"
-            enabled: floating.active && !page.demo && session.link === 3
-            onActivated: { standalone.forceActiveFocus(); session.arm(!session.armed) }
+        ViewerExit {
+            anchors.fill: parent
+            visible: floating.visible
+            japanese: page.japanese
+            onLeave: page.restoreViewer()
         }
     }
 
@@ -249,12 +352,14 @@ Item {
         id: screenWindow
         required property int panel
         property bool combined: false
+        function focusStage(): void { detached.forceActiveFocus() }
         flags: Qt.Window | Qt.FramelessWindowHint
         color: "#07090e"
         width: panel === 0 ? 800 : 640
         height: 480
         minimumWidth: 160
         minimumHeight: 120
+        Component.onCompleted: session.watchWindow(screenWindow)
         title: "Dualink · " + (page.demo ? "DEMO · " : "")
             + (combined ? page.label("Viewer", "ビューア") : panel ? page.label("Touch", "下画面") : page.label("Top", "上画面"))
         ViewerStage {
@@ -273,79 +378,90 @@ Item {
             acceptedButtons: detached.device ? Qt.NoButton : Qt.RightButton | (session.armed ? Qt.NoButton : Qt.LeftButton)
             onPressed: mouse => {
                 if (mouse.button === Qt.RightButton)
-                    screenWindow.hide()
+                    page.closeOutput(screenWindow)
                 else if (mouse.x > width - 22 && mouse.y > height - 22)
                     screenWindow.startSystemResize(Qt.RightEdge | Qt.BottomEdge)
                 else
                     screenWindow.startSystemMove()
             }
         }
-        Shortcut { sequence: "Escape"; enabled: screenWindow.active; onActivated: screenWindow.hide() }
-        Shortcut {
-            sequence: "F8"
-            enabled: screenWindow.active && !page.demo && session.link === 3
-            onActivated: { detached.forceActiveFocus(); session.arm(!session.armed) }
+        ViewerExit {
+            anchors.fill: parent
+            visible: screenWindow.visible && screenWindow.combined
+            japanese: page.japanese
+            onLeave: page.closeOutput(screenWindow)
         }
         onActiveChanged: if (!active && session.armed) session.arm(false)
     }
 
-    ScreenWindow { id: topView; panel: 0 }
+    ScreenWindow { id: topView; objectName: "fullViewer"; panel: 0 }
     ScreenWindow { id: bottomView; panel: 1 }
     Shortcut { sequence: "Escape"; enabled: page.visible && session.armed && !floating.visible && !topView.active && !bottomView.active; onActivated: session.arm(false) }
-    Shortcut { sequence: "F11"; enabled: page.visible && !floating.visible && (session.ready || page.deviceSelected); onActivated: page.full() }
-    Shortcut { sequence: "F8"; enabled: page.visible && !floating.visible && !options.opened && !page.demo && session.link === 3; onActivated: page.toggleInput() }
+    Shortcut { sequence: "F11"; autoRepeat: false; enabled: page.visible && !floating.visible && !topView.visible && session.ready && !options.opened; onActivated: page.full() }
+    Shortcut { sequence: "F8"; enabled: page.visible && !floating.visible && !topView.active && !bottomView.active && !options.opened && !page.demo && session.link === 3; onActivated: page.toggleInput() }
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: page.large ? 24 : 14
-        spacing: page.large ? 17 : 12
+        anchors.margins: page.large ? 26 : 16
+        spacing: 15
         RowLayout {
             Layout.fillWidth: true
+            spacing: 10
             Label {
-                text: page.label("Game viewer", "ゲームビューア")
+                text: page.label("Play on PC", "ゲームを映す")
                 color: page.ink
-                font.pixelSize: page.large ? 23 : 18
+                font.pixelSize: page.large ? 23 : 20
                 font.weight: Font.DemiBold
-                Layout.fillWidth: true
                 elide: Text.ElideRight
             }
-            VButton {
-                objectName: "configureConsole"
-                dark: page.dark
-                text: page.label("3D setup", "3D 設定")
-                onClicked: {
-                    page.showDevice()
-                    page.configureDevice()
-                }
+            Rectangle {
+                visible: session.ready
+                implicitWidth: 8
+                implicitHeight: 8
+                radius: 4
+                color: page.demo ? "#3479ff" : session.link === 3 ? "#0ca977" : "#d47b34"
             }
-            VButton {
-                objectName: "onlyConsole"
-                dark: page.dark
-                visible: page.deviceSelected
-                text: page.label("Device only", "本体のみ")
-                hint: page.label("Alt+drag to move · Ctrl+wheel to resize · F8 for input · Esc or right-click to return",
-                                 "Alt＋ドラッグで移動 · Ctrl＋ホイールでサイズ変更 · F8 で入力 · Esc または右クリックで復帰")
-                onClicked: page.deviceOnly()
+            Label {
+                Layout.fillWidth: true
+                text: !session.ready ? "" : page.demo ? "DEMO"
+                      : session.link === 3 ? page.stateText : page.label("Reconnecting", "再接続中")
+                elide: Text.ElideRight
+                color: page.muted
             }
             VButton {
                 objectName: "viewerSettings"
                 dark: page.dark
                 text: page.label("Settings", "設定")
-                onClicked: {
-                    session.arm(false)
-                    if (!options.monitor.sources.length)
-                        options.monitor.refreshDevices()
-                    options.open()
-                }
+                onClicked: page.openSettings()
             }
             VButton {
+                visible: session.ready
                 dark: page.dark
-                primary: !page.running
-                text: page.running ? page.label("Disconnect", "切断") : page.label("Connect", "接続")
-                onClicked: page.running ? page.stopAll() : page.launch()
+                text: page.label("Disconnect", "切断")
+                onClicked: page.stopAll()
             }
         }
+
+        ViewerStart {
+            id: startPanel
+            objectName: "viewerStart"
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: !session.ready
+            dark: page.dark
+            japanese: page.japanese
+            monitor: session
+            address: page.targetAddress
+            stateText: page.stateText
+            running: page.running
+            networkError: page.networkError || session.link === 6
+            preview: consoleVisual
+            onRequested: page.launch()
+            onCancel: page.stopAll()
+            onNetwork: page.editNetwork()
+        }
         Rectangle {
+            visible: session.ready
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: 12
@@ -359,45 +475,34 @@ Item {
                 swapped: options.swapped
                 filterMode: options.filterMode
                 deviceVisual: consoleVisual
-                visible: (session.ready || page.deviceSelected) && !floating.visible && !(topView.visible && topView.combined)
+                visible: !floating.visible && !(topView.visible && topView.combined)
             }
-            ColumnLayout {
+            Rectangle {
                 anchors.centerIn: parent
-                visible: !session.ready && !page.deviceSelected
-                width: Math.min(440, parent.width - 56)
-                spacing: 15
-                Label {
-                    Layout.fillWidth: true
-                    text: session.link === 0 ? page.label("Watch your 3DS on this PC", "実機の映像を PC に表示") : page.stateText
-                    font.pixelSize: 19
-                    font.weight: Font.DemiBold
-                    color: "#ffffff"
-                    wrapMode: Text.Wrap
-                    horizontalAlignment: Text.AlignHCenter
+                visible: session.ready && session.link !== 3
+                width: Math.min(440, parent.width - 48)
+                height: paused.implicitHeight + 32
+                color: "#f00d1320"
+                radius: 10
+                ColumnLayout {
+                    id: paused
+                    anchors.centerIn: parent
+                    width: parent.width - 36
+                    spacing: 12
+                    Label {
+                        Layout.fillWidth: true
+                        color: "white"
+                        text: page.stateText
+                        wrapMode: Text.Wrap
+                        horizontalAlignment: Text.AlignHCenter
+                    }
+                    VButton {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: page.label("Check connection", "接続先を確認")
+                        dark: true
+                        onClicked: page.openSettings()
+                    }
                 }
-                Label {
-                    Layout.fillWidth: true
-                    text: page.label("Close Dualink on your console, start NTR-HR and enter its IP in Connections. Use a trusted LAN. NTR and Luma traffic is unencrypted.",
-                                     "本体の Dualink を終了して NTR-HR を起動し、接続画面で IP を指定します。NTR と Luma は暗号化されないため、信頼できる LAN で使ってください。")
-                    color: "#b5c2da"
-                    wrapMode: Text.Wrap
-                    horizontalAlignment: Text.AlignHCenter
-                }
-                VButton {
-                    Layout.alignment: Qt.AlignHCenter
-                    primary: true
-                    dark: true
-                    text: page.label("Try the demo", "デモを試す")
-                    onClicked: page.startDemo()
-                }
-            }
-            Label {
-                anchors.centerIn: parent
-                visible: session.ready && session.link !== 3 && !page.deviceSelected
-                text: page.stateText
-                color: "white"
-                padding: 8
-                background: Rectangle { radius: 6; color: "#dd111924" }
             }
             Label {
                 anchors.bottom: parent.bottom
@@ -411,52 +516,9 @@ Item {
             }
         }
         RowLayout {
+            visible: session.ready
             Layout.fillWidth: true
-            spacing: page.large ? 14 : 7
-            Rectangle {
-                implicitWidth: 8; implicitHeight: 8; radius: 4
-                color: page.demo ? "#3479ff" : session.link === 3 ? "#0ca977" : page.muted
-            }
-            Label {
-                text: page.demo ? page.label("Demo", "デモ") : session.link === 3 ? page.protocolName : page.stateText
-                color: page.ink
-                font.weight: Font.DemiBold
-                elide: Text.ElideRight
-                Layout.fillWidth: true
-                Layout.minimumWidth: 48
-            }
-            Label {
-                visible: session.ready
-                text: session.metrics.mode < 0 ? "—"
-                    : page.label("Top ", "上 ") + session.metrics.top + "    " + page.label("Bottom ", "下 ")
-                      + session.metrics.bottom + " fps     " + session.metrics.mbps.toFixed(2) + " Mb/s"
-                color: page.muted
-            }
-            Label {
-                visible: page.large && session.ready && !page.demo
-                text: page.audioText
-                color: page.muted
-            }
-            VButton {
-                visible: page.deviceSelected && !page.running
-                dark: page.dark
-                text: page.label("Try the demo", "デモを試す")
-                onClicked: page.startDemo()
-            }
-            VButton {
-                visible: session.ready && !page.demo
-                enabled: session.link === 3
-                focusPolicy: Qt.TabFocus
-                dark: page.dark
-                primary: session.armed
-                text: session.inputFailed ? page.label("Input error", "入力エラー")
-                    : session.armed ? (session.gamepad ? "Luma · Pad" : "Luma · Esc") : page.label("Enable input", "入力を有効化")
-                hint: page.label("Luma UDP 4950 · delivery unconfirmed", "Luma UDP 4950 · 到達未確認")
-                onClicked: page.toggleInput()
-            }
-        }
-        RowLayout {
-            Layout.fillWidth: true
+            spacing: 8
             ComboBox {
                 id: layout
                 objectName: "viewerLayout"
@@ -487,34 +549,72 @@ Item {
                 }
                 implicitHeight: Math.max(34, contentItem.implicitHeight + 12)
             }
+            VButton {
+                objectName: "configureConsole"
+                visible: page.deviceSelected && page.large
+                dark: page.dark
+                text: page.label("3D setup", "3D 設定")
+                onClicked: { session.arm(false); page.configureDevice() }
+            }
+            VButton {
+                objectName: "onlyConsole"
+                visible: page.deviceSelected
+                dark: page.dark
+                text: page.label("Device only", "本体のみ")
+                hint: page.label("Right drag to move · Left drag to rotate · Wheel to resize · Esc or F11 to return",
+                                 "右ドラッグで移動 · 左ドラッグで回転 · ホイールで拡大縮小 · Esc または F11 で戻る")
+                onClicked: page.deviceOnly()
+            }
             Item { Layout.fillWidth: true }
             VButton {
+                visible: !page.demo
+                enabled: session.link === 3
+                focusPolicy: Qt.TabFocus
                 dark: page.dark
-                text: page.label("Snapshot", "画像保存")
-                enabled: session.ready
-                onClicked: page.capture(false)
+                primary: session.armed
+                text: session.inputFailed ? page.label("Input error", "入力エラー")
+                    : session.armed ? page.label("Stop input", "入力を停止") : page.label("Enable input", "入力を有効化")
+                hint: page.label("Requires Luma InputRedirection · F8", "Luma の InputRedirection が必要です · F8")
+                onClicked: page.toggleInput()
             }
             VButton {
                 dark: page.dark
-                enabled: session.ready
-                primary: session.movie === 1
+                visible: session.movie === 1
+                primary: true
                 accent: "#c73444"
-                text: primary ? page.label("Stop REC", "録画停止") : page.label("Record", "録画")
+                text: page.label("Stop REC", "録画停止")
                 onClicked: page.capture(true)
             }
             VButton {
                 dark: page.dark
-                enabled: session.ready
-                text: page.label("Split", "分離")
-                hint: page.label("Two OBS windows · right-click to close", "OBS 用の独立画面 · 右クリックで閉じる")
-                onClicked: page.separate()
+                text: page.large ? page.label("Full screen", "全画面") : "F11"
+                hint: page.label("Esc or F11 to return · F8 for input", "Esc または F11 で戻る · F8 で入力")
+                onClicked: page.full()
             }
             VButton {
+                id: more
+                objectName: "viewerMore"
                 dark: page.dark
-                enabled: session.ready || page.deviceSelected
-                text: page.large ? page.label("Full screen", "全画面") : "F11"
-                hint: page.label("Esc to exit · F8 for Luma", "Esc で戻る · F8 で Luma 入力")
-                onClicked: page.full()
+                text: "•••"
+                Accessible.name: page.label("More actions", "その他の操作")
+                hint: Accessible.name
+                onClicked: { session.arm(false); actions.open() }
+                Menu {
+                    id: actions
+                    x: more.width - width
+                    y: -height - 6
+                    MenuItem { text: page.label("Save snapshot", "画像を保存"); onTriggered: page.capture(false) }
+                    MenuItem {
+                        text: session.movie === 1 ? page.label("Stop recording", "録画を停止") : page.label("Record", "録画を開始")
+                        onTriggered: page.capture(true)
+                    }
+                    MenuSeparator {}
+                    MenuItem { text: page.label("Split windows", "画面を分離"); onTriggered: page.separate() }
+                    MenuItem {
+                        text: page.label("3D setup", "3D 設定")
+                        onTriggered: { page.showDevice(); page.configureDevice() }
+                    }
+                }
             }
         }
     }

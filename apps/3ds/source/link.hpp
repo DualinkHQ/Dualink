@@ -39,6 +39,7 @@ class Link {
     LightLock mutex{};
     std::deque<Message> incoming, outgoing;
     std::atomic<bool> stop{false};
+    std::atomic<bool> gameRequested{false};
     Thread worker{};
     std::string address;
     Bytes secret, hello;
@@ -55,6 +56,7 @@ public:
     Link(const Link &) = delete;
     void connectTo(const std::string &ip, const Bytes &key, const Bytes &greeting);
     void disconnect();
+    void handoff();
     void requestStop() { stop=true; }
     void suspendInput();
     bool send(Type type, const Bytes &body = {});

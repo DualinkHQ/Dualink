@@ -49,8 +49,9 @@ with tempfile.TemporaryDirectory(dir=root) as temporary:
     for pattern in (r"CiaHeader:", r"TitleId:\s+"+title, r"Program id:\s+"+title,
                     r"Name:\s+Dualink", r"Logo size:\s+0x0+\b", r"IsSnakeOnly:\s+false",
                     r"Main thread priority:\s+48",r"Code stack size:\s+0x00040000",
-                    r"Direct SDMC", r"soc:U", r"ssl:C", r"mvd:STD", r"dsp::DSP"):
+                    r"Direct SDMC", r"soc:U", r"ssl:C", r"mvd:STD", r"dsp::DSP", r"am:u\b"):
         check(re.search(pattern,report,re.I), "CIA metadata mismatch: "+pattern)
+    check(not re.search(r"am:(net|sys)\b", report), "unexpected AM service")
     check((extracted/"icon.bin").read_bytes() == icon, "CIA icon mismatch")
     check((extracted/"banner.bin").read_bytes() == artifact("bnr"), "CIA banner mismatch")
     code = (extracted/"code.bin").read_bytes()

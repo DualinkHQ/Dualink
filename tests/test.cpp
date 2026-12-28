@@ -148,6 +148,14 @@ private slots:
             auto m=wait(Type::Welcome);QVERIFY(m);QVERIFY(m->body.isEmpty());
             QTRY_VERIFY(status["active"].toBool());
         }
+        QSignalSpy handoff(&host,&Host::gameRequested);
+        QVERIFY(!valid(header(Type::Game,0,1),0));
+        QVERIFY(remote->send(Type::Game));
+        socket.flush();
+        QTRY_COMPARE(handoff.size(),1);
+        QCOMPARE(handoff.first().first().toString(),QString("127.0.0.1"));
+        QCOMPARE(status["state"].toString(),QString("idle"));
+        QVERIFY(!status["active"].toBool());
         host.command("forget");QVERIFY(token.isEmpty());
         host.command("pair");dial({{},old});
         QTRY_VERIFY_WITH_TIMEOUT((remote->handshake(),!remote->ok()),3000);

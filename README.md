@@ -6,15 +6,15 @@ Dualink connects a PC and a Nintendo 3DS on a trusted LAN. The desktop app has a
 
 Try **Game viewer → 3D device**. The [console view](docs/console.md) puts live screens on one of six rotating models. Set the two case colors, choose a lid angle, or use a transparent device-only window. On Controller, click a physical button to edit the PC assignment. Use matching desktop and handheld builds for open/closed reporting.
 
-**0.0.1** is an unreleased, unsigned test build. Only software tests are available. Neither New nor Old hardware has been validated. See the [verification log](docs/verification.md) and [protocol](docs/wire.md).
+**0.0.1** is an unreleased, unsigned test build. An earlier build displayed both screens from a New 3DS XL. The new launcher handoff and installation flow still need device testing. See the [verification log](docs/verification.md) and [protocol](docs/wire.md).
 
 ## First session
 
-1. Use [Windows setup](docs/install.md) or extract the entire Windows x64 portable archive and launch `bin/Dualink.exe`. Keep the Qt libraries alongside it. Use the game viewer's demo to check drawing and recording without a console.
-2. For PC remote, put `Dualink.3dsx` in `sdmc:/3ds/Dualink/` in your existing homebrew environment. CIA is an alternative for compatible systems, check the title ID before installing. Close the running game.
-3. Choose a private LAN adapter under Connections, select **Pair a device**, then select the PC on the handheld or enter its IPv4 address. Enter the displayed four-digit PIN and confirm on the PC within three minutes. Use the numeric keypad, including any leading zeros. Treat the console SD settings as private. Pairing a new console replaces the previous key.
-4. Under PC remote, choose the source before enabling sharing. Turn on input and audio separately. Ctrl+Shift+F12 stops the host. Keep sensitive windows out of the capture. Restrict control to a foreground executable when appropriate. Use a dedicated empty subfolder for Files. Changing the share disconnects the peer.
-5. **For a game running on the console**, leave the homebrew app. Use your existing compatible NTR-HR environment. Select the console address and model, then open Game viewer. Enable Luma InputRedirection separately. These external protocols lack Dualink authentication. Only use them on an isolated, trusted LAN. Do not forward ports.
+1. Open [Dualink on Windows](docs/install.md) and [Dualink on your console](apps/3ds/README.md). Keep both on the same trusted LAN.
+2. **Play on PC** opens BootNTR Selector on a compatible console. Once ready, start your game from HOME. Skip this step if NTR-HR is running. On the PC choose **Play on PC**. The paired address is filled in automatically. Edit it directly on Home, in the viewer or its settings. No PIN is required. For input back to the game, enable Luma InputRedirection separately.
+3. **Control PC** starts pairing or waits for a previously paired device. Choose Control PC on the console too. Enter the four-digit PIN on first use and approve the console on the PC. Enable screen, audio and control separately. Ctrl+Shift+F12 stops all sessions.
+4. Leave full screen with Esc, F11 or the Return button shown on mouse movement. In Device only mode, right-drag to move and use the wheel to resize.
+5. NTR and Luma traffic is unencrypted. Do not expose these services to the internet.
 
 | Target | Conditions |
 | --- | --- |

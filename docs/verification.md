@@ -1,13 +1,13 @@
 # Verification / 検証記録
 
-Alpha software. No physical console connected for these results. All hardware rows remain unverified. No claim of end-to-end latency or of compatibility with all titles.
+An earlier test build received both game screens from a New 3DS LL according to a user test. Device testing of this revision, including the selector handoff, is pending. Results below are software tests. No claim of end-to-end latency or of compatibility with all titles.
 
 | Function | Implementation and test | Limits |
 | --- | --- | --- |
-| TLS session | Windows 11, MSVC 19.51, Qt 6.8.3. CTest authenticated-session runs two endpoints over TCP loopback with TLS 1.2, authenticates, rejects an invalid PSK and pre-approval transfer, reconnects five times, revokes | One saved console. No Wi-Fi throughput result |
+| TLS session | Windows 11, MSVC 19.51, Qt 6.8.3. CTest authenticated-session runs two endpoints over TCP loopback with TLS 1.2, authenticates, rejects an invalid PIN and pre-approval transfer, reconnects five times, revokes | One saved console. No Wi-Fi throughput result |
 | Files | Bidirectional data match, digest mismatch, cancellation/retry, path rejection and overwrite refusal in session tests | Dedicated subfolder, 100 names, 256 MiB, 1 transfer. Real SD and full-volume test pending |
 | PC remote | 400×240 JPEG decode on test endpoint. H.264 encoder emits SPS/PPS and IDR. Native screen/window sources, system audio and input paths in platform code | MVD, speaker output, keyboard regions and lid recovery need hardware |
-| Game viewer | NTR-HR 0.3.9.0, viewer format reference 0.3.9.1, Luma 13.5. Synthetic JPEG, reliable and delta paths and audio packets tested separately. MJPEG AVI opened with another decoder | No upstream hardware interoperability confirmed. No raw/lossless support. CSND capture depends on title/runtime |
+| Game viewer | NTR-HR 0.3.9.0, viewer format reference 0.3.9.1, Luma 13.5. Synthetic JPEG, reliable and delta paths and audio packets tested separately. MJPEG AVI opened with another decoder | No complete title or format compatibility matrix. No raw/lossless support. CSND capture depends on title/runtime |
 | Controls | Controller state, mappings, profiles, gyro, action IDs, release timer and opt-in target restriction | Driver, hotplug, game and IME behavior require target-specific tests. Luma cannot acknowledge release |
 | Console layout | Six projected models, texture mapping, hit IDs, angle changes and the fixed 2DS tested. On Windows verified transparency, rotate, zoom, restore, simultaneous on-screen and keyboard input, drag and neutral via loopback | Styling estimated from photographs. PTMU reports binary lid state only. Real hardware, wireless delivery at sleep, physical gamepad and OS differences remain unconfirmed |
 | Console | devkitARM C++17. New and Old code paths, 3DSX and CIA packaging | No install or on-device test |

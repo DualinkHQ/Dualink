@@ -194,6 +194,16 @@ void Link::disconnect() {
     cleanup();
     state = LinkState::Idle;
 }
+void Link::handoff() {
+    if (state==LinkState::Online) {
+        Guard lock(mutex);
+        outgoing.clear();
+        gameRequested=true;
+        stop=true;
+    }
+    disconnect();
+    gameRequested=false;
+}
 void Link::connectTo(const std::string &ip, const Bytes &key, const Bytes &greeting) {
     cleanup();
     diagnostic=0;
@@ -327,6 +337,7 @@ void Link::run() {
             if (!ch.write(Type::Lid,out.body,tx++,40)) return;
             ++reports;
         }
+        if (gameRequested && !ch.write(Type::Game, {}, tx++, 150)) return;
         ch.write(Type::Bye, {}, tx++, 100);
     }
     mbedtls_ssl_close_notify(&ch.tls);

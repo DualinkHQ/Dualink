@@ -13,7 +13,12 @@
 namespace dl::console {
 using Point=QVector3D;
 constexpr float Pi=3.14159265359f;
-struct Dim {float width,depth,thick,upper,lower,lcd;};
+constexpr float hingeOffset=1.45f;
+struct Dim {
+    float width,depth,thick,upper,lower,lcd;
+    // Equal outer shells, with clearance for the controls around the hinge.
+    constexpr float shellDepth() const { return (thick-2*hingeOffset)*.5f; }
+};
 static constexpr Dim models[]={
     {134,74,21,76.8f,61.44f,46.08f},{156,93,22,106.2f,84.96f,63.72f},
     {144,127,20.3f,76.8f,61.44f,46.08f},{142,80.6f,21.6f,84.6f,67.68f,50.76f},
@@ -65,7 +70,11 @@ public:
     bool top=false;
     static constexpr float eye=610;
     explicit Raster(Spec s):spec(s),d(models[s.model]){
-        float f=std::min(s.preview?1.0:2.0,(s.preview?590.:2016.)/std::max(s.width,s.height));
+        // Supersample the cached housing at rest. A wide monitor should not
+        // force the model to render below the panel's physical pixel density.
+        const double samples=s.preview?620000.:12500000.;
+        float f=float(std::min({s.preview?1.:3.,std::sqrt(samples/(double(s.width)*s.height)),
+                                7800./std::max(s.width,s.height)}));
         width=qMax(2,qRound(s.width*f));height=qMax(2,qRound(s.height*f));
         const float a=(float(s.angle)-180)*Pi/180;
         ca=std::cos(a);sa=std::sin(a);
@@ -79,7 +88,7 @@ public:
             top=part==1;
             for(float x:{-d.width*.5f,d.width*.5f})
                 for(float y:{0.f,d.depth})
-                    for(float z:{3.5f,top?-8.f:(s.model==2?-18.f:-12.f)}){
+                    for(float z:{3.5f,s.model==2?-d.thick:-d.shellDepth()-1.f}){
                         if(s.mapping&&!y&&s.model!=2)y=-7.f;
                         auto p=project(Point(x,s.model==2?y-d.depth*.5f:top?-y:y,z));
                         minx=qMin(minx,p.x());miny=qMin(miny,p.y());
@@ -98,9 +107,9 @@ public:
     }
     Point project(Point v) const {
         if(spec.model==2&&v.z()<0)v.setZ(v.z()*(1.f-.42f*sat(v.y()/d.depth+.5f)));
-        if(top)v.setZ(v.z()-1.45f);
+        if(top)v.setZ(v.z()-hingeOffset);
         v=rotate(v);
-        if(top)v+=Point(-sy*1.45f,-sp*cy*1.45f,cp*cy*1.45f);
+        if(top)v+=Point(-sy*hingeOffset,-sp*cy*hingeOffset,cp*cy*hingeOffset);
         const float iz=eye/(eye-v.z());
         return {ox+scale*v.x()*iz,oy+scale*v.y()*iz,iz};
     }
@@ -188,7 +197,7 @@ public:
         const auto [cx,cy0,z,w,h,depth,r0,b0]=body;
         float r=std::min({r0,w*.5f,h*.5f});
         float b=std::min({b0,depth*.48f,r*.95f});
-        const int steps=spec.preview?4:(r>=4?11:6);
+        const int steps=spec.preview?6:(r>=4?23:11);
         std::vector<Vertex> last,row;
         const int count=4*(steps+1);
         last.reserve(count);row.reserve(count);
@@ -219,7 +228,7 @@ public:
             }
             std::swap(last,row);
         };
-        const int rings=spec.preview?2:5;
+        const int rings=spec.preview?3:8;
         for(int i=0;i<=rings;i++){
             float t=Pi*.5f*(float(i)/rings-1.f);
             ring(t,z-depth+b+b*std::sin(t),false);
@@ -259,7 +268,7 @@ public:
             result->targets.push_back(QVariantMap{{"id",k.id},{"x",k.center.x()},{"y",k.center.y()},
                 {"w",k.w},{"h",k.h},{"tilt",k.tilt}});
         }
-        if(width>spec.width*1.3)result->housing=image.scaled(spec.width,spec.height,Qt::IgnoreAspectRatio,Qt::SmoothTransformation);
+        if(width>spec.width)result->housing=image.scaled(spec.width,spec.height,Qt::IgnoreAspectRatio,Qt::SmoothTransformation);
         else result->housing=image;
         return result;
     }
@@ -368,7 +377,7 @@ struct Model {
         key(mix(inner,black,.18f)),trim(mix(shell,black,.50f)),k(layout[m]),w(d.width),h(d.depth),
         radius(m==0?5.2f:slab?12.f:m==3?8.5f:two?8.f:11.f),
         upperY(k.upper),lowerY(k.lower),
-        tex(s.preview?3.6f:std::clamp(r.scale*1.3f,6.f,16.f)){}
+        tex(s.preview?5.f:std::clamp(r.scale*1.2f,9.f,24.f)){}
     void button(float x,float y,float diameter,float lift,int id,QColor base,QString label={},QColor accent=Qt::transparent){
         float rr=diameter*.5f;
         r.block({x,y,.26f,diameter+1.45f,diameter+1.45f,.48f,rr+.725f,.14f},{mix(inner,black,.55f),Satin});
@@ -435,7 +444,7 @@ struct Model {
         r.top=true;
         float mid=-h*.482f;
         float bh=h*.928f,wide=w-(two?3.f:.65f);
-        float dep=two?5.6f:m==0?7.9f:7.8f;
+        const float dep=d.shellDepth();
         Paint cover(wide,bh,two?inner:shell,tex,mid);
         QLinearGradient sheen(-w*.5,mid-bh*.5,w*.5,mid+bh*.5);
         sheen.setColorAt(0,QColor(242,248,255,88));sheen.setColorAt(.17,QColor(240,245,255,14));
@@ -539,7 +548,7 @@ struct Model {
     }
     void lower(){
         float mid=slab?0:h*.479f,full=slab?h:h*.94f;
-        float depth=slab?d.thick:d.thick-(two?5.6f:m==0?7.9f:7.8f)-2.9f;
+        const float depth=slab?d.thick:d.shellDepth();
         float dx=-k.crossX,dy=k.crossY;
         float sx=k.padX,sy=k.padY;
         float ax=k.abX,ay=k.abY;

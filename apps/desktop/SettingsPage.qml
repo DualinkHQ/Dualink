@@ -8,6 +8,7 @@ PageBody {
     Option { label: Theme.t("Text size","文字の大きさ"); key: "scale"; kind: "range"; low: 85; high: 145; step: 5; suffix: "%" }
     Option { label: Theme.t("Animations","アニメーション"); key: "motion" }
     Section { text: Theme.t("Diagnostics","診断") }
+    Option { label: Theme.t("NTR version","NTR のバージョン"); key: "runtime"; kind: "text"; hint: Theme.t("Unknown","不明") }
     Label { text: Hub.info.platform; color: Theme.dim }
     Label {
         textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap; lineHeight: 1.5

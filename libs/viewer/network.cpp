@@ -43,11 +43,18 @@ void Receiver::disconnectFromPeer() {
     QMutexLocker lock(&guard);
     pictures = {};
     values = {};
+    pendingQuality.reset();
     ++changed;
     link = Offline;
     sound = Disabled;
     gamepad = false;
     inputFailed = false;
+}
+
+void Receiver::setQuality(int quality, int mbps, bool automatic) {
+    if (!canRequest()) return;
+    QMutexLocker lock(&guard);
+    pendingQuality = Quality{std::clamp(quality, 10, 100), std::clamp(mbps, 4, 20), automatic};
 }
 
 void Receiver::disarm() {
@@ -127,6 +134,7 @@ void Receiver::run() {
     udp.setSocketOption(QAbstractSocket::ReceiveBufferSizeSocketOption, 4 * 1024 * 1024);
     control.setReadBufferSize(64 * 1024);
     auto opts = config.options;
+    int qualityLimit = opts.quality;
     Packets packets;
     Decoder decoder;
     Gamepad controller;
@@ -285,7 +293,7 @@ void Receiver::run() {
         if (opts.automatic && total && t - lastRequest > 5000000 && control.state() == QAbstractSocket::ConnectedState) {
             const int delta = (m.losses >= 2 || m.depth > 20 || m.mbps > opts.mbps * .92) ? -5
                 : (m.losses == 0 && m.depth == 0 && m.mbps < opts.mbps * .65) ? 2 : 0;
-            const int quality = std::clamp(opts.quality + delta, 10, config.options.quality);
+            const int quality = std::clamp(opts.quality + delta, 10, qualityLimit);
             if (quality != opts.quality) { opts.quality = quality; issue(); }
         }
         {
@@ -308,6 +316,20 @@ void Receiver::run() {
         };
         reconnect();
         QObject::connect(&heartbeat, &QTimer::timeout, &heartbeat, [&, reconnect] {
+            std::optional<Quality> requested;
+            {
+                QMutexLocker lock(&guard);
+                requested.swap(pendingQuality);
+            }
+            if (requested) {
+                opts.quality = qualityLimit = requested->value;
+                opts.mbps = requested->mbps;
+                opts.automatic = requested->automatic;
+                if (control.state() == QAbstractSocket::ConnectedState && control.bytesToWrite() <= 4096) {
+                    issue();
+                    return;
+                }
+            }
             if (control.state() == QAbstractSocket::ConnectedState) {
                 if (control.bytesToWrite() > 4096) control.abort();
                 else if (now() - lastFrame > 2500000 && now() - lastRequest > 5000000) {

@@ -5,10 +5,14 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QKeySequence>
+#include <QKeyEvent>
 #include <QMediaDevices>
+#include <QNetworkInterface>
 #include <QQuickWindow>
 #include <QSGImageNode>
 #include <QSettings>
+#include <QScreen>
+#include <cmath>
 #include <QStandardPaths>
 #include <QStorageInfo>
 
@@ -141,6 +145,85 @@ void GameMonitor::timed(qint64 duration) {
 void GameMonitor::refreshDevices() {
     devices = QMediaDevices::audioInputs();
     emit sourcesChanged();
+}
+
+void GameMonitor::setQuality(int quality, int mbps, bool automatic) {
+    receiver.setQuality(quality, mbps, automatic);
+}
+
+void GameMonitor::watchWindow(QObject *window) {
+    if (qobject_cast<QQuickWindow *>(window)) window->installEventFilter(this);
+}
+
+namespace {
+QRect deviceArea(const QWindow *window, QPoint anchor) {
+    const auto *screen = QGuiApplication::screenAt(anchor);
+    return (screen ? screen : window->screen())->availableGeometry();
+}
+
+void fitWindow(QWindow *window, const QRect &area, QPoint pos, QSize size) {
+    if (area.isEmpty()) return;
+    size = size.expandedTo(window->minimumSize()).boundedTo(area.size());
+    pos.setX(std::clamp(pos.x(), area.x(), area.x() + area.width() - size.width()));
+    pos.setY(std::clamp(pos.y(), area.y(), area.y() + area.height() - size.height()));
+    window->setGeometry(QRect(pos, size));
+}
+}
+
+void GameMonitor::moveDevice(QObject *object, QPointF global, QPointF origin) {
+    auto *window = qobject_cast<QQuickWindow *>(object);
+    if (!window || !window->screen()) return;
+    fitWindow(window, deviceArea(window, global.toPoint()), (global - origin).toPoint(), window->size());
+}
+
+void GameMonitor::sizeDevice(QObject *object, QPointF cursor, qreal steps) {
+    auto *window = qobject_cast<QQuickWindow *>(object);
+    if (!window || !window->screen() || window->size().isEmpty()) return;
+    const QPointF anchor = window->mapToGlobal(cursor);
+    const QRect area = deviceArea(window, anchor.toPoint());
+    const QSize old = window->size();
+    const double lower = std::max(double(window->minimumWidth()) / old.width(),
+                                  double(window->minimumHeight()) / old.height());
+    const double upper = std::min(double(area.width()) / old.width(), double(area.height()) / old.height());
+    const double factor = std::clamp(std::pow(1.10, steps), std::min(lower, upper), upper);
+    const QSize next = old * factor;
+    const QPointF relative(cursor.x() * next.width() / old.width(), cursor.y() * next.height() / old.height());
+    fitWindow(window, area, (anchor - relative).toPoint(), next);
+}
+
+bool GameMonitor::eventFilter(QObject *window, QEvent *event) {
+    // Reserve escape keys on the output windows before the focused game
+    // surface can accept the event or an application shortcut can re-open it.
+    if (event->type() == QEvent::ShortcutOverride || event->type() == QEvent::KeyPress) {
+        auto *key = static_cast<QKeyEvent *>(event);
+        if (key->key() == Qt::Key_F8 || key->key() == Qt::Key_Escape || key->key() == Qt::Key_F11) {
+            key->accept();
+            if (event->type() == QEvent::KeyPress && !key->isAutoRepeat()) {
+                if (key->key() == Qt::Key_F8) {
+                    emit toggleRequested(window);
+                } else {
+                    arm(false);
+                    emit exitRequested(window);
+                }
+            }
+            return true;
+        }
+    }
+    return QObject::eventFilter(window, event);
+}
+
+bool GameMonitor::validAddress(const QString &address) const {
+    const auto value = address.trimmed();
+    const QHostAddress ip(value);
+    return ip.protocol() == QAbstractSocket::IPv4Protocol && ip.toString() == value
+        && (ip.isPrivateUse() || ip.isLoopback());
+}
+
+bool GameMonitor::availableNetwork(const QString &local, const QString &peer) const {
+    const QHostAddress bind(local);
+    const QHostAddress remote(peer);
+    return validAddress(local) && validAddress(peer) && bind.isLoopback() == remote.isLoopback()
+        && (bind.isLoopback() || bind != remote) && QNetworkInterface::allAddresses().contains(bind);
 }
 
 QStringList GameMonitor::sources() const {

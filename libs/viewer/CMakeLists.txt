@@ -13,6 +13,7 @@ qt_add_qml_module(dualink_viewer
     URI Dualink.Viewer
     DEPENDENCIES QtQuick
     QML_FILES ViewerPage.qml ViewerStage.qml ViewerSurface.qml ViewerOptions.qml VButton.qml DeviceView.qml
+              ConsoleAddress.qml ViewerStart.qml ViewerExit.qml
     RESOURCES sky.png
     SOURCES viewer.h viewer.cpp network.cpp network.h packets.cpp packets.h
             shellitem.h shellitem.cpp console.cpp console.hpp

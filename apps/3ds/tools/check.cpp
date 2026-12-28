@@ -12,6 +12,9 @@
 int main() {
     using namespace pad;
     assert(dl::vectorTest());
+    const dl::Header gameBytes{'D','L',1,17,0,0,0,5,0,0,0,0};
+    assert(dl::header(dl::Type::Game,5,0)==gameBytes);
+    assert(dl::valid(gameBytes,5) && !dl::valid(dl::header(dl::Type::Game,5,1),5));
     const dl::Header lidBytes{'D','L',1,16,0,0,0,3,0,0,0,1};
     assert(dl::header(dl::Type::Lid,3,1)==lidBytes);
     assert(dl::valid(lidBytes,3) && !dl::valid(dl::header(dl::Type::Lid,3,0),3));

@@ -3,12 +3,14 @@
 #include "storage.hpp"
 #include "strings.hpp"
 #include "lid.hpp"
+#include "selector.hpp"
 
 namespace pad {
 enum class Action {
     None, Discover, Manual, Pair, Retry, Reconnect, Forget, Language, PrevPC, NextPC, Disconnect,
     Tab, Left, Right, Drag, Keyboard, Run, Page, SwitchSource, ChooseFile,
-    CopyFile, Refresh, Stop, Profile, ToggleMode, Mute, Gyro, Pause
+    CopyFile, Refresh, Stop, Profile, ToggleMode, Mute, Gyro, Pause,
+    Control, Game, Install, Back
 };
 enum class Tab { Pad, Panel, Files, Settings };
 struct Button {
@@ -28,11 +30,13 @@ class App {
     Discovery discovery;
     Media media;
     LidTracker lid;
+    Selector selector;
     std::vector<Button> buttons;
     std::string labels[12], status, target, notice, model;
     bool isNew{}, gyro{}, extra{}, batteryService{}, online{}, searching{}, waitForget{}, fromSD{}, paused{};
-    bool keyboardOpen{}, suspend{}, canNetwork{};
+    bool keyboardOpen{}, suspend{}, canNetwork{}, home{true};
     int focus{}, page{}, pcIndex{}, fileIndex{}, active{-1}, previousX{}, previousY{};
+    Action pressedAction{Action::None};
     int dx{}, dy{}, wheel{}, scrollTravel{}, travel{}, mouse{}, drag{};
     int centerX{}, centerY{};
     u64 now{}, last{}, nextPoll{}, noticeUntil{}, heldAt{}, lastBattery{}, lastShell{};
@@ -53,6 +57,9 @@ class App {
     void handle(Action act, int value=0);
     void compose();
     void render();
+    void drawHome();
+    void drawSelector();
+    void drawButtons();
     void label(const std::string &s, float x, float y, float maxWidth, float scale, u32 color, bool center=false);
     void button(int x,int y,int w,int h,Action action,std::string caption,int value=0,bool high=false);
     std::string keyboard(Words hint, int count, bool hide=false);

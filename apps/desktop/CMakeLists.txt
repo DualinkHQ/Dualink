@@ -7,7 +7,7 @@ file(GLOB icons RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS "icons/
 qt_add_qml_module(Dualink
     URI Dualink.Desktop
     SOURCES hub.h hub.cpp
-    QML_FILES Main.qml Theme.qml Sidebar.qml CmdButton.qml PageBody.qml
+    QML_FILES Main.qml Theme.qml Sidebar.qml CmdButton.qml PageBody.qml Pairing.qml NetworkSetup.qml
               Option.qml Section.qml Connection.qml Remote.qml Controls.qml Panel.qml Files.qml SettingsPage.qml DeviceSettings.qml
     RESOURCES dualink.png ${icons}
     IMPORTS Dualink.Viewer)

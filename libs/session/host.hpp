@@ -22,6 +22,7 @@ signals:
     void keyChanged(QByteArray key);
     void profile(int index);
     void emergency();
+    void gameRequested(QString peer);
 private:
     void accept();
     void handle(Message m);

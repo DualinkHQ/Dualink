@@ -54,6 +54,12 @@ int main(int argc, char **argv) {
                 for (Byte event=0;event<=3;++event) assert(link.send(Type::Lid,{event}));
             } else if (packet.type==Type::Status) {
                 assert(packet.body==Bytes{42});
+                if (purpose=="game") {
+                    assert(!link.send(Type::Game,{1}));
+                    link.handoff();
+                    assert(link.state==LinkState::Idle);
+                    return 0;
+                }
                 if (purpose=="saved") {
                     link.suspendInput();
                     assert(link.send(Type::Lid,{1}));

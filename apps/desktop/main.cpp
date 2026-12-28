@@ -35,6 +35,9 @@ int main(int argc,char **argv){
     if(index>=0){
         auto w=qobject_cast<QQuickWindow*>(engine.rootObjects().first());
         if(!w||index+1>=args.size())return 2;
+        w->setFlag(Qt::WindowTransparentForInput,true);
+        w->setFlag(Qt::WindowDoesNotAcceptFocus,true);
+        w->show();
         const QString folder=args[index+1];
         QDir().mkpath(folder);
         auto *timer=new QTimer(&app);
@@ -45,11 +48,12 @@ int main(int argc,char **argv){
             static const QStringList names={"connection","viewer","remote","controls","panel","files","settings"};
             if(step>=0){
                 const auto name=step<14 ? names[step%7]+(step<7?"-en":"-ja") :
-                    step==14?QStringLiteral("appearance"):QString("model-%1").arg(step-15);
+                    step==14?QStringLiteral("appearance"):step<21?QString("model-%1").arg(step-15):
+                    QStringList{"game-start","game-settings","network"}.at(step-21);
                 if(!w->grabWindow().save(folder+"/"+name+".png"))QCoreApplication::exit(4);
             }
-            if(++step>=(allModels?21:14)){timer->stop();QCoreApplication::quit();return;}
-            timer->setInterval(step>=14 ? (step==14?3600:1800) : step%7==1 ? 3600 : step%7==3 ? 2000 : 560);
+            if(++step>=(allModels?24:14)){timer->stop();QCoreApplication::quit();return;}
+            timer->setInterval(step>=14 ? (step==14?3600:1800) : step%7==1 ? 3600 : step%7==3 || step%7==0 ? 2000 : 560);
             QMetaObject::invokeMethod(w,"review",Q_ARG(int,step));
         });
         timer->start();
