@@ -61,6 +61,11 @@ private slots:
         auto frame=Encoder::compose(image,{},QPointF(-1,-1));
         QCOMPARE(frame.size(),QSize(400,240));QCOMPARE(frame.pixelColor(200,120),QColor(Qt::red));
         QVERIFY(frame.pixelColor(200,0)!=QColor(Qt::red));
+        auto filtered=Encoder::compose(image,{},QPointF(.5,.5),true);
+        QCOMPARE(filtered.size(),frame.size());
+        QCOMPARE(filtered.pixelColor(200,120),QColor(Qt::white));
+        QCOMPARE(filtered.pixelColor(100,120),QColor(Qt::red));
+        QCOMPARE(filtered.pixelColor(200,0),frame.pixelColor(200,0));
         Encoder e;
         auto jpg=e.encode(frame,false,60);
         QCOMPARE(QImage::fromData(jpg).size(),frame.size());
@@ -72,6 +77,34 @@ private slots:
         }
         for(int i=0;i<100;i++)box.put(QVideoFrame(frame));
         QVERIFY(box.take().isValid());QVERIFY(!box.take().isValid());
+    }
+    void videoPacing(){
+        VideoWindow w;
+        int count=0;
+        for(qint64 t=0;t<4000;t+=2){
+            if(!w.ready(t,60))continue;
+            w.push(t,60);++count;
+            QCOMPARE(w.acknowledge(quint32(t),t+1),0);
+        }
+        QCOMPARE(count,240);
+        w.push(5000,60);
+        QVERIFY(!w.ready(5002,60));
+        QVERIFY(w.ready(5017,60));
+        w.push(5017,60);
+        QVERIFY(!w.ready(5034,60));
+        QCOMPARE(w.acknowledge(5019,5035),-1);
+        QCOMPARE(w.acknowledge(5017,5040),1);
+        QVERIFY(w.sent.empty());
+        w.push(5042,60);
+        QCOMPARE(w.acknowledge(5017,5044),-1);
+        QCOMPARE(w.acknowledge(5000,5045),-1);
+        QCOMPARE(w.sent.size(),size_t(1));
+        w={};
+        const qint64 wrap=qint64(1)<<32;
+        w.push(wrap-10,60);
+        w.push(wrap+7,60);
+        QCOMPARE(w.acknowledge(7,wrap+31),1);
+        QCOMPARE(w.turnaround,24);
     }
     void unauthorized(){
         host.command("pair");
@@ -112,6 +145,32 @@ private slots:
         }
         QVERIFY(remote->send(Type::Input,QByteArray(24,1)));
         QTest::qWait(150);QCOMPARE(status["buttons"].toUInt(),0u);
+    }
+    void latestVideoAcknowledgement(){
+        cfg["lowLatency"]=true;
+        host.configure(cfg);
+        QTRY_COMPARE(status["targetFps"].toInt(),60);
+        QImage image(400,240,QImage::Format_RGB32);
+        auto sendImage=[&](QColor c){
+            image.fill(c);
+            box.put(QVideoFrame(image));
+            return wait(Type::Jpeg);
+        };
+        auto first=sendImage(Qt::blue);QVERIFY(first);
+        auto second=sendImage(Qt::red);QVERIFY(second);
+        // The 3DS only decodes the newest frame when two arrive together.
+        QVERIFY(remote->send(Type::Ack,second->body.left(4)));
+        QTRY_COMPARE(status["skips"].toInt(),1);
+        QCOMPARE(status["queue"].toInt(),0);
+        QVERIFY(status["frameRtt"].toInt()>=0);
+        auto third=sendImage(Qt::green);QVERIFY(third);
+        QVERIFY(remote->send(Type::Ack,first->body.left(4)));
+        QTRY_COMPARE(status["queue"].toInt(),1);
+        QVERIFY(remote->send(Type::Ack,third->body.left(4)));
+        QTRY_COMPARE(status["queue"].toInt(),0);
+        cfg["lowLatency"]=false;
+        host.configure(cfg);
+        QTRY_COMPARE(status["targetFps"].toInt(),20);
     }
     void changeShareWithoutReconnecting(){
         QVERIFY(status["active"].toBool());

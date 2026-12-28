@@ -37,7 +37,7 @@ Hub::Hub(QObject *parent):QObject(parent),host(new Host(&mailbox)){
         {"dark",QGuiApplication::styleHints()->colorScheme()==Qt::ColorScheme::Dark},
         {"review",qApp->arguments().contains("--review")}};
     connect(QGuiApplication::styleHints(),&QStyleHints::colorSchemeChanged,this,[this](Qt::ColorScheme s){resources["dark"]=s==Qt::ColorScheme::Dark;emit changed();});
-    QVariantMap defaults{{"language",0},{"theme",0},{"quality",62},{"fps",20},{"auto",true},{"avc",true},
+    QVariantMap defaults{{"language",0},{"theme",0},{"quality",62},{"fps",30},{"lowLatency",true},{"auto",true},{"avc",true},
         {"output",0},{"volume",80},{"audio",false},{"video",false},{"cursor",true},{"region",false},{"panX",50},{"panY",50},
         {"zoom",1.0},{"left",0},{"top",0},{"cw",800},{"ch",600},{"follow",false},{"source",0},{"speed",1.0},
         {"dead",25},{"input",false},{"gyro",false},{"invert",false},{"virtual",false},{"focus",""},{"local",""},
@@ -76,7 +76,7 @@ Hub::Hub(QObject *parent):QObject(parent),host(new Host(&mailbox)){
     }
     data["source"]=0;data["output"]=0;
     for(auto bounds:QList<std::tuple<QString,int,int>>{{"language",0,2},{"theme",0,2},{"model",0,2},
-        {"quality",20,90},{"fps",1,30},{"volume",0,100},{"scale",85,145},{"dead",0,100},
+        {"quality",20,90},{"fps",1,60},{"volume",0,100},{"scale",85,145},{"dead",0,100},
         {"deviceMode",0,6},{"lastDevice",-1,5},{"openAngle",0,180}})
         data[std::get<0>(bounds)]=qBound(std::get<1>(bounds),data[std::get<0>(bounds)].toInt(),std::get<2>(bounds));
     loadProfile(prefs.value("profile",0).toInt());
@@ -134,7 +134,13 @@ Hub::Hub(QObject *parent):QObject(parent),host(new Host(&mailbox)){
     openDevices();
     refresh();
     auto timer=new QTimer(this);
-    connect(timer,&QTimer::timeout,this,[this]{
+    auto cursorTimer=new QTimer(this);
+    cursorTimer->setTimerType(Qt::PreciseTimer);
+    connect(timer,&QTimer::timeout,this,[this,cursorTimer]{
+        if(sharing){
+            const int interval=data["lowLatency"].toBool()?12:32;
+            if(!cursorTimer->isActive()||cursorTimer->interval()!=interval)cursorTimer->start(interval);
+        }else if(cursorTimer->isActive())cursorTimer->stop();
         if(!status["active"].toBool())return;
         if(data["input"].toBool()){
             auto app=Native::foreground();
@@ -142,6 +148,8 @@ Hub::Hub(QObject *parent):QObject(parent),host(new Host(&mailbox)){
                 if(!app.isEmpty()&&i!=profile&&app.compare(data["app"+QString::number(i)].toString(),Qt::CaseInsensitive)==0){set("profile",i);break;}
             }
         }
+    });timer->start(55);
+    connect(cursorTimer,&QTimer::timeout,this,[this]{
         if(sharing){
             QPointF rel(-1,-1);
             int index=data["source"].toInt();
@@ -151,7 +159,7 @@ Hub::Hub(QObject *parent):QObject(parent),host(new Host(&mailbox)){
             }
             QMetaObject::invokeMethod(host,[h=host,rel]{h->cursor(rel);});
         }
-    });timer->start(55);
+    });
 }
 Hub::~Hub(){
     capture(false);

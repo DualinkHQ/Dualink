@@ -20,7 +20,7 @@ class Encoder {
 public:
     ~Encoder();
     void reset();
-    static QImage compose(const QImage &input,const QVariantMap &cfg,QPointF cursor);
+    static QImage compose(const QImage &input,const QVariantMap &cfg,QPointF cursor,bool reduceDetail=false);
     QByteArray encode(const QImage &image,bool h264,int quality);
 };
 }

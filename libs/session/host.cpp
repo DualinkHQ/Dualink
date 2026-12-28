@@ -13,7 +13,7 @@ void Host::init(){
     server->setMaxPendingConnections(3);
     udp=new QUdpSocket(this);
     connect(server,&QTcpServer::newConnection,this,&Host::accept);
-    auto timer=new QTimer(this);
+    timer=new QTimer(this);
     timer->setTimerType(Qt::PreciseTimer);
     connect(timer,&QTimer::timeout,this,&Host::tick);
     timer->start(6);
@@ -27,7 +27,7 @@ void Host::configure(QVariantMap options){
         if(active&&transfer.available())transfer.command(*tls,"list","");
     }
     bool restart=changed("video")||changed("audio")||changed("avc")||changed("output");
-    if(changed("quality"))quality=options["quality"].toInt();
+    bool pacing=changed("lowLatency")||changed("fps")||changed("quality")||changed("auto");
     bool refreshLabels=false;
     for(int i=0;i<12;++i){
         auto n=QString::number(i);
@@ -37,6 +37,7 @@ void Host::configure(QVariantMap options){
     }
     if(input.cfg!=options)input.release();
     cfg=std::move(options);input.cfg=cfg;
+    if(pacing)resetPacing();
     if(active){if(restart)negotiate();if(refreshLabels)labels();}
 }
 void Host::command(const QString &op,const QString &arg){
@@ -75,7 +76,8 @@ void Host::disconnectPeer(QString reason){
     input.release();transfer.reset();
     loopback.stop();encoder.reset();mailbox->clear();
     active=pending=forceJpeg=sound=false;wantsVideo=true;lid=-1;
-    codec=flags=outstanding=fps=frames=skips=0;device.clear();ip.clear();battery=255;rtt=-1;
+    codec=flags=fps=frames=skips=decoded=decodedFps=0;device.clear();ip.clear();battery=255;rtt=-1;
+    video={};resetPacing();
     bytes=kbps=0;encodeMs=0;
     state=server&&server->isListening()?"listening":"idle";detail=reason;
 }
@@ -116,8 +118,11 @@ void Host::labels(){
     }
 }
 void Host::negotiate(){
-    encoder.reset();mailbox->clear();outstanding=0;
+    encoder.reset();mailbox->clear();video={};
     codec=wantsVideo&&cfg["video"].toBool()?(!forceJpeg&&(flags&3)==3&&cfg["avc"].toBool()?2:1):0;
+    resetPacing();
+    frames=fps=decoded=decodedFps=0;
+    bytes=kbps=0;lastStats=now;
     sound=false;loopback.stop();
     if(codec&&(flags&4)&&cfg["audio"].toBool()){
         sound=loopback.start(cfg["output"].toInt());
@@ -168,40 +173,67 @@ void Host::handle(Message m){
         break;
     case Type::Ping:tls->send(Type::Pong,b);break;
     case Type::Pong:rtt=int(quint32(now)-unpack(b));break;
-    case Type::Ack:outstanding=qMax(0,outstanding-1);break;
+    case Type::Ack:{
+        const int skipped=video.acknowledge(unpack(b),now);
+        if(skipped>=0){++decoded;omitted+=skipped;skips+=skipped;}
+        break;
+    }
     case Type::Fallback:forceJpeg=true;negotiate();break;
     case Type::Bye:tls->fail();break;
     default:tls->fail();
     }
 }
+void Host::resetPacing(){
+    fast=cfg.value("lowLatency").toBool();
+    target=fast?60:qBound(1,cfg.value("fps",20).toInt(),60);
+    quality=fast?45:qBound(20,cfg.value("quality",62).toInt(),90);
+    video.rate=0;
+    reduceDetail=false;
+    meanBytes=tuneCount=omitted=0;
+    lastTune=now;
+    const int interval=codec && target>30 ? 2 : 6;
+    if(timer&&timer->interval()!=interval)timer->setInterval(interval);
+}
 void Host::sendFrame(){
-    auto period=1000/qBound(1,cfg.value("fps",20).toInt(),30);
-    if(now-lastFrame<period)return;
-    if(outstanding>=2||tls->backlog()>32768){
-        if(now-lastFrame>500){
-            if(codec==2){forceJpeg=true;negotiate();return;}
-            outstanding=0;
-        }else return;
-        ++skips;
+    if(!video.sent.empty() && now-video.sent.back()>500){
+        if(codec==2){forceJpeg=true;negotiate();return;}
+        skips+=int(video.sent.size());video={};
     }
+    if(!video.ready(now,target)||tls->backlog()>(fast?8192:32768))return;
     auto frame=mailbox->take();
     if(!frame.isValid())return;
-    lastFrame=now;
     QElapsedTimer cost;cost.start();
-    auto image=Encoder::compose(frame.toImage(),cfg,cfg["pos"].toPointF());
+    auto image=Encoder::compose(frame.toImage(),cfg,cfg["pos"].toPointF(),reduceDetail);
     if(image.isNull()){detail="Crop";return;}
-    if(!frames&&!fps&&codec==2){
-        image.fill(QColor("#3168ed"));
-    }
     auto data=encoder.encode(image,codec==2,quality);
     encodeMs=cost.nsecsElapsed()/1000000.;
     if(data.isEmpty()||data.size()>65532){
         if(codec==2){forceJpeg=true;negotiate();}
-        else {++skips;if(cfg["auto"].toBool())quality=qMax(20,quality-5);}
+        else {++skips;if(fast||cfg["auto"].toBool())quality=qMax(20,quality-5);}
         return;
     }
     if(tls->send(codec==2?Type::H264:Type::Jpeg,number(quint32(now))+data)){
-        ++outstanding;++frames;bytes+=data.size();
+        video.push(now,target);
+        ++frames;bytes+=data.size();
+        if(fast){
+            // Adapt to actual decode feedback, never to a static desktop
+            // producing fewer captures than the requested rate.
+            meanBytes=meanBytes?(meanBytes*3+int(data.size()))/4:int(data.size());
+            ++tuneCount;
+            if(now-lastTune>=350 && tuneCount>=4){
+                // When slow delivery persists at low quality, filter fine
+                // detail before compression. Keep the wire size and pointer.
+                if(video.turnaround>42 && meanBytes>8*1024 && quality<=33)
+                    reduceDetail=true;
+                else if(video.turnaround>=0 && video.turnaround<28 && quality>=37)
+                    reduceDetail=false;
+                if(video.turnaround>35||omitted>1||(meanBytes>14*1024&&video.turnaround>30))
+                    quality=qMax(20,quality-6);
+                else if(video.turnaround>=0&&video.turnaround<28&&!omitted&&meanBytes<13*1024)
+                    quality=qMin(60,quality+2);
+                lastTune=now;tuneCount=omitted=0;
+            }
+        }
     }
 }
 void Host::streamAudio(){
@@ -245,14 +277,14 @@ void Host::tick(){
                 if(!input.error.isEmpty()){detail=input.error;input.error.clear();}
                 if(now-lastTx>=2000){tls->send(Type::Ping,number(quint32(now)));lastTx=now;}
                 if(now-lastStats>=1000){
-                    fps=int(frames*1000/(now-lastStats));kbps=bytes*8/(now-lastStats);
-                    if(cfg["auto"].toBool()&&now-lastTune>3000&&frames){
-                        auto rate=cfg["fps"].toInt();
-                        if(fps<rate*0.65)quality=qMax(20,quality-5);
-                        else if(fps>=rate*0.9)quality=qMin(cfg["quality"].toInt(),quality+2);
+                    fps=qRound(frames*1000.0/(now-lastStats));kbps=bytes*8/(now-lastStats);
+                    decodedFps=qRound(decoded*1000.0/(now-lastStats));
+                    if(!fast&&cfg["auto"].toBool()&&now-lastTune>3000&&frames){
+                        if(fps<target*0.65)quality=qMax(20,quality-5);
+                        else if(fps>=target*0.9)quality=qMin(cfg["quality"].toInt(),quality+2);
                         lastTune=now;
                     }
-                    frames=0;bytes=0;lastStats=now;
+                    decoded=frames=0;bytes=0;lastStats=now;
                     system=Native::stats()+QString("   %1 kb/s").arg(kbps);
                     tls->send(Type::Status,system.toUtf8().left(128));
                 }
@@ -268,7 +300,8 @@ void Host::stats(){
         {"active",active},{"lid",lid},{"paired",keys.saved.size()==32},{"code",QString::fromLatin1(keys.temporary)},
         {"ttl",int(qMax<qint64>(0,expires-now)/1000)},{"buttons",input.previous},{"pad",input.padActive},
         {"codec",codec},{"audio",sound},{"fps",fps},{"encode",encodeMs},{"rtt",rtt},{"kbps",kbps},{"skips",skips},
-        {"quality",quality},{"queue",outstanding},{"stats",system},{"progress",transfer.percent()},
+        {"decodedFps",decodedFps},{"frameRtt",video.turnaround},{"targetFps",target},
+        {"quality",quality},{"queue",int(video.sent.size())},{"stats",system},{"progress",transfer.percent()},
         {"busy",transfer.busy()},{"file",transfer.status},{"remote",transfer.remote},
         {"remoteSizes",transfer.remoteSizes},{"listing",transfer.listing()},
         {"fileName",transfer.filename},{"toSD",transfer.toSD},{"revision",transfer.revision}});

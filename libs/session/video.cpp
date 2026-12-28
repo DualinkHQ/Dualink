@@ -7,7 +7,7 @@ namespace dl {
 void Mailbox::put(QVideoFrame video){QMutexLocker guard(&lock);latest=std::move(video);}
 QVideoFrame Mailbox::take(){QMutexLocker guard(&lock);return std::exchange(latest,QVideoFrame{});}
 void Mailbox::clear(){put({});}
-QImage Encoder::compose(const QImage &src,const QVariantMap &cfg,QPointF cursor){
+QImage Encoder::compose(const QImage &src,const QVariantMap &cfg,QPointF cursor,bool reduceDetail){
     if(src.isNull())return {};
     QRect crop=src.rect();
     auto zoom=qBound(1.,cfg.value("zoom",1).toDouble(),8.);
@@ -26,7 +26,17 @@ QImage Encoder::compose(const QImage &src,const QVariantMap &cfg,QPointF cursor)
     QRect rect(QPoint((400-dst.width())/2,(240-dst.height())/2),dst);
     QPainter p(&out);
     p.setRenderHint(QPainter::SmoothPixmapTransform);
-    p.drawImage(rect,src,QRect(QPoint(x,y),size));
+    const QRect source(QPoint(x,y),size);
+    if(reduceDetail && dst.width()>=160 && dst.height()>=96){
+        // The handheld accepts 400x240 only. Suppress high-frequency detail
+        // on the PC during congestion, then overlay the cursor at full size.
+        QImage small(dst*0.7,QImage::Format_RGB32);
+        QPainter down(&small);
+        down.setRenderHint(QPainter::SmoothPixmapTransform);
+        down.drawImage(small.rect(),src,source);
+        down.end();
+        p.drawImage(rect,small);
+    }else p.drawImage(rect,src,source);
     if(cfg.value("cursor",true).toBool()&&cursor.x()>=0&&cursor.y()>=0){
         QPointF dot(rect.x()+(cursor.x()*src.width()-x)*dst.width()/size.width(),
                     rect.y()+(cursor.y()*src.height()-y)*dst.height()/size.height());

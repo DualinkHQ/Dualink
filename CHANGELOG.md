@@ -2,6 +2,8 @@
 
 ## 0.0.1 (unreleased)
 
+PC remote now targets up to 60 fps in low latency mode. The PC adapts compression to decode feedback and releases stale frames when the console skips ahead. Sent fps, acknowledged fps and frame round trip are visible while sharing.
+
 Added an optional local packaging step for one-time game streaming setup with a verified, user-supplied BootNTR Selector. Standard builds exclude it.
 
 Added a homebrew launch logo to the CIA and check its exact contents during packaging. The previous build had an empty launch logo region.

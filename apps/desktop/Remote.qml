@@ -13,6 +13,37 @@ PageBody {
     Pairing { onRequestStart: pair => remotePage.requestStart(pair); onEditNetwork: remotePage.editNetwork() }
     Option { key: "source"; kind: "choice"; label: Theme.t("Screen to share","共有する画面"); choices: Hub.info.sources }
     Option { key: "video"; label: Theme.t("Share picture","映像を共有") }
+    Option { key: "lowLatency"; label: Theme.t("Low latency","低遅延モード"); objectName: "remoteLowLatency" }
+    Label {
+        Layout.fillWidth: true
+        wrapMode: Text.Wrap
+        color: Theme.dim
+        text: Hub.cfg.lowLatency
+              ? Theme.t("Up to 60 fps. The PC adapts image quality to keep movement responsive.",
+                        "最大60 fps。動きの滑らかさを優先し、PC側で画質を自動調整します。")
+              : Theme.t("Adjust frame rate and quality under More sharing options.",
+                        "「共有の詳細設定」でフレームレートと画質を調整できます。")
+    }
+    Rectangle {
+        visible: !!Hub.live.active && !!Hub.live.codec && Hub.cfg.video
+        Layout.fillWidth: true
+        implicitHeight: rates.implicitHeight + 20
+        radius: 12
+        color: Theme.side
+        Label {
+            id: rates
+            objectName: "remoteRates"
+            anchors.verticalCenter: parent.verticalCenter
+            x: 14
+            width: parent.width - 28
+            color: Theme.ink
+            wrapMode: Text.Wrap
+            text: (Hub.live.codec === 2 ? "H.264" : "JPEG")
+                + "    " + Theme.t("Sent ", "送信 ") + (Hub.live.fps || 0) + " fps"
+                + "    " + Theme.t("Decoded ", "3DS 復号 ") + (Hub.live.decodedFps || 0) + " fps"
+                + "    " + Theme.t("Frame round trip ", "映像の往復 ") + (Hub.live.frameRtt >= 0 ? Hub.live.frameRtt + " ms" : "—")
+        }
+    }
     Option { key: "input"; label: Theme.t("Allow PC control","PC 操作を許可") }
     Option { key: "audio"; label: Theme.t("Share system audio","音声を共有"); enabled: Hub.cfg.video }
     CmdButton {
@@ -66,9 +97,9 @@ PageBody {
     }
     Section { text: Theme.t("Stream quality","配信品質") }
     Option { key: "avc"; label: Theme.t("Try H.264 on New","New で H.264 を試す") }
-    Option { key: "auto"; label: Theme.t("Adaptive quality","画質を自動調整") }
-    Option { key: "quality"; label: Theme.t("Quality limit","画質上限"); kind: "range"; low: 20; high: 90 }
-    Option { key: "fps"; label: Theme.t("Frame rate limit","フレームレート上限"); kind: "range"; low: 1; high: 30; suffix: " fps" }
+    Option { visible: !Hub.cfg.lowLatency; key: "auto"; label: Theme.t("Adaptive quality","画質を自動調整") }
+    Option { visible: !Hub.cfg.lowLatency; key: "quality"; label: Theme.t("Quality limit","画質上限"); kind: "range"; low: 20; high: 90 }
+    Option { visible: !Hub.cfg.lowLatency; key: "fps"; label: Theme.t("Frame rate limit","フレームレート上限"); kind: "range"; low: 1; high: 60; suffix: " fps" }
     Section { text: Theme.t("System audio","システム音声") }
     Option { key: "output"; kind: "choice"; label: Theme.t("Playback device","再生デバイス"); choices: Hub.info.outputs }
     Option { key: "volume"; label: Theme.t("Volume","音量"); kind: "range"; suffix: " %" }
