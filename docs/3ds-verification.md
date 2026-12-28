@@ -1,10 +1,10 @@
-# Handheld verification · 0.0.1
+# Handheld verification
 
 ## Results
 
 The user reported 60 fps and game audio on a New 3DS LL after starting 3.6 HR. This report covers the existing stream. It does not establish a cold start by Dualink or a rate in the other direction.
 
-The single handheld build provides **Control PC** and **Play on PC** with the bundled NTR-HR loader. Package checks cover the embedded loader data, `ptm:sysm` service and loader system calls; the former Direct viewer-only build and Game viewer guide are no longer produced. Version 0.0.1 did not request AM services. Version 0.0.2 adds `am:u` for signed, same-title SD updates. NTR-HR loading and its system patches have not been tested on hardware.
+Both formats include **Control PC** and **Play on PC**. Packaging checks the NTR-HR files, required services and system calls, the icon corners at both sizes and the CIA’s 3D banner. Confirm the banner on the HOME Menu and test the loader on a physical console.
 
 | Check | Environment | Result |
 | --- | --- | --- |

@@ -48,7 +48,7 @@ Name: "zh"; MessagesFile: "{#LanguageDir}\ChineseSimplified.isl"
 Name: "tw"; MessagesFile: "{#LanguageDir}\ChineseTraditional.isl"
 
 [Messages]
-en.WelcomeLabel2=Connect your PC and 3DS over your home network.%n%nAfter installation, choose your language, updates, startup, desktop shortcut and system tray settings.
+en.WelcomeLabel2=Install Dualink on this PC to view both 3DS screens or control your desktop from your handheld.%n%nWhen setup finishes, choose a language and how Dualink starts, closes and updates.
 ja.WelcomeLabel2=PCと3DSを同じネットワークでつなぎます。%n%nインストール後に、表示言語、自動アップデート、自動起動、デスクトップアイコン、トレイへの格納を設定できます。
 ko.WelcomeLabel2=같은 네트워크에서 PC와 3DS를 연결하세요.%n%n설치 후 언어, 업데이트, 자동 시작, 바로 가기 및 시스템 트레이 설정을 선택합니다.
 zh.WelcomeLabel2=在同一网络上连接电脑与 3DS。%n%n安装后可设置语言、自动更新、开机启动、桌面快捷方式和系统托盘。
@@ -62,7 +62,7 @@ Name: "{group}\Dualink"; Filename: "{app}\bin\Dualink.exe"; WorkingDir: "{app}\b
 Name: "{group}\Dualink Licenses"; Filename: "{app}\licenses"; Check: not IsPortable
 
 [Run]
-Filename: "{app}\bin\Dualink.exe"; Parameters: "--setup --lang={language}"; WorkingDir: "{app}\bin"; Flags: nowait skipifsilent; Check: not IsUpdate
+Filename: "{app}\bin\Dualink.exe"; Parameters: "--setup"; WorkingDir: "{app}\bin"; Flags: nowait skipifsilent; Check: not IsUpdate
 Filename: "{app}\bin\Dualink.exe"; WorkingDir: "{app}\bin"; Flags: nowait; Check: Reopen
 
 [UninstallRun]

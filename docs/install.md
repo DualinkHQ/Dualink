@@ -1,13 +1,27 @@
-# Install / インストール
+# Windows setup / Windows版のインストール
 
-Windows 11 x64 packages are unsigned. Use either the per-user setup or the complete portable ZIP. Compare the SHA-256 of the downloaded file with the release. The installer writes to the current user's Programs directory by default. It does not register a service, change the firewall or install a driver. A recent Microsoft Visual C++ x64 runtime is required. The Microsoft redistributable provided by the Qt deployment tool is in bin if needed. Verify its publisher before installing it.
+[Download Dualink](https://dualink.riyo.me/download/) for Windows 11 x64. Compare the SHA-256 hash with the one on the release page. The installer has no Authenticode signature.
 
-Portable mode keeps the same per-user settings as setup. Select Home → Manage → Remove device before uninstalling to revoke pairing. The uninstaller retains settings, recordings and personal files. On Linux install the exact Qt runtime documented in the README, including Multimedia and Quick Controls, plus X11/XTest and PulseAudio. The macOS archive is for Apple Silicon and has no Developer ID signature or notarization. Verify the source or build locally.
+1. Run `Dualink-Setup.exe` to install for your account. For a portable copy, extract the entire ZIP and open `bin/Dualink.exe`.
+2. On first launch, choose **Language**. Setup opens in English. Choose **System** if you want Dualink to follow Windows.
+3. Choose when to start and update Dualink, whether to create a desktop shortcut and whether to keep sharing in the system tray when you close the window. You can change these choices in Settings.
 
-Windows 11 x64 では、ユーザー単位のセットアップまたはポータブル ZIP を選べます。配布物は未署名です。ダウンロード後にリリースの SHA-256 と照合してください。ZIP はすべて展開して bin/Dualink.exe を起動します。Microsoft Visual C++ x64 ランタイムが必要です。必要に応じて同梱された Microsoft 再頒布パッケージの発行元を確認して導入してください。
+Both packages use the same per-user settings. Before uninstalling, select **Home → Manage → Remove device** for each console you want to unpair. The uninstaller leaves settings, recordings and personal files in place.
 
-セットアップはサービス、ドライバー、ファイアウォール規則を追加しません。登録端末を解除するにはアンインストールの前に「ホーム」→「管理」→「登録を解除」を選んでください。設定、録画、利用者のファイルは自動削除されません。Linux は開発手順記載の Qt ランタイム、X11、XTest、PulseAudio が必要です。macOS は Apple Silicon 向けで Developer ID 署名・公証はありません。
+Dualink requires the Microsoft Visual C++ x64 runtime. Check the publisher before running any redistributable in `bin`. Setup adds no service, driver or firewall rule.
 
-See [updates and Windows setup](updates.md) for automatic updates, tray behavior and distribution signing.
+## 日本語
 
-To build setup after the portable layout is staged, run `./scripts/installer.ps1` with Inno Setup 6.5+ installed. Supply `-Compiler` if ISCC.exe is outside the user installation directory and PATH.
+[ダウンロードページ](https://dualink.riyo.me/ja/download/)でWindows 11 x64版を入手し、配布ページのSHA-256と照合してください。インストーラーにはAuthenticode署名がありません。
+
+1. `Dualink-Setup.exe` を実行します。ポータブル版はZIPをすべて展開し、`bin/Dualink.exe` を開きます。
+2. 初回設定の **Language** で「日本語」を選びます。Windowsの表示言語に合わせるには **System** を選びます。
+3. 自動起動、自動更新、デスクトップアイコン、閉じたときにトレイで共有を続けるかを選びます。あとから「設定」で変更できます。
+
+両方のパッケージが同じユーザー設定を使います。ペアリングを解除するには、アンインストール前に「ホーム」→「管理」→「登録を解除」を選んでください。設定、録画、個人ファイルはアンインストール後も残ります。
+
+Microsoft Visual C++ x64 ランタイムが必要です。`bin` にある再頒布パッケージを使う場合は発行元を確認してください。
+
+[更新方法](updates.md) · [macOS and Linux builds](../README.md#build)
+
+To build the Windows installer, stage the portable package and run `./scripts/installer.ps1` with Inno Setup 6.5 or later. Supply `-Compiler` if ISCC.exe is outside the user installation directory and PATH.

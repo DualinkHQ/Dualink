@@ -51,6 +51,11 @@ Hub::Hub(QObject *parent):QObject(parent),host(new Host(&mailbox)){
         {"ip",""},{"autoAddress",false},{"model",0},{"runtime",""},{"recent",QStringList{}},{"share",""},{"scale",100},{"motion",true},
         {"app0",""},{"app1",""},{"app2",""},{"deviceMode",0},{"knownDevices",QVariantMap{}},
         {"lastDevice",-1},{"lidSync",true},{"openAngle",155}};
+#ifdef Q_OS_WIN
+    // Start setup in English, even when Windows uses another display language.
+    if (!prefs.contains("language") && !prefs.value("desktop/setupComplete", false).toBool())
+        prefs.setValue("language", 1);
+#endif
     const QStringList outside={"#269ba9","#345d92","#227db6","#f1f0eb","#285385","#1db0c9"};
     const QStringList inside={"#1e4f5e","#252629","#232632","#dfddd6","#203e62","#242935"};
     for(int n=0;n<6;++n){

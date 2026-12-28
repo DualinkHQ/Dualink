@@ -7,6 +7,7 @@ import struct
 import subprocess
 import tempfile
 import ui_font
+import home_banner
 
 root = Path("build")
 title = "000400000fd41b00"
@@ -33,6 +34,12 @@ check(len(segments)==3 and segments[0][2]&1 and len(segments[0][1])>32768, "inva
 icon = artifact("smdh")
 check(len(icon)==0x36c0 and icon[:4]==b"SMDH" and "Dualink".encode("utf-16le") in icon,"metadata")
 check(len(set(icon[-4608:]))>8, "empty icon")
+for end, width in ((0x24c0,24), (0x36c0,48)):
+    pixels = icon[end-width*width*2:end]
+    # SMDH stores RGB565 pixels in 8x8 Morton-ordered tiles.
+    last = width // 8 - 1
+    corners = (0, last * 64 + 21, last * width * 8 + 42, width * width - 1)
+    check(all(struct.unpack_from("<H", pixels, i * 2)[0] for i in corners), "black icon corners")
 binary = artifact("3dsx")
 check(binary[:4]==b"3DSX","3DSX magic")
 header, relocation = struct.unpack_from("<HH",binary,4)
@@ -80,6 +87,9 @@ with tempfile.TemporaryDirectory(dir=root) as temporary:
           "NCCH launch logo hash mismatch")
     check((extracted/"icon.bin").read_bytes() == icon, "CIA icon mismatch")
     check((extracted/"banner.bin").read_bytes() == artifact("bnr"), "CIA banner mismatch")
+    model = home_banner.decompress(artifact("bnr")[0x88:])
+    check(model == (root/"home.cgfx").read_bytes(), "3D banner mismatch")
+    check(struct.unpack_from("<I", model, 0xe48)[0] > 80, "flat banner")
     code = (extracted/"code.bin").read_bytes()
     loader_calls = {51, 52, 82, 84, 85, 102, 112, 113, 114, 123, 125}
     calls = system_calls(exheader.read_bytes())

@@ -25,6 +25,10 @@ private slots:
     void languageAndCustomLabels(){
         {
             Hub h;
+#ifdef Q_OS_WIN
+            QCOMPARE(h.config()["language"].toInt(), 1);
+            QCOMPARE(QSettings().value("language").toInt(), 1);
+#endif
             const int system=h.info()["systemLanguage"].toInt();
             QVERIFY(system>=1 && system<=5);
             for(int i=0;i<=5;++i){

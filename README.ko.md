@@ -2,17 +2,19 @@
 
 [English](README.md) · [日本語](README.ja.md) · **한국어** · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md)
 
-[공식 사이트](https://dualink.riyo.me/) · [빌드 결과](https://github.com/DualinkHQ/Dualink/actions) · [다운로드](https://github.com/DualinkHQ/Dualink/releases)
+[공식 사이트](https://dualink.riyo.me/ko/) · [빌드 결과](https://github.com/DualinkHQ/Dualink/actions) · [다운로드](https://github.com/DualinkHQ/Dualink/releases)
 
-Dualink는 신뢰할 수 있는 로컬 네트워크에서 PC와 Nintendo 3DS를 연결하는 독립 홈브루 프로젝트입니다. PC에서 3DS 게임의 두 화면을 보거나, 3DS로 PC를 조작할 수 있습니다. 버튼 매핑, 단축키 패널, 파일 전송도 지원합니다. Nintendo와는 관계가 없습니다.
+Dualink는 **무료 오픈 소스 앱**입니다. 같은 네트워크에서 3DS의 두 화면을 PC로 보거나 3DS를 무선 터치패드와 컨트롤러로 사용할 수 있습니다. Nintendo와는 독립적인 프로젝트입니다.
 
-첫 공개 버전은 **v0.0.4**입니다. 배포 파일은 GitHub Releases에서 받을 수 있습니다. 이전 버전에서 New 3DS XL의 두 화면이 표시된 사례가 있습니다. 통합 NTR-HR 로더와 CIA의 앱 내 업데이트는 실기기 확인이 더 필요합니다. [검증 기록](docs/verification.md)과 [통신 규격](docs/wire.md)을 참고하세요.
+[다운로드 페이지](https://dualink.riyo.me/ko/download/)에서 Windows x64용 설치 파일과 3DS용 파일을 받으세요. HOME 메뉴에서 실행하려면 CIA를, Homebrew Launcher를 사용한다면 3DSX를 선택하세요. Windows에서 처음 실행하면 영어로 설정 화면이 열립니다. **Language → 한국어**를 선택하세요.
+
+내장 NTR-HR 로더와 CIA 업데이트는 실기기 검증이 필요합니다. [검증 기록](docs/verification.md) · [통신 규격](docs/wire.md)
 
 ## 시작하기
 
 1. 같은 로컬 네트워크에서 [Windows용 Dualink](docs/install.md)와 [3DS용 Dualink](apps/3ds/README.md)를 실행합니다.
-2. **3DS 게임을 PC에서 보기**. 3DS에서 게임을 PC로 보내는 항목을 선택하면 Dualink가 내장된 NTR-HR 3.6 HR을 불러온 뒤 HOME 메뉴로 돌아갑니다. Luma3DS v13 이상과 3GX 로더가 필요합니다. HOME 메뉴에서 게임을 실행하고 PC의 게임 뷰어를 엽니다. 페어링된 기기의 IP 주소는 자동 입력됩니다. 게임 화면만 볼 때는 PIN이 필요하지 않습니다. PC에서 3DS 게임을 조작하려면 Luma InputRedirection을 켜세요.
-3. **3DS로 PC 조작하기**. 양쪽에서 PC 제어 항목을 선택합니다. 처음 연결할 때는 PC에 표시된 네 자리 PIN을 3DS에 입력하고 PC에서 연결을 승인합니다. 승인 후 선택한 화면의 공유가 시작됩니다. PC 입력과 오디오는 각각 허용할 수 있습니다. Ctrl+Shift+F12로 모든 세션을 중지합니다.
+2. **3DS 게임을 PC에서 보기**. 3DS에서 **PC로 게임 보기**를 선택하면 Dualink가 내장된 NTR-HR 3.6 HR을 불러온 뒤 HOME 메뉴로 돌아갑니다. Luma3DS v13 이상과 3GX 로더가 필요합니다. HOME 메뉴에서 게임을 실행하고 PC의 게임 뷰어를 엽니다. 페어링된 기기의 IP 주소는 자동 입력됩니다. 게임 화면만 볼 때는 PIN이 필요하지 않습니다. PC에서 3DS 게임을 조작하려면 Luma InputRedirection을 켜세요.
+3. **3DS로 PC 조작하기**. 양쪽에서 **PC 조작**을 선택합니다. 처음 연결할 때는 PC에 표시된 네 자리 PIN을 3DS에 입력하고 PC에서 연결을 승인합니다. 승인 후 선택한 화면의 공유가 시작됩니다. PC 입력과 오디오는 각각 허용할 수 있습니다. Ctrl+Shift+F12로 모든 세션을 중지합니다.
 4. NTR 및 Luma 통신은 암호화되지 않습니다. 신뢰할 수 있는 로컬 네트워크에서 사용하고 포트를 인터넷에 노출하지 마세요.
 
 ## 게임 뷰어와 PC 원격 제어
@@ -29,7 +31,7 @@ PC 원격 제어에서는 연결 전에 공유할 화면을 선택합니다. 3DS
 
 Windows 초기 설정에는 표시 언어, 자동 업데이트, 로그인 시 시작, 바탕 화면 바로가기와 알림 영역으로 닫기 옵션이 있습니다. 알림 영역에 있을 때도 활성 세션은 계속됩니다. 자동 업데이트는 파일을 백그라운드에서 받고 앱을 종료할 때 적용합니다. 업데이트 정보에는 Dualink 서명이 포함됩니다. Windows 설치 프로그램에는 Authenticode 서명이 없습니다.
 
-3DS 홈 화면의 앱 업데이트 메뉴에서는 검증된 CIA나 3DSX를 설치할 수 있습니다. 업데이트 확인에 쓰는 시간은 연결된 PC와 동기화하거나 수동으로 조정할 수 있습니다. [업데이트 및 복구 안내](docs/updates.md)를 참고하세요.
+3DS 홈의 **업데이트**에서 검증된 CIA나 3DSX를 설치할 수 있습니다. 업데이트 확인에 쓰는 시간은 연결된 PC와 동기화하거나 수동으로 조정할 수 있습니다. [업데이트 및 복구 안내](docs/updates.md)를 참고하세요.
 
 PC 설정 또는 3DS의 홈 화면과 설정에서 English, 日本語, 한국어, 简体中文, 繁體中文을 선택할 수 있습니다. 각 기기에 언어가 따로 저장됩니다. PC 홈에서는 방향 키와 Enter를 사용할 수 있습니다. 애니메이션 설정에서 움직이는 배경과 화면 전환을 끌 수 있습니다. [CJK 글꼴](licenses/Noto.txt)과 [글꼴 갱신 방법](apps/3ds/README.md#display-language)도 제공됩니다.
 

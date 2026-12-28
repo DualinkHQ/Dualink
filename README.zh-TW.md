@@ -2,17 +2,19 @@
 
 [English](README.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [简体中文](README.zh-CN.md) · **繁體中文**
 
-[官方網站](https://dualink.riyo.me/) · [建置結果](https://github.com/DualinkHQ/Dualink/actions) · [下載](https://github.com/DualinkHQ/Dualink/releases)
+[官方網站](https://dualink.riyo.me/zh-tw/) · [建置結果](https://github.com/DualinkHQ/Dualink/actions) · [下載](https://github.com/DualinkHQ/Dualink/releases)
 
-Dualink 是獨立的自製軟體專案，可在可信的區域網路中連接 PC 與 Nintendo 3DS。您可以在 PC 上顯示 3DS 遊戲的兩個畫面，也可以用 3DS 操作 PC。應用程式也提供按鍵對應、快速操作面板和檔案傳輸功能。專案與任天堂無隸屬關係。
+Dualink 是一款**免費且開放原始碼**的應用程式。您可以在 PC 上觀看 3DS 的上下螢幕，也可以將 3DS 當作無線觸控板或控制器。請將兩台裝置連上同一個可信的區域網路。本專案獨立於任天堂。
 
-首個公開版本為 **v0.0.4**，可從 GitHub Releases 下載。早期版本曾成功顯示 New 3DS XL 的兩個畫面。整合的 NTR-HR 載入器與 CIA 應用程式內更新仍需在實機上驗證。請參閱[驗證記錄](docs/verification.md)與[通訊協定](docs/wire.md)。
+請到[下載頁面](https://dualink.riyo.me/zh-tw/download/)取得 Windows x64 安裝程式及 3DS 版。從 HOME 選單啟動請選 CIA，使用 Homebrew Launcher 請選 3DSX。Windows 初次設定時會顯示英文，在 **Language** 選擇 **繁體中文** 即可切換。
+
+內建的 NTR-HR 載入器與 CIA 更新仍需實機驗證。[驗證記錄](docs/verification.md) · [通訊協定](docs/wire.md)
 
 ## 開始使用
 
 1. 將兩台裝置連到同一個可信的區域網路，啟動 [Windows 版 Dualink](docs/install.md)與 [3DS 版 Dualink](apps/3ds/README.md)。
-2. **在 PC 上觀看 3DS 遊戲**。在 3DS 上選擇投射遊戲畫面。Dualink 會載入內建的 NTR-HR 3.6 HR 並返回 HOME 選單，需要 Luma3DS v13 或更新版本與 3GX 載入器。從 HOME 選單啟動遊戲後，在 PC 上開啟遊戲檢視器。已配對主機的 IP 位址會自動填入。僅觀看畫面時無需 PIN。若要從 PC 操作 3DS 遊戲，請啟用 Luma InputRedirection。
-3. **用 3DS 操作 PC**。在兩端選擇 PC 遠端控制。首次連線時，在 3DS 輸入 PC 顯示的四位數 PIN，再回到 PC 核准連線。核准後會自動分享所選螢幕。PC 操作與音訊可分別允許。按 Ctrl+Shift+F12 可停止所有工作階段。
+2. **在 PC 上觀看 3DS 遊戲**。在 3DS 上選擇**投放到電腦**。Dualink 會載入內建的 NTR-HR 3.6 HR 並返回 HOME 選單，需要 Luma3DS v13 或更新版本與 3GX 載入器。從 HOME 選單啟動遊戲後，在 PC 上開啟遊戲檢視器。已配對主機的 IP 位址會自動填入。僅觀看畫面時無需 PIN。若要從 PC 操作 3DS 遊戲，請啟用 Luma InputRedirection。
+3. **用 3DS 操作 PC**。在兩台裝置上選擇**控制電腦**。首次連線時，在 3DS 輸入 PC 顯示的四位數 PIN，再回到 PC 核准連線。核准後會自動分享所選螢幕。PC 操作與音訊可分別允許。按 Ctrl+Shift+F12 可停止所有工作階段。
 4. NTR 與 Luma 的通訊未經加密。請在可信的區域網路使用，避免將連接埠暴露到網際網路。
 
 ## 遊戲檢視器與 PC 遠端控制
@@ -29,7 +31,7 @@ Dualink 是獨立的自製軟體專案，可在可信的區域網路中連接 PC
 
 Windows 初始設定可選擇語言、自動更新、登入時啟動、桌面捷徑，以及關閉時縮到系統匣。縮到系統匣後，進行中的工作階段會繼續運作。自動更新會在背景下載，並在結束應用程式時套用。更新資訊清單具有 Dualink 專案簽章。Windows 安裝程式未使用 Authenticode 簽章。
 
-在 3DS 主畫面的應用程式更新頁面，可安裝通過驗證的 CIA 或取代正在使用的 3DSX。檢查更新所用的時間可與連線的 PC 同步，也可以手動校準。請參閱[更新與復原說明](docs/updates.md)。
+在 3DS 主畫面選擇**檢查更新**後，可安裝通過驗證的 CIA 或取代正在使用的 3DSX。檢查更新所用的時間可與連線的 PC 同步，也可以手動校準。請參閱[更新與復原說明](docs/updates.md)。
 
 在 PC 的設定頁面及 3DS 主畫面或設定頁面，都可選擇 English、日本語、한국어、简体中文或繁體中文。各裝置會分別儲存所選語言。PC 主畫面支援方向鍵與 Enter，也可在設定中關閉背景移動與轉場動畫。另請參閱 [CJK 字型授權](licenses/Noto.txt)和[字型更新說明](apps/3ds/README.md#display-language)。
 

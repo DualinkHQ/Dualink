@@ -2,7 +2,7 @@
 
 [日本語](../../docs/3ds.ja.md) · [Protocol](../../docs/wire.md) · [GPL-2.0-only](LICENSE) · [Licensing](LICENSING.md) · [Third-party notices](third_party/NOTICE.md)
 
-Start Dualink and choose **Control PC** for remote desktop, buttons, panels and files. The same app also offers **Play on PC**, which writes the bundled NTR-HR 3.6 HR payloads to the SD card, loads NTR-HR with the bundled BootNTR loader and exits to HOME. Start the game from HOME; NTR-HR keeps capturing it. Loading needs Luma3DS v13 or newer with the 3GX loader, the same environment as BootNTR Selector v0.3.9.0. BootNTR Selector does not need to be installed.
+Choose **Control PC** to use your 3DS as a touchpad or controller, run shortcuts and transfer files. To see a game on your PC, choose **Play on PC**. Dualink starts the included NTR-HR runtime and returns to HOME. Start your game there. Game streaming requires Luma3DS v13 or later with the 3GX loader.
 
 The NTR-HR loader has not been tested on hardware. The 3DSX and CIA are unsigned homebrew builds. Use only in an existing compatible environment. If loading fails after system services were patched, Dualink asks to restart the console.
 

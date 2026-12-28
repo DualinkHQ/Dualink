@@ -1,5 +1,10 @@
 # Changes
 
+## 0.0.5
+
+- Select Dualink on the 3DS HOME Menu to see a 3D handheld with the Dualink logo. The icon now fills all four corners in both the CIA and 3DSX builds.
+- Windows setup opens in English on first launch. Existing installations keep their saved language.
+
 ## 0.0.4
 
 - Refreshed Windows, installer and handheld screens, with a new SVG app icon and five display languages.

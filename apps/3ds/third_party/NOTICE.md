@@ -18,4 +18,4 @@ This software is based in part on the work of the Independent JPEG Group.
 | BootNTR loader (`ntr_bins`, commit `c38e48fe`) | [MIT](bootntr.txt); `csvc.h` and `csvc.s` retain their zlib-style notice · [Source](https://github.com/xzn/BootNTR/tree/c38e48fe6a252f6071b87c0605be6c5a6fa89df1) |
 | NTR-HR 3.6 HR payloads (BootNTR Selector v0.3.9.0) | [GPL-2.0](ntr-hr.txt) · [Source](https://github.com/xzn/ntr-hr) and [release](https://github.com/xzn/ntr-hr/releases/tag/v0.3.9.0). Provenance and hashes are in [source/ntr/README.md](../source/ntr/README.md). |
 
-The system font and DSP component stay on the user's device. Neither package includes firmware, games, console keys or the BootNTR Selector installer. The standard package embeds the NTR-HR 3.6 HR payloads and the BootNTR loader listed above; the Direct package omits them.
+Both CIA and 3DSX include the NTR-HR runtime and BootNTR-derived loader listed above. The system font and DSP component stay on the console. The packages exclude the BootNTR Selector installer, firmware, games and console keys.
