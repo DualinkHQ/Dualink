@@ -1,7 +1,12 @@
 import QtQuick
+import Dualink.Viewer
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 Popup {
+    popupType: Popup.Item
+    Overlay.modal: Rectangle { radius: Qt.platform.os === "windows" && Window.visibility === Window.Windowed ? 16 : 0; color: "#7608101c" }
+    enter: Reveal {}
+    exit: Dismiss {}
     id: sheet
     property bool adding: false
     property bool viewerOnly: false
@@ -71,7 +76,7 @@ Popup {
                     : sheet.adding ? Theme.t("Give each console a name. The address, pairing and colors are saved separately.","同じ機種でも名前で区別できます。IP、ペアリング、カラーは本体ごとに保存します。")
                     : (Hub.cfg.ip || Theme.t("IP not set","IP 未設定")) + "    ·    " + (Hub.live.paired ? Theme.t("Paired","ペアリング済み") : Theme.t("Not paired","未ペアリング"))
             }
-            TextField {
+            RoundedField { dark: Theme.dark;
                 id: deviceName
                 visible: !sheet.deleting
                 Layout.fillWidth: true
@@ -87,7 +92,7 @@ Popup {
                 spacing: 4
                 RadioButton { text: Theme.t("Pair with a 4-digit PIN","4桁の PIN でペアリング"); checked: !sheet.viewerOnly; onClicked: sheet.viewerOnly=false }
                 RadioButton { text: Theme.t("Game viewing only · Use an IP address","ゲームを映すだけ（IP で登録）"); checked: sheet.viewerOnly; onClicked: sheet.viewerOnly=true }
-                TextField {
+                RoundedField { dark: Theme.dark;
                     id: address; Layout.fillWidth: true
                     visible: sheet.viewerOnly; selectByMouse: true
                     placeholderText: Theme.t("3DS IP address","3DS の IP アドレス"); onAccepted: sheet.commit()

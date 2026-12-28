@@ -7,6 +7,20 @@ import QtCore
 Item {
     id: page
 
+    component ActionEntry: MenuItem {
+        id: entry
+        required property string symbol
+        implicitHeight: 39
+        contentItem: RowLayout {
+            spacing: 9
+            Glyph { name: entry.symbol; ink: page.ink; Layout.preferredWidth: 17; Layout.preferredHeight: 17 }
+            Label { text: entry.text; Layout.fillWidth: true; color: page.ink; elide: Text.ElideRight }
+        }
+        background: Rectangle {
+            radius: 9
+            color: entry.highlighted || entry.hovered ? (page.dark ? "#324966" : "#e4eefe") : "transparent"
+        }
+    }
     property bool japanese: false
     property bool dark: false
     property bool newModel: false
@@ -18,6 +32,7 @@ Item {
     signal addressEdited(string address)
     signal editNetwork()
     signal requestSwitch()
+    property var volumes: []
     property bool hostActive: false
     property bool networkError: false
     property string targetAddress: ""
@@ -224,6 +239,7 @@ Item {
     Timer { id: toast; interval: 4300; onTriggered: page.note = "" }
     ViewerOptions {
         id: options
+        volumes: page.volumes
         objectName: "viewerOptions"
         japanese: page.japanese
         dark: page.dark
@@ -430,6 +446,7 @@ Item {
             }
             VButton {
                 objectName: "viewerSettings"
+                symbol: "settings"
                 dark: page.dark
                 text: page.label("Settings", "設定")
                 onClicked: page.openSettings()
@@ -437,6 +454,7 @@ Item {
             VButton {
                 visible: session.ready
                 dark: page.dark
+                symbol: "unplug"
                 text: page.label("Disconnect", "切断")
                 onClicked: page.stopAll()
             }
@@ -519,35 +537,14 @@ Item {
             visible: session.ready
             Layout.fillWidth: true
             spacing: 8
-            ComboBox {
+            DropSelect { dark: page.dark;
                 id: layout
                 objectName: "viewerLayout"
                 Layout.preferredWidth: page.large ? 180 : 138
                 model: page.japanese ? ["片方を大きく", "縦並び", "横並び", "上画面のみ", "下画面のみ", "3D 本体"]
                     : ["Focus", "Stacked", "Side by side", "Top only", "Bottom only", "3D device"]
                 onActivated: session.arm(false)
-                background: Rectangle {
-                    radius: 8
-                    color: page.dark ? "#292f3c" : "#f0f3f8"
-                    border.color: layout.visualFocus ? "#6094fb" : "transparent"
-                    border.width: 2
-                }
-                contentItem: Text {
-                    text: layout.displayText
-                    leftPadding: 5
-                    rightPadding: 24
-                    color: page.ink
-                    font: layout.font
-                    elide: Text.ElideRight
-                    verticalAlignment: Text.AlignVCenter
-                }
-                indicator: Label {
-                    x: layout.width - width - 12
-                    y: (layout.height - height) / 2
-                    color: page.muted
-                    text: "⌄"
-                }
-                implicitHeight: Math.max(34, contentItem.implicitHeight + 12)
+                implicitHeight: 38
             }
             VButton {
                 objectName: "configureConsole"
@@ -587,6 +584,7 @@ Item {
             }
             VButton {
                 dark: page.dark
+                symbol: page.large ? "maximize" : ""
                 text: page.large ? page.label("Full screen", "全画面") : "F11"
                 hint: page.label("Esc or F11 to return · F8 for input", "Esc または F11 で戻る · F8 で入力")
                 onClicked: page.full()
@@ -595,22 +593,34 @@ Item {
                 id: more
                 objectName: "viewerMore"
                 dark: page.dark
-                text: "•••"
+                symbol: "ellipsis"
                 Accessible.name: page.label("More actions", "その他の操作")
                 hint: Accessible.name
                 onClicked: { session.arm(false); actions.open() }
                 Menu {
                     id: actions
+                    popupType: Popup.Item
+                    padding: 6
+                    enter: Reveal {}
+                    exit: Dismiss {}
+                    background: Rectangle {
+                        color: page.dark ? "#212834" : "#ffffff"
+                        border.color: page.dark ? "#424e61" : "#d2dbe9"
+                        radius: 14
+                        implicitWidth: 200
+                    }
                     x: more.width - width
                     y: -height - 6
-                    MenuItem { text: page.label("Save snapshot", "画像を保存"); onTriggered: page.capture(false) }
-                    MenuItem {
+                    ActionEntry { symbol: "camera"; text: page.label("Save snapshot", "画像を保存"); onTriggered: page.capture(false) }
+                    ActionEntry {
+                        symbol: "video"
                         text: session.movie === 1 ? page.label("Stop recording", "録画を停止") : page.label("Record", "録画を開始")
                         onTriggered: page.capture(true)
                     }
                     MenuSeparator {}
-                    MenuItem { text: page.label("Split windows", "画面を分離"); onTriggered: page.separate() }
-                    MenuItem {
+                    ActionEntry { symbol: "panel-left"; text: page.label("Split windows", "画面を分離"); onTriggered: page.separate() }
+                    ActionEntry {
+                        symbol: "palette"
                         text: page.label("3D setup", "3D 設定")
                         onTriggered: { page.showDevice(); page.configureDevice() }
                     }

@@ -7,22 +7,25 @@ if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
     set(QT_QML_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/qml")
 endif()
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Qml Quick QuickControls2 Network Multimedia Concurrent)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Qml Quick QuickControls2 Network Multimedia Concurrent Svg)
+file(GLOB symbols RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS "lucide/*.svg")
+set_source_files_properties(Motion.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(dualink_viewer
     STATIC
     URI Dualink.Viewer
     DEPENDENCIES QtQuick
     QML_FILES ViewerPage.qml ViewerStage.qml ViewerSurface.qml ViewerOptions.qml VButton.qml DeviceView.qml
               ConsoleAddress.qml ViewerStart.qml ViewerExit.qml
-    RESOURCES sky.png
-    SOURCES viewer.h viewer.cpp network.cpp network.h packets.cpp packets.h
+              PathPicker.qml FinishPicker.qml DropSelect.qml RoundedField.qml Motion.qml Reveal.qml Dismiss.qml
+    RESOURCES sky.png ${symbols}
+    SOURCES glyph.h viewer.h viewer.cpp network.cpp network.h packets.cpp packets.h
             shellitem.h shellitem.cpp console.cpp console.hpp
             decoder.cpp decoder.h audio.cpp audio.h recording.cpp recording.h
             gamepad.cpp gamepad.h demo.cpp demo.h
 )
 target_compile_features(dualink_viewer PUBLIC cxx_std_20)
 target_include_directories(dualink_viewer PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(dualink_viewer PUBLIC Qt6::Quick Qt6::Network Qt6::Multimedia PRIVATE Qt6::QuickControls2 Qt6::Concurrent)
+target_link_libraries(dualink_viewer PUBLIC Qt6::Svg Qt6::Quick Qt6::Network Qt6::Multimedia PRIVATE Qt6::QuickControls2 Qt6::Concurrent)
 if(MSVC)
     target_compile_options(dualink_viewer PRIVATE /utf-8 /W4)
     target_compile_definitions(dualink_viewer PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)

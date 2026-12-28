@@ -2,6 +2,8 @@
 
 ## 0.0.1 (unreleased)
 
+Rounded the desktop window and input controls, replaced platform file and color dialogs, added Lucide SVG icons, animated navigation and clarified the session indicator. The handheld models now have separate lid and base dimensions and aligned hinge pivots.
+
 Home now offers Play on PC and Control PC. The viewer remembers paired addresses and lets users edit them directly. The handheld can switch to a compatible installed BootNTR Selector. Device-only mode supports right-drag movement and wheel resizing. Esc and F11 restore the app.
 
 Added six physical console layouts with editable finishes and an optional lid state report. Added projected touch input, a transparent standalone window, direct controller picking and editable PC bindings.

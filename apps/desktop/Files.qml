@@ -1,16 +1,25 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import Dualink.Viewer
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import QtQuick.Dialogs
 
 PageBody {
     heading: Theme.t("Files","ファイル")
     subheading: Theme.t("Share one folder with the paired device. Transfers use SHA-256 and never overwrite existing files.",
         "ペアリング済み端末と 1 フォルダだけを共有します。SHA-256 で内容を検証し、同名ファイルは上書きしません。")
-    FolderDialog { id: folder; onAccepted: Hub.choose("share",selectedFolder) }
+    PathPicker {
+        id: folder
+        objectName: "sharePicker"
+        dark: Theme.dark
+        japanese: Theme.ja
+        motion: Motion.enabled
+        volumes: Hub.info.drives
+        foldersOnly: true
+        onPicked: value => Hub.choose("share",value)
+    }
     RowLayout {
-        CmdButton { text: Theme.t("Select folder","共有先を選択"); accent: true; onClicked: folder.open() }
+        CmdButton { text: Theme.t("Select folder","共有先を選択"); accent: true; symbol: "folder-open"; onClicked: folder.choose(Hub.cfg.share) }
         Label { Layout.fillWidth: true; textFormat: Text.PlainText; text: Hub.cfg.share || Theme.t("Sharing off","共有オフ"); elide: Text.ElideMiddle; color: Theme.dim }
         CmdButton { visible: !!Hub.cfg.share; text: Theme.t("Unshare","共有を解除"); onClicked: Hub.set("share","") }
     }

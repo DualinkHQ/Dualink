@@ -1,4 +1,5 @@
 import QtQuick
+import Dualink.Viewer
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 PageBody {
@@ -40,7 +41,7 @@ PageBody {
         columns: 4
         Repeater {
             model: ["left","top","cw","ch"]
-            delegate: TextField {
+            delegate: RoundedField { dark: Theme.dark;
                 required property string modelData
                 required property int index
                 Layout.fillWidth: true

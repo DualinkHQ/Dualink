@@ -1,7 +1,12 @@
 import QtQuick
+import Dualink.Viewer
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 Popup {
+    popupType: Popup.Item
+    Overlay.modal: Rectangle { radius: Qt.platform.os === "windows" && Window.visibility === Window.Windowed ? 16 : 0; color: "#7608101c" }
+    enter: Reveal {}
+    exit: Dismiss {}
     id: net
     property bool hostActive: false
     property bool viewing: false
@@ -18,6 +23,13 @@ Popup {
         adapter.currentIndex=Hub.info.ips.indexOf(Hub.cfg.local)
         modelChoice.currentIndex=Hub.cfg.model
     }
+    function previewMenu(): void {
+        if (!Hub.info.review) return
+        adapter.model = ["Ethernet   192.0.2.1","vEthernet (Default Switch)   192.0.2.22","Wi-Fi   192.0.2.34","Loopback   127.0.0.1"]
+        adapter.currentIndex = 0
+        adapter.popup.open()
+    }
+    function dismissMenu(): void { adapter.popup.close() }
     function save(): void {
         if (peer.text.trim()!=="" && !Hub.validAddress(peer.text)) { invalid=true; peer.forceActiveFocus(); return }
         if (adapter.currentIndex>=0 && Hub.info.ips[adapter.currentIndex]!==Hub.cfg.local)
@@ -36,7 +48,7 @@ Popup {
             spacing: 13
             Label { text: Theme.t("Connection settings","接続設定"); font.pixelSize: 21; font.bold: true }
             Label { text: Theme.t("3DS IP address","3DS の IP アドレス"); font.bold: true }
-            TextField {
+            RoundedField { dark: Theme.dark;
                 id: peer
                 objectName: "consoleAddress"
                 Layout.fillWidth: true
@@ -51,21 +63,21 @@ Popup {
                 text: net.invalid ? Theme.t("Enter a valid local address for the console.","3DS の LAN 内の IP を入力してください。") :
                      Theme.t("The address is filled in after pairing. You can also enter it manually.","ペアリング済みなら自動入力されます。IP が変わったらここで変更できます。")
             }
-            ComboBox {
+            DropSelect { dark: Theme.dark;
                 visible: Hub.cfg.recent.length>1
                 Layout.fillWidth: true; model: Hub.cfg.recent
                 displayText: Theme.t("Recent consoles","最近の接続先")
                 onActivated: i => { peer.text=Hub.cfg.recent[i]; net.invalid=false }
             }
             Label { text: Theme.t("PC network","PC のネットワーク"); font.bold: true }
-            ComboBox { id: adapter; Layout.fillWidth: true; model: Hub.info.names }
+            DropSelect { dark: Theme.dark; id: adapter; objectName: "lanSelector"; Layout.fillWidth: true; model: Hub.info.names }
             Label {
                 visible: net.viewing || net.hostActive
                 Layout.fillWidth: true; wrapMode: Text.Wrap
                 text: Theme.t("Changing the network or active viewer address will end that connection.","ネットワークや受信中の接続先を変えると通信が終了します。")
                 color: Theme.dim
             }
-            ComboBox {
+            DropSelect { dark: Theme.dark;
                 id: modelChoice
                 model: [Theme.t("Detect model automatically","機種を自動判定"),"New 3DS / New 2DS","3DS / 2DS"]
                 Layout.fillWidth: true

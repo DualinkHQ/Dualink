@@ -2,15 +2,19 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import QtQuick.Dialogs
 import QtCore
 
 Popup {
+    popupType: Popup.Item
+    Overlay.modal: Rectangle { radius: Qt.platform.os === "windows" && Window.visibility === Window.Windowed ? 16 : 0; color: "#7608101c" }
+    enter: Reveal {}
+    exit: Dismiss {}
     id: box
     required property GameMonitor monitor
     required property bool japanese
     required property bool dark
     required property bool modern
+    property var volumes: []
     property string peer
     property string localIp
     signal addressEdited(string address)
@@ -44,6 +48,81 @@ Popup {
         quality.value = value
         bandwidth.value = limit
         adjust()
+    }
+    component ChoiceCheck: CheckBox {
+        id: choice
+        spacing: 10
+        leftPadding: 0
+        indicator: Rectangle {
+            width: 20; height: 20
+            radius: 6
+            y: (choice.height-height)/2
+            color: choice.checked ? "#3066dc" : box.dark ? "#181d27" : "white"
+            border.color: choice.checked || choice.visualFocus ? "#5484f5" : box.dark ? "#77889d" : "#adbace"
+            Glyph {
+                anchors.centerIn: parent
+                visible: choice.checked
+                name: "check"; ink: "white"
+                width: 16; height: 16
+            }
+        }
+        contentItem: Text {
+            leftPadding: 30; verticalAlignment: Text.AlignVCenter
+            color: box.ink; text: choice.text; font: choice.font
+            wrapMode: Text.Wrap
+        }
+    }
+    component Stepper: SpinBox {
+        id: step
+        implicitWidth: 160
+        implicitHeight: 39
+        leftPadding: 40; rightPadding: 40
+        background: Rectangle {
+            radius: 12; color: box.dark ? "#191e27" : "#f6f8fc"
+            border.color: step.activeFocus ? "#497ff4" : box.dark ? "#424c60" : "#d4dce8"
+        }
+        contentItem: TextInput {
+            text: step.displayText
+            color: box.ink
+            font: step.font
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            readOnly: !step.editable
+            validator: step.validator
+            selectByMouse: true
+            inputMethodHints: Qt.ImhDigitsOnly
+        }
+        up.indicator: Glyph {
+            x: step.width-width-1
+            y: (step.height-height)/2
+            width: 37; height: 37
+            name: "plus"; ink: step.up.hovered ? box.palette.highlight : box.ink
+            scale: 0.52
+        }
+        down.indicator: Glyph {
+            x: 1; y: (step.height-height)/2
+            width: 37; height: 37
+            name: "minus"; ink: step.down.hovered ? box.palette.highlight : box.ink
+            scale: 0.52
+        }
+    }
+    component PanelTab: TabButton {
+        id: tab
+        implicitHeight: 34
+        contentItem: Label {
+            text: tab.text
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            color: tab.checked ? (box.dark ? "#bad3ff" : "#184ab7") : box.ink
+            font.weight: tab.checked ? Font.DemiBold : Font.Normal
+            elide: Text.ElideRight
+        }
+        background: Rectangle {
+            radius: 10
+            color: tab.checked ? (box.dark ? "#364a6c" : "#ffffff") : tab.hovered ? (box.dark ? "#2b3546" : "#e4ebf5") : "transparent"
+            border.color: tab.visualFocus ? "#497ff4" : "transparent"
+            Behavior on color { enabled: Motion.enabled; ColorAnimation { duration: 120 } }
+        }
     }
     component Preset: VButton {
         id: presetButton
@@ -92,10 +171,15 @@ Popup {
         property alias request: request.checked
     }
 
-    FolderDialog {
+    PathPicker {
         id: folder
-        currentFolder: box.directory
-        onAccepted: box.directory = selectedFolder
+        objectName: "recordingPicker"
+        dark: box.dark
+        japanese: box.japanese
+        motion: Motion.enabled
+        foldersOnly: true
+        volumes: box.volumes
+        onPicked: value => box.directory=value
     }
 
     contentItem: ColumnLayout {
@@ -117,10 +201,13 @@ Popup {
         }
         TabBar {
             id: tabs
+            spacing: 3
+            padding: 4
+            background: Rectangle { radius: 13; color: box.dark ? "#171c25" : "#ecf0f7" }
             Layout.fillWidth: true
-            TabButton { text: box.label("Stream", "配信") }
-            TabButton { objectName: "displayTab"; text: box.label("Picture & sound", "画面と音") }
-            TabButton { objectName: "inputTab"; text: box.label("Controls", "操作") }
+            PanelTab { text: box.label("Stream", "配信") }
+            PanelTab { objectName: "displayTab"; text: box.label("Picture & sound", "画面と音") }
+            PanelTab { objectName: "inputTab"; text: box.label("Controls", "操作") }
         }
         ScrollView {
             id: streamPane
@@ -169,7 +256,7 @@ Popup {
                     Preset { objectName: "qualityPreset1"; jpeg: 82; rate: 12; text: box.label("Balanced", "バランス") }
                     Preset { objectName: "qualityPreset2"; jpeg: 58; rate: 6; text: box.label("Low bandwidth", "軽量") }
                 }
-                CheckBox {
+                ChoiceCheck {
                     id: autoTune
                     enabled: request.checked
                     text: box.label("Adjust quality automatically", "画質を自動調整")
@@ -189,17 +276,18 @@ Popup {
                     objectName: "advancedStream"
                     checkable: true
                     dark: box.dark
-                    text: (checked ? "−  " : "＋  ") + box.label("Advanced settings", "詳細設定")
+                    symbol: checked ? "chevron-up" : "chevron-down"
+                    text: box.label("Advanced settings", "詳細設定")
                 }
                 ColumnLayout {
                     visible: advanced.checked
                     Layout.fillWidth: true
                     spacing: 10
-                    CheckBox { id: request; checked: true; text: box.label("Request stream over TCP 8000", "TCP 8000 で配信を要求") }
+                    ChoiceCheck { id: request; checked: true; text: box.label("Request stream over TCP 8000", "TCP 8000 で配信を要求") }
                     RowLayout {
                         Label { text: box.label("Listen on UDP", "UDP 待受ポート") }
                         Item { Layout.fillWidth: true }
-                        SpinBox {
+                        Stepper {
                             id: port
                             editable: true
                             from: 1024
@@ -214,13 +302,13 @@ Popup {
                         columns: 2
                         Layout.fillWidth: true
                         Label { text: box.label("Compression", "形式") }
-                        ComboBox {
+                        DropSelect { dark: box.dark;
                             id: codec
                             Layout.fillWidth: true
                             model: ["JPEG Compat", "JPEG RS · β", "JPEG RS Delta · β"]
                         }
                         Label { text: box.label("Screen", "優先画面") }
-                        ComboBox {
+                        DropSelect { dark: box.dark;
                             id: priority
                             Layout.fillWidth: true
                             model: box.japanese ? ["上を優先", "下を優先", "上のみ", "下のみ"]
@@ -235,9 +323,9 @@ Popup {
                             onMoved: box.adjust()
                         }
                         Label { text: box.label("Limit · Mib/s", "帯域上限 · Mib/s") }
-                        SpinBox { id: bandwidth; from: 4; to: 20; value: 12; onValueModified: box.adjust() }
+                        Stepper { id: bandwidth; from: 4; to: 20; value: 12; onValueModified: box.adjust() }
                     }
-                    CheckBox { id: wide; enabled: request.checked; text: box.label("Request 800 px top screen from HR", "HR に上画面 800 px を要求") }
+                    ChoiceCheck { id: wide; enabled: request.checked; text: box.label("Request 800 px top screen from HR", "HR に上画面 800 px を要求") }
                     Label {
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
@@ -269,14 +357,14 @@ Popup {
                 width: parent.width - 14
                 spacing: 12
                 Label { text: box.label("Audio source", "音源"); font.bold: true }
-                ComboBox {
+                DropSelect { dark: box.dark;
                     id: audio
                     Layout.fillWidth: true
                     model: [box.label("Off", "なし"), "NTR-HR · PCM"].concat(box.monitor.sources)
                     currentIndex: 1
                 }
                 RowLayout {
-                    CheckBox { id: playback; text: box.label("Monitor", "再生"); checked: true }
+                    ChoiceCheck { id: playback; text: box.label("Monitor", "再生"); checked: true }
                     Slider {
                         Layout.fillWidth: true
                         from: 0; to: 100; value: 65
@@ -285,13 +373,13 @@ Popup {
                     }
                 }
                 Label { text: box.label("Display & capture", "表示と保存"); font.bold: true }
-                ComboBox {
+                DropSelect { dark: box.dark;
                     Layout.fillWidth: true
                     model: box.japanese ? ["ニアレスト", "リニア", "鮮やか · GPU"] : ["Nearest", "Linear", "Vivid · GPU"]
                     currentIndex: box.filterMode
                     onActivated: box.filterMode = currentIndex
                 }
-                CheckBox {
+                ChoiceCheck {
                     text: box.label("Swap displays", "上下を入替")
                     checked: box.swapped
                     onClicked: box.swapped = checked
@@ -301,7 +389,8 @@ Popup {
                     VButton {
                         text: box.label("Save to…", "保存先…")
                         dark: box.dark
-                        onClicked: folder.open()
+                        symbol: "folder-open"
+                        onClicked: folder.choose(box.directory)
                     }
                     Label {
                         Layout.fillWidth: true
@@ -379,7 +468,7 @@ Popup {
                         text: box.targetNames[row.modelData] + (row.extra ? " · New" : "")
                         elide: Text.ElideRight
                     }
-                    ComboBox {
+                    DropSelect { dark: box.dark;
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         Accessible.name: box.targetNames[row.modelData] + box.label(" key", " キー")
@@ -387,7 +476,7 @@ Popup {
                         currentIndex: box.monitor.keyMap[row.modelData]
                         onActivated: index => box.monitor.assign(row.modelData, false, index)
                     }
-                    ComboBox {
+                    DropSelect { dark: box.dark;
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         Accessible.name: box.targetNames[row.modelData] + box.label(" gamepad", " パッド")

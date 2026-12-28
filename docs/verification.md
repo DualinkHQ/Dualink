@@ -13,6 +13,12 @@ An earlier test build received both game screens from a New 3DS LL according to 
 | Console | devkitARM C++17. New and Old code paths, 3DSX and CIA packaging | No install or on-device test |
 | Desktop OS | Windows x64 primary. Other targets use separate CI builds | macOS and Linux interactive operation unverified. Linux key file is protected by user file permissions. No virtual pad on macOS |
 
+## Desktop controls
+
+The desktop uses the Lucide SVG set from lucide-static 1.96.0. See licenses/Lucide.txt. The SVG stroke color follows the current theme. Settings → Animations controls navigation and popup transitions.
+
+Windows checks cover the corner alpha at normal and maximized sizes, hover and keyboard selection of LAN adapters, closing a folder picker with Escape, window controls and the two themes. The independent picker checks cover UTF-8 and special characters in local paths, file and folder selection, invalid paths, the color plane, brightness and hex input. The shell geometry check covers six models and seven views each. See [console dimensions](console.md) for the distinction between published measurements and visual estimates.
+
 ## Saved devices
 
 Windows tests used two simulated consoles with the same model, IP and name. Verified separate credentials, color persistence, rejection of the other key, restart, switching and deletion. Also tested migration of a single saved console. No simultaneous streaming or pairing is assumed.

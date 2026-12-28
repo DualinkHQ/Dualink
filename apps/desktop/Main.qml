@@ -19,7 +19,10 @@ ApplicationWindow {
         visible: root.ownFrame && root.visibility !== Window.FullScreen
     }
     onClosing: root.stop()
-    color: Theme.bg
+    readonly property bool rounded: ownFrame && visibility !== Window.Maximized && visibility !== Window.FullScreen
+    color: "transparent"
+    background: Rectangle { color: Theme.bg; radius: root.rounded ? 16 : 0 }
+    Binding { target: Motion; property: "enabled"; value: Hub.cfg.motion }
     font.pixelSize: Math.round(14 * Theme.scale)
     palette.window: Theme.bg
     palette.base: Theme.bg
@@ -71,6 +74,11 @@ ApplicationWindow {
     }
     function review(n: int): void {
         if (!Hub.info.review) return
+        if (n === 27) { devices.close(); network.open(); return }
+        if (n === 28) { network.previewMenu(); return }
+        if (n === 29) { Hub.set("theme",1); return }
+        if (n === 30) { network.dismissMenu(); network.close(); appearance.open(); return }
+        if (n === 31) { appearance.previewColor(); return }
         if (n === 24) { network.close(); devices.show(true); return }
         if (n === 25) {
             devices.close()
@@ -115,6 +123,13 @@ ApplicationWindow {
         onNetwork: network.open()
     }
     Dialog {
+        enter: Reveal {}
+        exit: Dismiss {}
+        popupType: Popup.Item
+        Overlay.modal: Rectangle { radius: Qt.platform.os === "windows" && Window.visibility === Window.Windowed ? 16 : 0; color: "#7608101c" }
+        padding: 22
+        background: Rectangle { radius: 18; color: Theme.bg; border.color: Theme.rule }
+        header: Label { text: switchConsole.title; padding: 22; bottomPadding: 2; font.pixelSize: 19; font.bold: true; color: Theme.ink }
         id: switchConsole
         property int choice: -1
         anchors.centerIn: parent
@@ -126,11 +141,22 @@ ApplicationWindow {
             wrapMode: Text.Wrap
             text: Theme.t("Stop the current connection and switch to ","現在の接続を終了し、次の本体に切り替えます。\n") + (Hub.info.deviceNames[switchConsole.choice] ?? "")
         }
-        standardButtons: Dialog.Ok | Dialog.Cancel
+        footer: RowLayout {
+            Item { Layout.fillWidth: true }
+            CmdButton { text: Theme.t("Cancel","キャンセル"); onClicked: switchConsole.reject(); Layout.bottomMargin: 18 }
+            CmdButton { text: Theme.t("Switch","切り替える"); accent: true; onClicked: switchConsole.accept(); Layout.bottomMargin: 18; Layout.rightMargin: 22 }
+        }
         onAccepted: { root.stop(); Hub.selectDevice(choice) }
     }
     NetworkSetup { id: network; anchors.centerIn: parent; hostActive: root.waiting; viewing: viewer.running }
     Dialog {
+        enter: Reveal {}
+        exit: Dismiss {}
+        popupType: Popup.Item
+        Overlay.modal: Rectangle { radius: Qt.platform.os === "windows" && Window.visibility === Window.Windowed ? 16 : 0; color: "#7608101c" }
+        padding: 22
+        background: Rectangle { radius: 18; color: Theme.bg; border.color: Theme.rule }
+        header: Label { text: change.title; padding: 22; bottomPadding: 2; font.pixelSize: 19; font.bold: true; color: Theme.ink }
         id: change
         property bool toViewer: true
         modal: true
@@ -183,13 +209,25 @@ ApplicationWindow {
             Layout.fillHeight: true
             Layout.preferredWidth: root.width < 900 ? 68 : 206
             current: root.page
+            rounded: root.rounded
+            streaming: viewer.streaming
             viewing: viewer.running
             onNavigate: index => root.go(index)
             onHalt: root.stop()
         }
         Rectangle { Layout.fillHeight: true; implicitWidth: 1; color: Theme.rule }
         StackLayout {
+            id: pages
             currentIndex: root.page
+            onCurrentIndexChanged: {
+                if (Motion.enabled && root.visible) slide.restart()
+            }
+            transform: Translate { id: offset }
+            ParallelAnimation {
+                id: slide
+                NumberAnimation { target: pages; property: "opacity"; from: 0.36; to: 1; duration: 155; easing.type: Easing.OutCubic }
+                NumberAnimation { target: offset; property: "y"; from: 9; to: 0; duration: 200; easing.type: Easing.OutCubic }
+            }
             Layout.fillHeight: true
             Layout.fillWidth: true
             Connection {
@@ -210,6 +248,7 @@ ApplicationWindow {
                 dark: Theme.dark
                 japanese: Theme.ja
                 peer: Hub.cfg.ip
+                volumes: Hub.info.drives
                 hostActive: root.waiting
                 onRequestSwitch: { change.toViewer=true; change.open() }
                 onAddressEdited: address => Hub.set("ip",address)

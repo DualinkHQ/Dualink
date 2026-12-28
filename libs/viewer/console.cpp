@@ -13,28 +13,39 @@
 namespace dl::console {
 using Point=QVector3D;
 constexpr float Pi=3.14159265359f;
+// The hinge is above the inner faces, leaving room for the controls.
 constexpr float hingeOffset=1.45f;
+constexpr float rimHeight=1.15f;
 struct Dim {
+    // Nintendo's closed case dimensions and active LCD rectangles, in mm.
     float width,depth,thick,upper,lower,lcd;
-    // Equal outer shells, with clearance for the controls around the hinge.
-    constexpr float shellDepth() const { return (thick-2*hingeOffset)*.5f; }
+    // Approximated from product photographs, including the raised perimeter.
+    float lidThickness,barrelRadius;
+    constexpr float reach() const { return depth-barrelRadius; }
+    constexpr float lidDepth() const { return lidThickness-rimHeight; }
+    constexpr float baseDepth() const {
+        return barrelRadius>0 ? thick-2*hingeOffset-lidDepth() : thick-1.f;
+    }
 };
 static constexpr Dim models[]={
-    {134,74,21,76.8f,61.44f,46.08f},{156,93,22,106.2f,84.96f,63.72f},
-    {144,127,20.3f,76.8f,61.44f,46.08f},{142,80.6f,21.6f,84.6f,67.68f,50.76f},
-    {160,93.5f,21.5f,106.2f,84.96f,63.72f},{159.36f,86.36f,20.8f,106.2f,84.96f,63.72f}
+    {134,74,21,76.8f,61.44f,46.08f,6.65f,4.7f},
+    {156,93,22,106.2f,84.96f,63.72f,6.60f,5.5f},
+    {144,127,20.3f,76.8f,61.44f,46.08f,0,0},
+    {142,80.6f,21.6f,84.6f,67.68f,50.76f,6.90f,5.25f},
+    {160,93.5f,21.5f,106.2f,84.96f,63.72f,6.75f,5.55f},
+    {159.36f,86.36f,20.8f,106.2f,84.96f,63.72f,5.05f,5.3f}
 };
 // Centre positions in mm estimated from the front views of each device.
 struct Layout {
     float upper,lower,padX,padY,crossX,crossY,abX,abY,keySize,gap,cX,cY,stX,stY,home;
 };
 static constexpr Layout layout[]={
-    {-34.8f,35.9f,-46.7f,20.4f,-46.7f,42.3f,46.7f,26.4f,7.2f,8.1f,0,0,19.4f,64.9f,64.9f},
-    {-45.4f,44.6f,-60.f,22.8f,-60,48.6f,59.7f,31.4f,8.2f,9.4f,0,0,25.6f,81.7f,81.7f},
+    {-32.f,32.8f,-46.7f,20.4f,-46.7f,42.3f,46.7f,26.4f,7.2f,8.1f,0,0,19.4f,64.f,64.f},
+    {-41.6f,42.1f,-60.f,22.8f,-60,48.6f,59.7f,31.4f,8.2f,9.4f,0,0,25.6f,81.7f,81.7f},
     {-31.7f,23.6f,-52.9f,-26.8f,-52.9f,2,52.6f,-23.f,8.1f,9.4f,0,0,39.2f,1.8f,54},
-    {-40.2f,37.1f,-53.4f,22.1f,-53.4f,45.2f,53.9f,37.8f,8.15f,9.25f,49.5f,15.8f,43.6f,58.9f,68.9f},
-    {-45.2f,45.8f,-63.2f,22.f,-61.8f,50.2f,61.2f,41.6f,8.3f,9.4f,57.7f,19.3f,51.3f,64.f,83.3f},
-    {-42.1f,41.6f,-62.3f,23.1f,-60.1f,53.1f,61.1f,34.6f,8.4f,9.35f,57.5f,14.4f,50.5f,59.6f,66.f}
+    {-34.9f,36.1f,-53.4f,22.1f,-53.4f,45.2f,53.9f,37.8f,8.15f,9.25f,49.5f,15.8f,43.6f,58.9f,68.9f},
+    {-40.9f,42.7f,-63.2f,22.f,-61.8f,50.2f,61.2f,41.6f,8.3f,9.4f,57.7f,19.3f,51.3f,64.f,82.6f},
+    {-43.7f,43.6f,-62.3f,23.1f,-60.1f,53.1f,61.1f,34.6f,8.4f,9.35f,57.5f,14.4f,50.5f,59.6f,66.f}
 };
 static float sat(float v){return std::clamp(v,0.f,1.f);}
 static QColor mix(QColor a,QColor b,float f){
@@ -52,6 +63,7 @@ struct Coating {
 };
 struct Body {
     float x,y,z,w,h,depth,r,bevel;
+    float hingeCorner=-1, backBevel=-1;
 };
 struct Picker {
     int id; QPointF center; float w,h,tilt;
@@ -84,13 +96,18 @@ public:
         result->ids=QImage(width,height,QImage::Format_Grayscale8);result->ids.fill(255);
         buffer.resize(size_t(width)*height);
         float minx=9999,miny=9999,maxx=-9999,maxy=-9999;
+        // Include the fixed barrel and rear shoulders in the envelope even
+        // when the upper shell has folded over the touch display.
         for(int part=0;part<(s.model==2||s.mapping?1:2);++part){
             top=part==1;
+            const float y0=s.model==2?-d.depth*.5f:top?-d.reach():-d.barrelRadius;
+            const float y1=s.model==2?d.depth*.5f:top?0.f:d.reach();
+            const float front=top?rimHeight:std::max(3.f,hingeOffset+d.barrelRadius+.8f);
+            const float back=top?d.lidDepth()+.95f:d.baseDepth();
             for(float x:{-d.width*.5f,d.width*.5f})
-                for(float y:{0.f,d.depth})
-                    for(float z:{3.5f,s.model==2?-d.thick:-d.shellDepth()-1.f}){
-                        if(s.mapping&&!y&&s.model!=2)y=-7.f;
-                        auto p=project(Point(x,s.model==2?y-d.depth*.5f:top?-y:y,z));
+                for(float y:{y0,y1})
+                    for(float z:{front,-back}){
+                        auto p=project(Point(x,y,z));
                         minx=qMin(minx,p.x());miny=qMin(miny,p.y());
                         maxx=qMax(maxx,p.x());maxy=qMax(maxy,p.y());
                     }
@@ -194,9 +211,11 @@ public:
         }
     }
     void block(Body body,Coating material,const QImage *reverse=nullptr){
-        const auto [cx,cy0,z,w,h,depth,r0,b0]=body;
+        const auto [cx,cy0,z,w,h,depth,r0,b0,rootRadius,backRadius]=body;
         float r=std::min({r0,w*.5f,h*.5f});
         float b=std::min({b0,depth*.48f,r*.95f});
+        const float root=rootRadius<0?r:std::min(rootRadius,r);
+        const float backB=backRadius<0?b:std::min({backRadius,depth-b-.05f,root*.98f});
         const int steps=spec.preview?6:(r>=4?23:11);
         std::vector<Vertex> last,row;
         const int count=4*(steps+1);
@@ -204,15 +223,16 @@ public:
         auto shell=material;shell.print=nullptr;
         auto ring=[&](float t,float height0,bool front){
             row.clear();
-            const float expand=std::cos(t), inset=b*(1-expand);
+            const float expand=std::cos(t), inset=(t<0?backB:b)*(1-expand);
             for(int quadrant=0;quadrant<4;quadrant++){
                 float signX=quadrant==0||quadrant==3?1.f:-1.f;
                 float signY=quadrant<2?1.f:-1.f;
+                const float radius=(quadrant<2)==top?root:r;
                 for(int i=0;i<=steps;i++){
                     const float at=(quadrant+float(i)/steps)*Pi*.5f;
                     const float nx=std::cos(at),ny=std::sin(at);
-                    const float x=(w*.5f-r)*signX+(r-inset)*nx;
-                    const float y=(h*.5f-r)*signY+(r-inset)*ny;
+                    const float x=(w*.5f-radius)*signX+(radius-inset)*nx;
+                    const float y=(h*.5f-radius)*signY+(radius-inset)*ny;
                     const auto normal=Point(nx*expand,ny*expand,std::sin(t));
                     row.push_back(value({cx+x,cy0+y,height0},normal,x/w+.5f,y/h+.5f,material.mat));
                 }
@@ -231,11 +251,66 @@ public:
         const int rings=spec.preview?3:8;
         for(int i=0;i<=rings;i++){
             float t=Pi*.5f*(float(i)/rings-1.f);
-            ring(t,z-depth+b+b*std::sin(t),false);
+            ring(t,z-depth+backB+backB*std::sin(t),false);
         }
         for(int i=0;i<=rings;i++){
             float t=Pi*.5f*i/rings;
             ring(t,z-b+b*std::sin(t),i==rings);
+        }
+    }
+    // Sweep a rounded raised lip around the controls. Only this perimeter
+    // comes close to its mate when shut, leaving the two LCD planes recessed.
+    void rim(float radius,float root,Coating coat){
+        struct Profile {float inset,z,angle;};
+        const Profile shape[]={{.34f,-1.24f,-.35f},{.08f,-.62f,-.12f},{0,.36f,0},
+            {.07f,.83f,.4f},{.29f,1.07f,1.08f},{.56f,rimHeight,1.57f},
+            {.85f,1.07f,2.08f},{1.06f,.8f,2.72f},{1.24f,-.22f,3.14f}};
+        std::vector<Vertex> previous,row;
+        const int steps=spec.preview?6:22;
+        for(const auto &p:shape){
+            row.clear();
+            for(int q=0;q<4;++q){
+                const float side=q==0||q==3?1.f:-1.f;
+                const bool nearHinge=(q<2)==top;
+                const float rad=nearHinge?root:radius;
+                const float cy0=(nearHinge?rad:d.reach()-rad)*(top?-1.f:1.f);
+                for(int i=0;i<=steps;++i){
+                    const float theta=(q+float(i)/steps)*Pi*.5f;
+                    const float u=std::cos(theta),v=std::sin(theta);
+                    const float length=rad-p.inset;
+                    const float x=(d.width*.5f-rad)*side+length*u;
+                    row.push_back(value({x,cy0+length*v,p.z},
+                        {u*std::cos(p.angle),v*std::cos(p.angle),std::sin(p.angle)},0,0,coat.mat));
+                }
+            }
+            if(!previous.empty())for(size_t i=0;i<row.size();++i){
+                const auto j=(i+1)%row.size();
+                tri(previous[i],row[i],row[j],coat);tri(previous[i],row[j],previous[j],coat);
+            }
+            previous.swap(row);
+        }
+    }
+    void barrel(float left,float right,float radius,float fillet,Coating coat){
+        const int arcs=spec.preview?20:56;
+        auto vertex=[&](float x,float rad,float a,float tilt){
+            const float c=std::cos(a),z=std::sin(a),slope=std::cos(tilt);
+            return value({x,rad*c,hingeOffset+rad*z},{std::sin(tilt),c*slope,z*slope},0,0,coat.mat);
+        };
+        // Round both ends, including the exposed axle caps seen edge-on.
+        for(int i=0;i<arcs;++i){
+            const float a=i*2*Pi/arcs,b=(i+1)*2*Pi/arcs;
+            Vertex u=vertex(left,0,a,-Pi*.5f),v=u;
+            auto bridge=[&](float x,float rad,float tilt){
+                const auto p=vertex(x,rad,a,tilt),q=vertex(x,rad,b,tilt);
+                tri(u,v,p,coat);tri(v,q,p,coat);
+                u=p;v=q;
+            };
+            for(int sign:{-1,1})for(int n=0;n<=5;++n){
+                const float t=((sign<0?n-5:n)*Pi)/10;
+                const float x=sign<0?left+fillet:right-fillet;
+                bridge(x+std::sin(t)*fillet,radius-fillet+fillet*std::cos(t),t);
+            }
+            bridge(right,0,Pi*.5f);
         }
     }
     void hotspot(int id,float x,float y,float z,float w,float h){
@@ -442,9 +517,9 @@ struct Model {
     }
     void lid(){
         r.top=true;
-        float mid=-h*.482f;
-        float bh=h*.928f,wide=w-(two?3.f:.65f);
-        const float dep=d.shellDepth();
+        const float bh=d.reach(),mid=-bh*.5f,wide=w;
+        const float dep=d.lidDepth();
+        const float root=two?radius:2.45f;
         Paint cover(wide,bh,two?inner:shell,tex,mid);
         QLinearGradient sheen(-w*.5,mid-bh*.5,w*.5,mid+bh*.5);
         sheen.setColorAt(0,QColor(242,248,255,88));sheen.setColorAt(.17,QColor(240,245,255,14));
@@ -459,8 +534,9 @@ struct Model {
                 cover.p.drawLine(QPointF(x+.27f,0),QPointF(x+bh*.55f+.27f,-bh));
             }
         }
-        r.block({0,mid,-1.1f,wide,bh,dep-1.1f,radius,1.85f},{shell,two?Satin:Metallic},cover.end());
-        r.block({0,mid,-.64f,wide-.28f,bh-.45f,1.10f,radius-.13f,.28f},{trim,Satin});
+        r.block({0,mid,-.87f,wide,bh,dep-.87f,radius,.32f,root,m==0?1.15f:2.35f},
+                {shell,two?Satin:Metallic},cover.end());
+        r.block({0,mid,-.64f,wide-.28f,bh-.45f,.78f,radius-.13f,.22f,root},{trim,Satin});
         QColor face=m==0||two?QColor("#101216"):m==4?shell:inner;
         Paint texTop(wide,bh,face,tex,mid);
         QLinearGradient gradient(-w/2,-h,w/2,0);
@@ -482,73 +558,110 @@ struct Model {
             texTop.word(w*.473f,upperY-15,1.5f,"3D",texTop.ink(face));
             if(m==0||m==1)texTop.word(w*.47f,upperY+15,1.0f,"OFF",texTop.ink(face));
         }
-        r.block({0,mid,0,wide-.65f,bh-.7f,1.15f,radius-.37f,.55f},{face,two||m==0?Glass:Metallic,-1,texTop.end()});
+        r.block({0,mid,0,wide-.65f,bh-.7f,1.15f,radius-.37f,.55f,root},{face,two||m==0?Glass:Metallic,-1,texTop.end()});
+        r.rim(radius,root,{two?inner:face,Satin});
         display(true);
         if(!two)for(int sign:{1,-1}){
             if(sign<0&&!modern)continue;
-            const float x=sign*(w*.489f);
-            r.block({x,upperY,.17f,2.22f,23,.78f,1,.35f},{black,Rubber});
-            r.block({x,upperY+(sign==1?7:-2),.84f,3.24f,5.3f,1.4f,.88f,.38f},{mix(inner,pearl,.12f),Satin});
+            const float x=sign*(w*.5f-.93f);
+            r.block({x,upperY,1.18f,2.03f,23,3.04f,1,.32f},{black,Rubber});
+            const float y=upperY+(sign==1?7:-2);
+            r.block({x,y,1.32f,2.45f,5.3f,3.68f,.88f,.38f},{mix(inner,pearl,.19f),Satin});
+            for(int i=-1;i<=1;++i)
+                r.block({x+sign*.97f,y+i*.97f,1.15f,.6f,.27f,2.89f,.1f,.08f},{trim,Satin});
         }
         // Real rear casing and two camera rings become visible from the back or when closed.
         if(!two)for(int sign:{-1,1}){
-            float x=sign*17.5f,y=mid-bh*.41f;
-            r.block({x,y,-dep+.12f,5.2f,5.2f,.6f,2.6f,.25f},{trim,Chrome});
-            r.block({x,y,-dep-.35f,4.25f,4.25f,.35f,2.12f,.1f},{black,Glass});
-            r.block({x,y,-dep-.61f,2.25f,2.25f,.26f,1.1f,.1f},{QColor("#13233b"),Glass});
-        }
-        for(int sign:{-1,1}){
-            float x=sign*(w*.5f-7.6f);
-            r.block({x,-3.1f,.69f,12.2f,9.8f,8.7f,2,1.9f},{shell,Metallic});
+            const float x=sign*17.5f,y=mid-bh*.427f;
+            r.block({x,y,-dep+.25f,5.2f,5.2f,.29f,2.6f,.11f},{trim,Chrome});
+            r.block({x,y,-dep+.08f,4.25f,4.25f,.15f,2.12f,.06f},{black,Glass});
+            r.block({x,y,-dep+.02f,2.25f,2.25f,.12f,1.1f,.05f},{QColor("#13233b"),Glass});
         }
         r.top=false;
     }
 
     void hinge(){
-        const float span=w-29;
-        const QColor main=two?inner:m==0?mix(shell,black,.2f):inner;
-        for(int i=0;i<20;++i){
-            // Round hinge barrel with a separate polished joint at each end.
-            float a=i*Pi/10,b=(i+1)*Pi/10;
-            auto ring=[&](float x,float t){
-                return r.value({x,4.25f*std::cos(t),-1.3f+4.25f*std::sin(t)},
-                    {0,std::cos(t),std::sin(t)},0,0,Metallic);
-            };
-            auto x=span*.5f;
-            auto a0=ring(-x,a),a1=ring(x,a),b0=ring(-x,b),b1=ring(x,b);
-            r.tri(a0,a1,b0,{main,Metallic});r.tri(b0,a1,b1,{main,Metallic});
-        }
+        const float end=two?w*.369f:w*.5f-.15f;
+        const float joint=end-(two?14.8f:small?13.2f:14.5f);
+        const float rad=d.barrelRadius;
+        const float crown=hingeOffset+rad;
+        const QColor main=two?inner:m==0?shell:inner;
+        const QColor sleeve=mix(main,black,.17f);
+        // The fixed axle and the lid's rigid rotation share a centerline.
+        r.barrel(-joint,joint,rad,.52f,{main,Metallic});
         for(int sign:{-1,1}){
-            r.block({sign*(span*.5f-.6f),0,2.84f,.72f,7.3f,6,.18f,.14f},{trim,Chrome});
-            int shoulder=sign<0?9:8,extra=sign<0?14:15;
-            float x=sign*(w*.5f-7.6f);
-            r.block({x,1,1.8f,12.4f,6.5f,7.6f,1.8f,1.4f},{shell,Metallic,shoulder});
+            const int shoulder=sign<0?9:8,extra=sign<0?14:15;
+            auto shaft=[&](float start,float stop,float radius0,float fillet,Coating coat){
+                if(sign<0)r.barrel(-stop,-start,radius0,fillet,coat);
+                else r.barrel(start,stop,radius0,fillet,coat);
+            };
+            shaft(joint-.65f,joint+.98f,rad-.22f,.13f,{black,Rubber});
+            shaft(joint+.30f,end,rad-.05f,two?1.85f:1.08f,{main,Metallic,two?-1:shoulder});
+            shaft(end-.13f,end+.02f,rad*.58f,.055f,{sleeve,Satin});
+            if(!two)shaft(end,end+.09f,rad*.48f,.04f,{main,Metallic});
+
+            // Rear shoulder keys sit below the axis. In the mapping diagram
+            // only, expose labeled touch targets on top of the hinge.
+            const float x=sign*(w*.5f-8.1f),zx=x-sign*15;
+            const float rest=-d.lidDepth()-.38f;
+            // A filleted saddle joins the pivot to the rear chassis. On the
+            // New 2DS XL the hinge stops short of both shoulder controls.
+            const float seat=sign*(end-7.6f);
+            r.block({seat,-rad*.19f,-rad*.43f,14.2f,rad*1.55f,d.lidDepth()+2.f,
+                     2.45f,1.63f},{sleeve,Satin});
+            r.block({x,-rad*.23f,rest,14,rad*1.5f,d.baseDepth()+rest-.7f,1.8f,.72f},
+                    {trim,Satin,shoulder});
+            if(modern)r.block({zx,-rad*.23f,rest,12,rad*1.5f,d.baseDepth()+rest-.9f,1.3f,.75f},
+                              {trim,Satin,extra});
             if(s.mapping){
-                Paint label(12,5,trim,tex);
-                label.word(0,0,2.2f,sign<0?"L":"R",pearl);
-                r.block({x,1,2.52f,12,5,1.8f,1.5f,.6f},{trim,Satin,shoulder,label.end()});
-            }
-            r.hotspot(shoulder,x,1,2.52f,12,6);
-            if(modern){
-                x-=sign*15;
-                if(s.mapping){
-                    Paint lab(12,5,trim,tex);lab.word(0,0,2.15f,sign<0?"ZL":"ZR",pearl);
-                    r.block({x,0,3.15f,12,5,1.9f,1.6f,.52f},{trim,Satin,extra,lab.end()});
-                    r.hotspot(extra,x,0,3.15f,12,5);
-                } else {
-                    r.block({x,.2f,-4.7f,12,8,5.1f,1.75f,.85f},{trim,Satin,extra});
-                }
-            }
+                auto tag=[&](float cx,int id,const QString &name){
+                    Paint label(12,5,trim,tex);label.word(0,0,2.1f,name,pearl);
+                    r.block({cx,0,crown+.5f,12,5,1.7f,1.5f,.53f},{trim,Satin,id,label.end()});
+                    r.hotspot(id,cx,0,crown+.5f,12,5);
+                };
+                tag(x,shoulder,sign<0?"L":"R");
+                if(modern)tag(zx,extra,sign<0?"ZL":"ZR");
+            }else if(!two)r.hotspot(shoulder,x,0,crown,11,6);
         }
         if(two){
-            Paint panel(18,5,inner,tex*1.7f);panel.lens(0,0,1.52f);panel.circle(4,0,.5f,black);
-            r.block({0,0,3.1f,18,5,1.2f,2,.35f},{inner,Satin,-1,panel.end()});
+            Paint panel(11,5,inner,tex*1.7f);panel.lens(0,0,1.63f);panel.circle(4,0,.53f,black);
+            r.block({0,0,crown+.06f,11,5,1.2f,2,.35f},{inner,Satin,-1,panel.end()});
+        }else if(!s.mapping){
+            r.block({w*.5f-7,0,crown+.10f,m==0?3.5f:1.6f,1.45f,.45f,.68f,.2f},{QColor("#74d2ed"),Lamp});
         }
-        r.block({w*.5f-7,1.6f,2.08f,4.8f,1.13f,.67f,.47f,.22f},{QColor("#74d2ed"),Lamp});
+    }
+
+    void sideControls(float full,float depth){
+        if(!modern||two){
+            const float y=slab?-20:two?17:24;
+            r.block({-w*.5f+.51f,y,-3.2f,1.2f,20,2.4f,.56f,.23f},{black,Rubber});
+            r.block({-w*.5f+.39f,y-2,-3.14f,1.59f,7,2.59f,.69f,.31f},{two?shell:key,Satin});
+        }
+        if(!modern){
+            const int side=slab?1:-1;
+            const float x=side*(w*.5f-.7f), y=slab?10:full*.72f;
+            r.block({x,y,-3.68f,1.6f,26.f,6.3f,.79f,.5f},{trim,Rubber});
+            r.block({x+side*.12f,y,-3.94f,1.55f,25.5f,5.76f,.74f,.33f},{shell,Satin});
+        }
+        if(!modern&&!slab){
+            r.block({w*.5f-.51f,26,-3.2f,1.2f,11,2.2f,.52f,.27f},{black,Rubber});
+            r.block({w*.5f-.42f,26,-3.08f,1.45f,6.4f,2.3f,.68f,.3f},{key,Satin});
+        }
+        if(slab)return;
+        const float lip=full-.33f;
+        if(modern&&!two)
+            r.block({-w*.299f,lip,-4.4f,38,.92f,4.5f,.45f,.30f},{black,Rubber});
+        else if(two){
+            r.block({-w*.278f,lip,-3.8f,48,.94f,5.75f,.43f,.3f},{black,Rubber});
+            r.block({-w*.278f,lip+.14f,-4.05f,47.3f,.89f,5.2f,.42f,.29f},{inner,Satin});
+        }
+        const float jack=two?40.f:m==3?7.f:0.f;
+        r.block({jack,lip,-depth*.36f,5.8f,.93f,5.4f,.42f,.25f},{trim,Metallic});
+        r.block({jack,lip+.12f,-depth*.41f,4.13f,.94f,4.07f,.46f,.22f},{black,Rubber});
     }
     void lower(){
-        float mid=slab?0:h*.479f,full=slab?h:h*.94f;
-        const float depth=slab?d.thick:d.shellDepth();
+        const float full=d.reach(),mid=slab?0:full*.5f;
+        const float depth=d.baseDepth(),root=slab?10.f:two?radius:4.2f;
         float dx=-k.crossX,dy=k.crossY;
         float sx=k.padX,sy=k.padY;
         float ax=k.abX,ay=k.abY;
@@ -570,9 +683,16 @@ struct Model {
         }
         rear.p.setPen(QPen(mix(rearInk,black,.42f),.24));rear.p.setBrush(Qt::NoBrush);
         rear.p.drawRoundedRect(QRectF(-w*.39,mid-full*.315,w*.78,full*.68),2.6,2.6);
-        r.block({0,mid,-3.05f,w,full,depth-3.05f,corner,2.95f},{shell,two?Satin:Metallic},rear.end());
-        r.block({0,mid,-2.1f,w-.25f,full-.23f,1.55f,corner-.2f,.52f},{trim,Satin});
-        r.block({0,mid,-.59f,w-.10f,full-.05f,1.8f,corner,.88f},{two||slab?shell:inner,Satin});
+        const QColor backColor=two?inner:shell;
+        if(!slab){
+            const float rad=d.barrelRadius;
+            const float peak=-d.lidDepth()-.08f;
+            r.block({0,.3f,peak,w-1.4f,rad*2+.6f,depth+peak-.4f,rad*.86f,1.55f},{backColor,Satin});
+        }
+        r.block({0,mid,-3.05f,w,full,depth-3.05f,corner,.65f,root,m==0?1.54f:3.84f},
+                {backColor,two?Satin:Metallic},rear.end());
+        r.block({0,mid,-2.1f,w-.25f,full-.23f,1.55f,corner-.2f,.52f,root},{trim,Satin});
+        r.block({0,mid,-.59f,w-.10f,full-.05f,1.8f,corner,.88f,root},{slab?shell:inner,Satin});
         float edge=slab?4.8f:two?2.82f:1.24f;
         Paint face(w-edge,full-edge,inner,tex,mid);
         QLinearGradient grad(-w*.46f,mid-h*.5f,w*.47f,mid+h*.5f);
@@ -623,8 +743,10 @@ struct Model {
             float x=modern?35.f:39.f;
             face.circle(x,h*.917f,.51f,black);
         }
-        r.block({0,mid,0,w-edge,full-edge,1.25f,corner-edge*.5f,.47f},
+        r.block({0,mid,0,w-edge,full-edge,1.25f,corner-edge*.5f,.47f,root},
             {inner,m==0||m==4?Metallic:Satin,-1,face.end()});
+        if(!slab) r.rim(radius,two?root:2.45f,{inner,Satin});
+        sideControls(full,depth);
         if(slab)display(true);
         display(false);
         stick(sx,sy,9.26f,16);
@@ -665,7 +787,6 @@ struct Model {
             const QColor light[]={QColor("#2eb4ff"),QColor("#7b4b29"),QColor("#f5aa22")};
             r.block({w*.376f-i*4.2f,mid+full*.5f-.02f,-4.3f,2.6f,1.14f,1.6f,.4f,.31f},{light[i],Lamp});
         }
-        r.block({two?40.f:m==4?-44.f:0,mid+full*.5f-.2f,-5.41f,5,1.76f,4.5f,.85f,.5f},{black,Rubber});
         if(two)for(int sign:{-1,1})for(int j=0;j<2;++j)
             r.block({sign*62.f,mid+full*.5f,-5.24f-j*2.f,12,.95f,.9f,.42f,.26f},{black,Rubber});
         if(slab){

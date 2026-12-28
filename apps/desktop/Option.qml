@@ -1,4 +1,5 @@
 import QtQuick
+import Dualink.Viewer
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 RowLayout {
@@ -50,7 +51,7 @@ RowLayout {
             }
         }
     }
-    ComboBox {
+    DropSelect { dark: Theme.dark;
         id: dropdown
         visible: root.kind === "choice"
         Layout.fillWidth: true
@@ -59,18 +60,8 @@ RowLayout {
         model: root.choices
         currentIndex: visible ? Number(root.value ?? 0) : -1
         onActivated: index => root.save(index)
-        background: Rectangle {
-            implicitHeight: 39; radius: 7; color: Theme.side
-            border.width: dropdown.visualFocus ? 2 : 1
-            border.color: dropdown.visualFocus ? Theme.blue : Theme.rule
-        }
-        indicator: Text {
-            x: dropdown.width - width - 12
-            y: (dropdown.height-height)/2-2
-            text: "⌄"; font.pixelSize: 19; color: Theme.dim
-        }
     }
-    TextField {
+    RoundedField { dark: Theme.dark;
         visible: root.kind === "text" || root.kind === "number"
         Layout.fillWidth: true
         Accessible.name: root.label

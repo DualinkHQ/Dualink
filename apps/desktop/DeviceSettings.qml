@@ -2,11 +2,15 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import QtQuick.Dialogs
 import Dualink.Viewer
 
 Popup {
+    popupType: Popup.Item
+    Overlay.modal: Rectangle { radius: Qt.platform.os === "windows" && Window.visibility === Window.Windowed ? 16 : 0; color: "#7608101c" }
+    enter: Reveal {}
+    exit: Dismiss {}
     id: root
+    function previewColor(): void { if (Hub.info.review) picker.choose(selectedColor) }
     property bool inside: false
     readonly property string colorKey: (inside ? "inside" : "shell") + Theme.model
     readonly property color selectedColor: inside ? Theme.inside : Theme.shell
@@ -65,7 +69,7 @@ Popup {
                     width: settings.availableWidth - 12
                     spacing: 12
                     Label { text: Theme.t("Model","機種"); font.bold: true }
-                    ComboBox {
+                    DropSelect { dark: Theme.dark;
                         Layout.fillWidth: true
                         model: [Theme.t("Automatic","自動選択")].concat(Theme.models)
                         currentIndex: Hub.cfg.deviceMode
@@ -116,14 +120,14 @@ Popup {
                         }
                     }
                     RowLayout {
-                        TextField {
+                        RoundedField { dark: Theme.dark;
                             Layout.fillWidth: true
                             text: root.selectedColor.toString().toUpperCase()
                             validator: RegularExpressionValidator { regularExpression: /#[0-9a-fA-F]{6}/ }
                             Accessible.name: Theme.t("Hex color","カラーコード")
                             onEditingFinished: if (acceptableInput) Hub.set(root.colorKey,text)
                         }
-                        CmdButton { text: Theme.t("Custom…","色を選ぶ…"); onClicked: { picker.selectedColor=root.selectedColor; picker.open() } }
+                        CmdButton { text: Theme.t("Custom…","色を選ぶ…"); symbol: "palette"; onClicked: picker.choose(root.selectedColor) }
                     }
                     RowLayout {
                         visible: Theme.model !== 2
@@ -157,8 +161,12 @@ Popup {
             }
         }
     }
-    ColorDialog {
+    FinishPicker {
         id: picker
-        onAccepted: Hub.set(root.colorKey,selectedColor.toString())
+        objectName: "colorPicker"
+        dark: Theme.dark
+        japanese: Theme.ja
+        motion: Motion.enabled
+        onPicked: value => Hub.set(root.colorKey,value.toString())
     }
 }
