@@ -153,7 +153,7 @@ Item {
                     Label {
                         Layout.fillWidth: true
                         text: home.invalid ? Theme.t("Enter the local IPv4 address of your 3DS, not this PC.","PC とは別の、3DS の IP アドレスを入力してください。")
-                            : home.viewing ? Theme.t("Return to the viewer without reconnecting.","再接続せずにビューアへ戻れます。")
+                            : home.viewing ? Theme.t("Return to 3DS Mirroring without reconnecting.","再接続せずに3DSの画面に戻れます。")
                             : Theme.t("Choose “Play on PC” on your 3DS, then start a game.","本体で「ゲームを映す」を選び、ゲームを起動します。")
                         color: home.invalid ? Theme.alert : Theme.dim
                         wrapMode: Text.Wrap
@@ -189,7 +189,7 @@ Item {
                     ActionKey {
                         objectName: "playOnPc"
                         symbol: "play"
-                        text: home.viewing ? Theme.t("Return to game","ゲームに戻る") : Theme.t("Play on PC","ゲームを映す")
+                        text: home.viewing ? Theme.t("Back to mirroring","ミラーリングに戻る") : Theme.pageNames[1]
                         onClicked: home.startGame()
                     }
                     ActionKey {

@@ -13,13 +13,13 @@ Dualink 是一款**免費且開放原始碼**的應用程式。您可以在 PC �
 ## 開始使用
 
 1. 將兩台裝置連到同一個可信的區域網路，啟動 [Windows 版 Dualink](docs/install.md)與 [3DS 版 Dualink](apps/3ds/README.md)。
-2. 在 3DS 上選擇**投放到電腦**，從 HOME 選單啟動遊戲，再於 PC 上開啟遊戲檢視器。已配對主機的 IP 位址會自動填入，也可以手動輸入 IP 位址，無需 PIN。投放畫面需要 Luma3DS v13 或更新版本及 3GX 載入器。如要用 PC 操作遊戲，請在 3DS 的 Rosalina 選單啟用 InputRedirection，然後在檢視器中按 F8。
+2. 在 3DS 上選擇**投放到電腦**，從 HOME 選單啟動遊戲，再於 PC 上開啟3DS 畫面鏡像。已配對主機的 IP 位址會自動填入，也可以手動輸入 IP 位址，無需 PIN。投放畫面需要 Luma3DS v13 或更新版本及 3GX 載入器。如要用 PC 操作遊戲，請在 3DS 的 Rosalina 選單啟用 InputRedirection，然後在檢視器中按 F8。
 3. **用 3DS 操作 PC**。在兩台裝置上選擇**控制電腦**。首次連線時，在 3DS 輸入 PC 顯示的四位數 PIN，再回到 PC 核准連線。核准後會自動分享所選螢幕。PC 操作與音訊可分別允許。按 Ctrl+Shift+F12 可停止所有工作階段。
 4. NTR 與 Luma 的通訊未經加密。請在可信的區域網路使用，避免將連接埠暴露到網際網路。
 
-## 遊戲檢視器與 PC 遠端控制
+## 3DS 畫面鏡像與 PC 遠端控制
 
-在遊戲檢視器的 [3D 主機檢視](docs/console.md)中，可以選擇六種機型之一，並調整外殼、內側顏色與上蓋角度。按 Esc 或 F11 離開全螢幕。僅顯示主機的視窗可以用滑鼠右鍵拖曳，用滾輪調整大小。
+在3DS 畫面鏡像的 [3D 主機檢視](docs/console.md)中，可以選擇六種機型之一，並調整外殼、內側顏色與上蓋角度。按 Esc 或 F11 離開全螢幕。僅顯示主機的視窗可以用滑鼠右鍵拖曳，用滾輪調整大小。
 
 連線前可選擇要分享的螢幕。3DS 上可設定完整顯示、填滿螢幕、縮放、跟隨指標或手動移動畫面。在 PC 端允許切換螢幕後，就能用 3DS 切換正在分享的整個螢幕。分享視窗或指定範圍時無法使用此切換功能。
 
@@ -45,7 +45,7 @@ Windows 初始設定可選擇語言、自動更新、登入時啟動、桌面捷
 | macOS 13 或更新版本 | 需要螢幕錄製與輔助使用權限。建置未簽章。 |
 | Linux | X11/XTest 輸入、PulseAudio 監聽來源，可選 uinput。Wayland 擷取依賴入口網站，XTest 輸入停用。 |
 
-應用程式不會安裝驅動程式。Windows 的虛擬控制器可選用已安裝的 ViGEm。遊戲檢視器的支援範圍不包括 DS、DSiWare 與 GBA 相容模式。
+應用程式不會安裝驅動程式。Windows 的虛擬控制器可選用已安裝的 ViGEm。3DS 畫面鏡像的支援範圍不包括 DS、DSiWare 與 GBA 相容模式。
 
 ## 建置
 
@@ -61,6 +61,6 @@ Windows x64 需要 PowerShell 7、Visual Studio Desktop C++、Windows SDK、Pyth
 
 其他 PC 系統請將 `CMAKE_PREFIX_PATH` 指向 Qt，再依序執行 `cmake --preset desktop`、`cmake --build --preset desktop`、`ctest --preset desktop`、`cmake --install out/pc`。Linux 需要 X11、Xtst 與 PulseAudio 開發套件，詳細依賴請見 [CI 設定](.github/workflows/desktop.yml)。3DS 版需在[獨立的 devkitARM 環境](apps/3ds/README.md)中建置。Windows 可用 `./apps/3ds/build.ps1` 透過 WSL 建置。
 
-[遊戲檢視器](docs/viewer.md) · [3DS 驗證](docs/3ds-verification.md) · [第三方授權](licenses)
+[3DS 畫面鏡像](docs/viewer.md) · [3DS 驗證](docs/3ds-verification.md) · [第三方授權](licenses)
 
 PC 應用程式及共用通訊程式碼採用 [MIT](LICENSE)，3DS 應用程式採用 [GPL-2.0-only](apps/3ds/LICENSING.md)。

@@ -46,7 +46,7 @@ Streaming requires Luma3DS v13 or later with the 3GX loader. Frame rates are low
 
 1. On the 3DS, choose **Play on PC**. If you’re controlling the PC, choose **Settings → Play on PC** to end the remote session and open the viewer on your computer.
 2. Keep the console open and the SD card inserted until the HOME Menu appears. Start your game there.
-3. If the viewer hasn’t opened, choose **Play on PC** on the computer. Enter the console’s IP address if prompted.
+3. If the viewer hasn’t opened, choose **3DS Mirroring** on the computer. Enter the console’s IP address if prompted.
 
 To control your PC again, reopen Dualink on the 3DS and choose **Control PC**.
 

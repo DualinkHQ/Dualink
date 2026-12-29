@@ -11,14 +11,14 @@ Dualink is **free and open source**. Watch both 3DS screens on your PC or use th
 ## First connection
 
 1. Open [Dualink on Windows](docs/install.md) and [Dualink on your console](apps/3ds/README.md). Keep both on the same trusted LAN.
-2. Choose **Play on PC** on the 3DS. Open your game from the HOME Menu, then choose **Play on PC** on the computer. Dualink fills in the IP address for a paired console. You can also enter it manually without a PIN. Streaming requires Luma3DS v13 or later with the 3GX loader. To control the game from the PC, enable InputRedirection in Rosalina and press F8 in the viewer.
+2. Choose **Play on PC** on the 3DS. Open your game from the HOME Menu, then choose **3DS Mirroring** on the computer. Dualink fills in the IP address for a paired console. You can also enter it manually without a PIN. Streaming requires Luma3DS v13 or later with the 3GX loader. To control the game from the PC, enable InputRedirection in Rosalina and press F8 in the viewer.
 3. **Control PC** starts pairing or waits for a previously paired device. Choose Control PC on the console too. Enter the four-digit PIN on first use and approve the console on the PC. The selected display is shared automatically after approval. Audio and input remain separate permissions. Ctrl+Shift+F12 stops all sessions.
 4. Leave full screen with Esc, F11 or the Return button shown on mouse movement. In Device only mode, right-drag to move and use the wheel to resize.
 5. NTR and Luma traffic is unencrypted. Do not expose these services to the internet.
 
-## Game viewer and controls
+## 3DS Mirroring and controls
 
-Try **Game viewer → 3D device**. The [console view](docs/console.md) puts live screens on one of six rotating models. Set the two case colors, choose a lid angle, or use a transparent device-only window. On Controller, click a physical button to edit the PC assignment. Use matching desktop and handheld builds for open/closed reporting.
+Try **3DS Mirroring → 3D device**. The [console view](docs/console.md) puts live screens on one of six rotating models. Set the two case colors, choose a lid angle, or use a transparent device-only window. On Controller, click a physical button to edit the PC assignment. Use matching desktop and handheld builds for open/closed reporting.
 
 **PC remote → Low latency** is enabled by default. It targets up to 60 fps, adapting compression and detail on the PC. During sharing, compare the sent and decoded rates. Frame round trip includes encoding, transport, decoding and the reply, excluding the display refresh. Turn off Low latency for manual limits. Actual rates depend on capture, Wi-Fi and console performance.
 
@@ -52,7 +52,7 @@ Use **Add device** on Home for each additional console. Pair with a PIN or save 
 | macOS 13+ | Allow screen recording and Accessibility. Unsigned builds |
 | Linux | X11/XTest for input, PulseAudio monitor, optional uinput. Wayland capture depends on the portal. XTest injection disabled there |
 
-Dualink is independent of Nintendo. It installs no drivers. Optional Windows virtual pad support checks for an existing system ViGEm client and driver. The retired driver is not included. DS, DSiWare and GBA compatibility modes are outside the game viewer's scope.
+Dualink is independent of Nintendo. It installs no drivers. Optional Windows virtual pad support checks for an existing system ViGEm client and driver. The retired driver is not included. DS, DSiWare and GBA compatibility modes are outside 3DS Mirroring.
 
 ## Build
 
