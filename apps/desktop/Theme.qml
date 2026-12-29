@@ -24,7 +24,7 @@ QtObject {
     readonly property int titleSize: Math.round(25 * scale)
     readonly property int bodySize: Math.round(15 * scale)
     readonly property int captionSize: Math.round(13 * scale)
-    readonly property var pageNames: [t("Home","ホーム"), t("Game viewer","ゲームビューア"),
+    readonly property var pageNames: [t("Home","ホーム"), t("3DS Mirroring","3DSミラーリング"),
         t("PC remote","PC リモート"), t("Controller","コントローラー"),
         t("Action panel","操作パネル"), t("Files","ファイル"), t("Settings","設定")]
     readonly property var pageIcons: ["home","viewer","remote","pad","panel","files","settings"]

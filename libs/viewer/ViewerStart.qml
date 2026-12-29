@@ -172,7 +172,7 @@ ScrollView {
                         enabled: !start.waiting
                         text: start.waiting ? start.t("Connecting…", "接続中…")
                             : start.networkError ? start.t("Choose a network", "PC の LAN を選択")
-                            : start.retry ? start.t("Try again", "再試行") : start.t("Start viewing", "ゲームを映す")
+                            : start.retry ? start.t("Try again", "再試行") : start.t("Start mirroring", "ミラーリングを開始")
                         onClicked: start.networkError ? start.network() : addressField.commit()
                     }
                     VButton {

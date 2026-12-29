@@ -1,10 +1,10 @@
-# Play on PC
+# 3DS Mirroring
 
 ## Connect
 
 1. Use the same trusted LAN on the PC and 3DS. In Dualink on the 3DS, choose **Play on PC**. Luma3DS v13 or newer with the 3GX loader is required.
 2. Launch a native 3DS game from the HOME Menu.
-3. Choose **Play on PC** on the computer. If Dualink needs the console's IP address, enter it here and press Enter. You can also edit it under **Settings → Stream** and press **Apply** or Enter.
+3. Choose **3DS Mirroring** on the computer. If Dualink needs the console's IP address, enter it here and press Enter. You can also edit it under **Settings → Stream** and press **Apply** or Enter.
 4. To control the game, enable InputRedirection in Rosalina on the 3DS and press F8 on the PC after video appears.
 
 Switching from PC sharing or standby asks for confirmation. Navigating between pages keeps the stream running. Choose **Disconnect** to stop receiving. Dropped packets can prevent a release report from reaching the console. If a button remains pressed, disable the input service on the 3DS.

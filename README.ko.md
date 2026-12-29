@@ -13,13 +13,13 @@ Dualink는 **무료 오픈 소스 앱**입니다. 같은 네트워크에서 3DS�
 ## 시작하기
 
 1. 같은 로컬 네트워크에서 [Windows용 Dualink](docs/install.md)와 [3DS용 Dualink](apps/3ds/README.md)를 실행합니다.
-2. 3DS에서 **PC로 게임 보기**를 선택하고 HOME 메뉴에서 게임을 실행하세요. PC에서 게임 뷰어를 열면 페어링한 기기의 IP 주소가 자동으로 입력됩니다. 처음 연결할 때도 IP 주소만 입력하면 PIN 없이 시청할 수 있습니다. 게임 화면을 보려면 Luma3DS v13 이상과 3GX 로더가 필요합니다. PC에서 게임을 조작하려면 3DS의 Rosalina에서 InputRedirection을 켜고 뷰어에서 F8을 누르세요.
+2. 3DS에서 **PC로 게임 보기**를 선택하고 HOME 메뉴에서 게임을 실행하세요. PC에서 3DS 미러링를 열면 페어링한 기기의 IP 주소가 자동으로 입력됩니다. 처음 연결할 때도 IP 주소만 입력하면 PIN 없이 시청할 수 있습니다. 게임 화면을 보려면 Luma3DS v13 이상과 3GX 로더가 필요합니다. PC에서 게임을 조작하려면 3DS의 Rosalina에서 InputRedirection을 켜고 뷰어에서 F8을 누르세요.
 3. **3DS로 PC 조작하기**. 양쪽에서 **PC 조작**을 선택합니다. 처음 연결할 때는 PC에 표시된 네 자리 PIN을 3DS에 입력하고 PC에서 연결을 승인합니다. 승인 후 선택한 화면의 공유가 시작됩니다. PC 입력과 오디오는 각각 허용할 수 있습니다. Ctrl+Shift+F12로 모든 세션을 중지합니다.
 4. NTR 및 Luma 통신은 암호화되지 않습니다. 신뢰할 수 있는 로컬 네트워크에서 사용하고 포트를 인터넷에 노출하지 마세요.
 
-## 게임 뷰어와 PC 원격 제어
+## 3DS 미러링와 PC 원격 제어
 
-게임 뷰어의 [3D 기기 보기](docs/console.md)에서 6개 모델 중 하나를 선택하고 외장과 내장 색상, 화면 각도를 조절할 수 있습니다. Esc 또는 F11로 전체 화면을 종료합니다. 기기만 표시하는 창은 오른쪽 버튼으로 드래그해 이동하고 휠로 크기를 바꿉니다.
+**3DS 미러링**의 [3D 기기 보기](docs/console.md)에서 6개 모델 중 하나를 선택하고 외장과 내장 색상, 화면 각도를 조절할 수 있습니다. Esc 또는 F11로 전체 화면을 종료합니다. 기기만 표시하는 창은 오른쪽 버튼으로 드래그해 이동하고 휠로 크기를 바꿉니다.
 
 PC 원격 제어에서는 연결 전에 공유할 화면을 선택합니다. 3DS에서 화면 전체 맞춤, 화면 채우기, 확대, 포인터 따라가기 및 위치 이동을 사용할 수 있습니다. PC에서 모니터 전환을 허용하면 3DS에서 공유 중인 모니터를 바꿀 수 있습니다. 창이나 영역을 공유할 때는 이 전환이 적용되지 않습니다.
 
@@ -45,7 +45,7 @@ PC 설정 또는 3DS의 홈 화면과 설정에서 English, 日本語, 한국어
 | macOS 13 이상 | 화면 기록 및 손쉬운 사용 권한이 필요합니다. 빌드는 서명되지 않았습니다. |
 | Linux | X11/XTest 입력, PulseAudio 모니터, 선택 사항인 uinput. Wayland 캡처는 포털에 따라 달라지며 XTest 입력은 비활성화됩니다. |
 
-앱은 드라이버를 설치하지 않습니다. Windows의 가상 게임패드 기능은 이미 설치된 ViGEm을 선택적으로 사용합니다. DS, DSiWare 및 GBA 호환 모드는 게임 뷰어의 지원 범위에 포함되지 않습니다.
+앱은 드라이버를 설치하지 않습니다. Windows의 가상 게임패드 기능은 이미 설치된 ViGEm을 선택적으로 사용합니다. DS, DSiWare 및 GBA 호환 모드는 3DS 미러링의 지원 범위에 포함되지 않습니다.
 
 ## 빌드
 
@@ -61,6 +61,6 @@ Windows x64에서는 PowerShell 7, Visual Studio Desktop C++, Windows SDK, Pytho
 
 다른 데스크톱 OS에서는 `CMAKE_PREFIX_PATH`에 Qt 경로를 지정하고 `cmake --preset desktop`, `cmake --build --preset desktop`, `ctest --preset desktop`, `cmake --install out/pc`를 실행합니다. Linux에는 X11, Xtst, PulseAudio 개발 패키지가 필요합니다. [CI 설정](.github/workflows/desktop.yml)을 참고하세요. 3DS는 [별도의 devkitARM 환경](apps/3ds/README.md)에서 빌드합니다. Windows의 WSL 빌드에는 `./apps/3ds/build.ps1`을 사용합니다.
 
-[게임 뷰어](docs/viewer.md) · [3DS 검증](docs/3ds-verification.md) · [타사 라이선스](licenses)
+[3DS 미러링](docs/viewer.md) · [3DS 검증](docs/3ds-verification.md) · [타사 라이선스](licenses)
 
 PC 앱과 공용 통신 코드는 [MIT](LICENSE), 3DS 앱은 [GPL-2.0-only](apps/3ds/LICENSING.md)입니다.
