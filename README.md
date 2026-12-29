@@ -22,8 +22,6 @@ Try **Game viewer → 3D device**. The [console view](docs/console.md) puts live
 
 **PC remote → Low latency** is enabled by default. It targets up to 60 fps, adapting compression and detail on the PC. During sharing, compare the sent and decoded rates. Frame round trip includes encoding, transport, decoding and the reply, excluding the display refresh. Turn off Low latency for manual limits. Actual rates depend on capture, Wi-Fi and console performance.
 
-See the [test results](docs/verification.md) for hardware reports and the [wire protocol](docs/wire.md) for connection details. The built-in NTR-HR loader still needs testing on a console.
-
 Edit both shortcut pages in Action panel. In Files, choose a PC folder, connect a console and drag files between the two lists or use the directional transfer button. The PC folder can be changed without reconnecting. Only direct children are shared.
 
 ## Updates and Windows setup
@@ -70,6 +68,6 @@ Windows x64, PowerShell 7, Visual Studio Desktop C++, Windows SDK, Python 3.10+,
 
 For other desktop systems set `CMAKE_PREFIX_PATH` to the Qt prefix and run `cmake --preset desktop`, `cmake --build --preset desktop`, `ctest --preset desktop`, `cmake --install out/pc`. Linux needs X11, Xtst, PulseAudio development packages. [CI](.github/workflows/desktop.yml) lists exact dependencies. The shared protocol uses C++17 and desktop targets use C++20. DevkitARM is a separate build in [apps/3ds](apps/3ds). Build from there with `make` in the documented devkitPro environment.
 
-More details: [Viewer](docs/viewer.md), [handheld](apps/3ds/README.md), [handheld validation](docs/3ds-verification.md). Use `./apps/3ds/build.ps1` for the WSL build or follow the pinned container instructions.
+More details: [Test results](docs/verification.md), [wire protocol](docs/wire.md), [Viewer](docs/viewer.md), [handheld](apps/3ds/README.md), [handheld validation](docs/3ds-verification.md). Use `./apps/3ds/build.ps1` for the WSL build or follow the pinned container instructions.
 
 The desktop application and shared protocol are [MIT](LICENSE). The handheld application is [GPL-2.0-only](apps/3ds/LICENSING.md). Third-party terms are in [licenses](licenses) and the [handheld notices](apps/3ds/third_party/NOTICE.md).

@@ -2,7 +2,7 @@
 
 [English](../apps/3ds/README.md) · [通信仕様](wire.md) · [GPLv2](../apps/3ds/LICENSE) · [適用範囲](../apps/3ds/LICENSING.md) · [第三者のライセンス](../apps/3ds/third_party/NOTICE.md)
 
-「PCを操作する」からPCリモート、コントローラー、操作パネル、ファイル転送を利用できます。「ゲームを映す」を選ぶと、Dualinkが内蔵のNTR-HR 3.6 HRを起動してHOMEメニューに戻ります。ここで遊びたいゲームを開いてください。Luma3DS v13以降の3GXローダーが必要です。実機での読み込みは未確認です。
+「PCを操作する」からPCリモート、コントローラー、操作パネル、ファイル転送を利用できます。「ゲームを映す」を選ぶと、Dualinkが内蔵のNTR-HR 3.6 HRを起動してHOMEメニューに戻ります。ここで遊びたいゲームを開いてください。Luma3DS v13以降の3GXローダーが必要です。
 
 ## 表示言語
 

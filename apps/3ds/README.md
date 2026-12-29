@@ -4,11 +4,11 @@
 
 Choose **Control PC** to use your 3DS as a touchpad or controller, run shortcuts and transfer files. To see a game on your PC, choose **Play on PC**. Dualink starts the included NTR-HR runtime and returns to HOME. Start your game there. Game streaming requires Luma3DS v13 or later with the 3GX loader.
 
-The NTR-HR loader has not been tested on hardware. The 3DSX and CIA are unsigned homebrew builds. Use only in an existing compatible environment. If loading fails after system services were patched, Dualink asks to restart the console.
+The 3DSX and CIA are unsigned homebrew builds. Use only in an existing compatible environment. If loading fails after system services were patched, Dualink asks to restart the console.
 
 ## Updates
 
-On launch, Dualink checks GitHub Releases after a short idle period. **Updates** lets you disable automatic checks or check manually. Downloads are verified against a signed manifest. Confirm **Install update** before any replacement. CIA uses the SD application service for the current title only. 3DSX requires a launch path on the SD card and keeps the previous file as a .bak. Exit and reopen after installation. The in-app installer needs testing on hardware.
+On launch, Dualink checks GitHub Releases after a short idle period. **Updates** lets you disable automatic checks or check manually. Downloads are verified against a signed manifest. Confirm **Install update** before any replacement. CIA uses the SD application service for the current title only. 3DSX requires a launch path on the SD card and keeps the previous file as a .bak. Exit and reopen after installation.
 
 ## Remote view
 

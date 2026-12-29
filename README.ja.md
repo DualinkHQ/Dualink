@@ -46,7 +46,7 @@ PC 版のホームでは、左右キーで機能を選び Enter キーで開け�
 
 ## 対応環境
 
-[検証記録](docs/verification.md)で機種別の確認状況を参照できます。New 系は MVD 試行と JPEG、Old 系は JPEG を使用します。ゲーム配信は機種、タイトル、外部環境に依存します。DS / DSiWare / GBA 互換モードは対象外です。Windows 11 x64 では通常権限で利用します。追加ドライバーの自動導入はありません。macOS 13 以降では画面収録とアクセシビリティの許可が必要です。Linux は X11 と PulseAudio を使用し、Wayland の画面取得はポータル依存で XTest 入力は無効です。
+NewシリーズではJPEGと試験的なH.264、旧シリーズではJPEGを使えます。ゲーム配信は機種、タイトル、外部環境に依存します。DS / DSiWare / GBA 互換モードは対象外です。Windows 11 x64 では通常権限で利用します。追加ドライバーの自動導入はありません。macOS 13 以降では画面収録とアクセシビリティの許可が必要です。Linux は X11 と PulseAudio を使用し、Wayland の画面取得はポータル依存で XTest 入力は無効です。
 
 ## 開発
 
@@ -60,4 +60,4 @@ Windows の Visual Studio C++、Windows SDK、PowerShell 7、CMake 3.28 以降�
 ./scripts/package.ps1
 ```
 
-セットアップは Inno Setup 6.5 以降で `./scripts/installer.ps1` を実行します。3DS は [専用の devkitARM 環境](docs/3ds.ja.md) で `./apps/3ds/build.ps1` を実行します。ほかの OS の依存は [CI 定義](.github/workflows/desktop.yml) を参照してください。[ゲームビューア](docs/viewer.ja.md)、[通信仕様](docs/wire.md)と[ライセンス](licenses)を同梱します。PC版と共通通信コードは[MIT](LICENSE)、3DS版は[GPLv2のみ](apps/3ds/LICENSING.md)です。
+セットアップは Inno Setup 6.5 以降で `./scripts/installer.ps1` を実行します。3DS は [専用の devkitARM 環境](docs/3ds.ja.md) で `./apps/3ds/build.ps1` を実行します。ほかの OS の依存は [CI 定義](.github/workflows/desktop.yml) を参照してください。[検証記録](docs/verification.md)、[ゲームビューア](docs/viewer.ja.md)、[通信仕様](docs/wire.md)と[ライセンス](licenses)を同梱します。PC版と共通通信コードは[MIT](LICENSE)、3DS版は[GPLv2のみ](apps/3ds/LICENSING.md)です。
