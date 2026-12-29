@@ -33,30 +33,22 @@ constexpr Words ways{"Choose a mode","使い方を選択","모드 선택","选�
 constexpr Words onPc{"Use this system to control your computer.","この本体からPCをリモート操作します。","이 기기로 PC를 원격 조작합니다.","使用本机远程控制电脑。","使用本機遠端控制電腦。"};
 constexpr Words back{"Back","戻る","뒤로","返回","返回"};
 constexpr Words playPC{"Play on PC","ゲームを映す","PC로 게임 보기","投屏到电脑","投放到電腦"};
-constexpr Words gameSubtitle{"Loads NTR-HR, then exits to HOME.","NTR-HRを読み込み、HOMEに戻ります。","NTR-HR 실행 후 HOME 복귀","加载 NTR-HR 并返回 HOME","載入 NTR-HR 並返回 HOME"};
-constexpr Words gameTitle{"Load NTR-HR 3.6 HR","NTR-HR 3.6 HRを読み込む","NTR-HR 3.6 HR 불러오기","加载 NTR-HR 3.6 HR","載入 NTR-HR 3.6 HR"};
+constexpr Words gameSubtitle{"View both screens on your PC","上下画面をPCに表示","두 화면을 PC로 보기","在电脑上显示双屏","在電腦上顯示雙螢幕"};
 constexpr Words reboot{"Restart console","本体を再起動","본체 다시 시작","重启主机","重新啟動主機"};
 constexpr Words gameState[] = {
     {"","","","",""},
-    {"Preparing NTR-HR","NTR-HRを準備中","NTR-HR 준비 중","正在准备 NTR-HR","正在準備 NTR-HR"},
-    {"Starting NTR-HR","NTR-HRを起動中","NTR-HR 실행 중","正在启动 NTR-HR","正在啟動 NTR-HR"},
-    {"NTR-HR is ready","NTR-HRを読み込みました","NTR-HR 준비 완료","NTR-HR 已就绪","NTR-HR 已就緒"},
-    {"Could not write NTR-HR","NTR-HRを書き出せません","NTR-HR 쓰기 실패","无法写入 NTR-HR","無法寫入 NTR-HR"},
-    {"Could not start NTR-HR","NTR-HRを起動できません","NTR-HR 실행 실패","无法启动 NTR-HR","無法啟動 NTR-HR"},
-    {"Restart is required","再起動が必要です","다시 시작해야 합니다","需要重启","需要重新啟動"}
+    {"Preparing to stream…","配信の準備中…","스트리밍 준비 중…","正在准备投屏…","正在準備投放…"},
+    {"Starting…","起動中…","시작 중…","正在启动…","正在啟動…"},
+    {"Returning to HOME","HOMEメニューに戻ります","HOME 메뉴로 돌아갑니다","正在返回 HOME 菜单","正在返回 HOME 選單"},
+    {"Could not write to the SD card","SDカードに書き込めません","SD 카드에 쓸 수 없습니다","无法写入 SD 卡","無法寫入 SD 卡"},
+    {"Could not start streaming","配信を開始できません","스트리밍을 시작할 수 없습니다","无法开始投屏","無法開始投放"},
+    {"Restart the console","本体を再起動してください","본체를 다시 시작하세요","请重启主机","請重新啟動主機"}
 };
-constexpr Words gameHelp[] = {
-    {"","","","",""},
-    {"Writing the bundled 3.6 HR files to the SD card.","同梱の3.6 HRをSDカードに書き出しています。","SD 카드에 내장 3.6 HR 파일을 쓰는 중입니다.","正在将内置的 3.6 HR 写入 SD 卡。","正在將內建的 3.6 HR 寫入 SD 卡。"},
-    {"Keep the system open and the SD card inserted.","本体を閉じたりSDを抜いたりしないでください。","본체를 닫거나 SD 카드를 빼지 마세요.","请勿合上主机或取出 SD 卡。","請勿闔上主機或取出 SD 卡。"},
-    {"Returning to HOME. Start your game from there.","HOMEに戻ります。そこからゲームを起動してください。","HOME으로 돌아갑니다. 게임을 시작하세요.","正在返回 HOME。请从那里启动游戏。","正在返回 HOME。請從那裡啟動遊戲。"},
-    {"Check free space and the SD card, then retry.","SDカードの空き容量と状態を確認して再試行します。","SD 카드와 여유 공간을 확인하고 다시 시도하세요.","请检查 SD 卡及剩余空间后重试。","請檢查 SD 卡與剩餘空間後再試。"},
-    {"Luma3DS v13+ with the 3GX loader and a supported firmware are required.","Luma3DS v13以降の3GXローダーと対応ファームウェアが必要です。","Luma3DS v13 이상, 3GX 로더와 호환 펌웨어가 필요합니다.","需要 Luma3DS v13 以上、3GX 加载器和兼容固件。","需要 Luma3DS v13 以上、3GX 載入器與相容韌體。"},
-    {"Restart, then try again.","再起動してからもう一度お試しください。","다시 시작한 후 재시도하세요.","请重启后再试。","請重新啟動後再試。"}
-};
-constexpr Words gameFooter{"PC remote ends before game streaming starts.","PCリモートを終了してゲーム配信に切り替えます。","PC 조작을 종료하고 게임 전송을 시작합니다.","结束电脑控制后开始游戏串流。","結束電腦控制後開始遊戲串流。"};
-constexpr Words cardSubtitle{"Bundled payload · regular mode","同梱ペイロード / 通常モード","내장 파일 · 일반 모드","内置组件 · 普通模式","內建元件 · 一般模式"};
-constexpr Words cardRequirement{"Requires Luma3DS v13+ (3GX loader).","Luma3DS v13以降（3GXローダー）が必要です。","Luma3DS v13 이상(3GX 로더) 필요","需要 Luma3DS v13 以上（3GX 加载器）","需要 Luma3DS v13 以上（3GX 載入器）"};
+constexpr Words keepOpenWhileStarting{"Keep the system open and the SD card inserted.","本体を開いたまま、SDカードを抜かずにお待ちください。","본체를 닫거나 SD 카드를 빼지 마세요.","请勿合上主机或取出 SD 卡。","請勿闔上主機或取出 SD 卡。"};
+constexpr Words startFromHome{"Start your game from HOME.","HOMEメニューからゲームを起動してください。","HOME 메뉴에서 게임을 시작하세요.","请从 HOME 菜单启动游戏。","請從 HOME 選單啟動遊戲。"};
+constexpr Words checkCard{"Check the SD card and free space, then retry.","SDカードの空き容量を確認して、もう一度お試しください。","SD 카드와 여유 공간을 확인하고 다시 시도하세요.","请检查 SD 卡及剩余空间后重试。","請檢查 SD 卡與剩餘空間後再試。"};
+constexpr Words checkLoader{"Check the 3GX loader in Luma3DS v13 or later.","Luma3DS v13以降の3GXローダーを確認してください。","Luma3DS v13 이상의 3GX 로더를 확인하세요.","请检查 Luma3DS v13 或更新版本的 3GX 加载器。","請檢查 Luma3DS v13 或更新版本的 3GX 載入器。"};
+constexpr Words afterRestart{"Reopen Dualink after restarting.","再起動後にDualinkを開き直してください。","재시작 후 Dualink를 다시 여세요.","重启后请重新打开 Dualink。","重新啟動後請再開啟 Dualink。"};
 constexpr Words state[] = {
     {"Choose your PC","接続先を選択","PC 선택","选择电脑","選擇電腦"},
     {"Connecting…","接続中…","연결 중…","正在连接…","連線中…"},
