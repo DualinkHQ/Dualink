@@ -11,7 +11,7 @@ Dualink is **free and open source**. Watch both 3DS screens on your PC or use th
 ## First connection
 
 1. Open [Dualink on Windows](docs/install.md) and [Dualink on your console](apps/3ds/README.md). Keep both on the same trusted LAN.
-2. **Play on PC** on the console makes Dualink load the bundled NTR-HR 3.6 HR and exit to HOME. Luma3DS v13 or newer with the 3GX loader is required. Start your game from HOME. If NTR-HR is already running, Dualink does not load it again. On the PC choose **Play on PC**. The paired address is filled in automatically. Edit it directly on Home, in the viewer or its settings. No PIN is required. For input back to the game, enable Luma InputRedirection separately.
+2. Choose **Play on PC** on the 3DS. Open your game from the HOME Menu, then choose **Play on PC** on the computer. Dualink fills in the IP address for a paired console. You can also enter it manually without a PIN. Streaming requires Luma3DS v13 or later with the 3GX loader. To control the game from the PC, enable InputRedirection in Rosalina and press F8 in the viewer.
 3. **Control PC** starts pairing or waits for a previously paired device. Choose Control PC on the console too. Enter the four-digit PIN on first use and approve the console on the PC. The selected display is shared automatically after approval. Audio and input remain separate permissions. Ctrl+Shift+F12 stops all sessions.
 4. Leave full screen with Esc, F11 or the Return button shown on mouse movement. In Device only mode, right-drag to move and use the wheel to resize.
 5. NTR and Luma traffic is unencrypted. Do not expose these services to the internet.
@@ -47,7 +47,7 @@ Use **Add device** on Home for each additional console. Pair with a PIN or save 
 | Target | Conditions |
 | --- | --- |
 | New 3DS / XL, New 2DS XL | JPEG fallback, experimental H.264 trial through MVD, extra controls if available |
-| Old 3DS / XL, 2DS | JPEG and controller mode. Game streaming depends on the external runtime and title |
+| Old 3DS / XL, 2DS | JPEG and controller mode. Streaming performance varies by game |
 | Windows 11 x64 | MSVC, Qt Quick, WASAPI loopback, SendInput for non-elevated targets |
 | macOS 13+ | Allow screen recording and Accessibility. Unsigned builds |
 | Linux | X11/XTest for input, PulseAudio monitor, optional uinput. Wayland capture depends on the portal. XTest injection disabled there |

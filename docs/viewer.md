@@ -2,14 +2,14 @@
 
 ## Connect
 
-1. Use the same trusted LAN on the PC and 3DS. In Dualink on the 3DS, choose **Play on PC**. Dualink loads the bundled NTR-HR 3.6 HR and returns to HOME. Luma3DS v13 or newer with the 3GX loader is required.
+1. Use the same trusted LAN on the PC and 3DS. In Dualink on the 3DS, choose **Play on PC**. Luma3DS v13 or newer with the 3GX loader is required.
 2. Launch a native 3DS game from the HOME Menu.
 3. Choose **Play on PC** on the computer. If Dualink needs the console's IP address, enter it here and press Enter. You can also edit it under **Settings → Stream** and press **Apply** or Enter.
 4. To control the game, enable InputRedirection in Rosalina on the 3DS and press F8 on the PC after video appears.
 
 Switching from PC sharing or standby asks for confirmation. Navigating between pages keeps the stream running. Choose **Disconnect** to stop receiving. Dropped packets can prevent a release report from reaching the console. If a button remains pressed, disable the input service on the 3DS.
 
-If no video arrives, confirm NTR is running, check the IP address and use **PC network** to choose the same LAN as the 3DS. Retry from the same screen. The defaults under **Settings → Stream → Advanced settings** are JPEG Compat, UDP 8001 and stream requests on TCP 8000. The NTR and Luma protocols do not authenticate or encrypt this traffic. Never forward their ports to the internet.
+If no video arrives, check the console’s IP address and use **PC network** to choose the same LAN as the 3DS. Retry from the same screen. The defaults under **Settings → Stream → Advanced settings** are JPEG Compat, UDP 8001 and stream requests on TCP 8000. The NTR and Luma protocols do not authenticate or encrypt this traffic. Never forward their ports to the internet.
 
 ## Picture quality
 
@@ -71,7 +71,7 @@ Use **••• → Split windows** to open two clean OBS window-capture sources
 
 ## Sound and files
 
-Open **Sound** in the viewer to check playback and the audio source. For wireless sound, load NTR-HR 3.6 HR from **Play on PC** in Dualink and check **Audio Capture** in the NTR-HR menu (X + Y). Availability depends on the game. If changing sources during a session, stop any recording and choose **Reconnect with this source**.
+Open **Sound** in the viewer to check playback and the audio source. For wireless sound, check **Audio Capture** in the NTR-HR menu (X + Y). Availability depends on the game. If changing sources during a session, stop any recording and choose **Reconnect with this source**.
 
 The default audio selection requests the stream's PCM. A line input must be explicitly selected in Settings before reconnecting. The device must support stereo signed 16-bit PCM at 48 kHz. Monitoring and its volume affect speakers only. Select audio off to record without sound. If the selected input is missing, the viewer does not automatically switch microphones. Video can continue when audio is unavailable.
 
