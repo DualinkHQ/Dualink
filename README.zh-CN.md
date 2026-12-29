@@ -13,7 +13,7 @@ Dualink 是一款**免费开源**的应用。你可以在 PC 上看到 3DS 的�
 ## 开始使用
 
 1. 将两台设备连到同一个可信局域网，启动 [Windows 版 Dualink](docs/install.md)和 [3DS 版 Dualink](apps/3ds/README.md)。
-2. **在 PC 上观看 3DS 游戏**。在 3DS 上选择**投屏到电脑**。Dualink 会加载内置的 NTR-HR 3.6 HR 并返回 HOME 菜单，需要 Luma3DS v13 或更新版本及 3GX 加载器。从 HOME 菜单启动游戏后，在 PC 上打开游戏查看器。已配对主机的 IP 地址会自动填写。只观看游戏时无需 PIN。如需从 PC 向 3DS 发送游戏输入，请启用 Luma InputRedirection。
+2. 在 3DS 上选择**投屏到电脑**，从 HOME 菜单启动游戏，再在 PC 上打开游戏查看器。已配对主机的 IP 地址会自动填入，也可以手动输入 IP 地址，无需 PIN。投屏需要 Luma3DS v13 或更高版本和 3GX 加载器。要用 PC 操作游戏，请在 3DS 的 Rosalina 菜单中启用 InputRedirection，然后在查看器中按 F8。
 3. **用 3DS 操作 PC**。在两台设备上选择**控制电脑**。首次连接时，在 3DS 输入 PC 显示的四位 PIN，再到 PC 上批准连接。获准后会自动共享所选屏幕。PC 操作和音频可分别授权。按 Ctrl+Shift+F12 停止所有会话。
 4. NTR 和 Luma 的通信未经加密。请在可信局域网中使用，避免将端口暴露到互联网。
 
