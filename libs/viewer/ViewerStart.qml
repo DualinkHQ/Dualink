@@ -112,8 +112,8 @@ ScrollView {
                 Step {
                     number: 1
                     title: start.t("Choose “Play on PC” in Dualink on your 3DS", "3DS の Dualink で「ゲームを映す」を選ぶ")
-                    detail: start.t("Dualink loads the bundled NTR-HR 3.6 HR and returns to HOME. Luma3DS v13+ with the 3GX loader is required.",
-                                    "NTR-HR 3.6 HR を読み込んで HOME に戻ります。Luma3DS v13 以降の 3GX ローダーが必要です。")
+                    detail: start.t("Requires Luma3DS v13 or later with the 3GX loader.",
+                                    "Luma3DS v13以降と3GXローダーが必要です。")
                 }
                 Step {
                     number: 2

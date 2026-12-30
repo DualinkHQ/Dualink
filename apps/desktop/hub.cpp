@@ -101,7 +101,6 @@ Hub::Hub(QObject *parent):QObject(parent),host(new Host(&mailbox)){
     host->moveToThread(&thread);
     connect(&thread,&QThread::started,host,&Host::init);
     connect(&thread,&QThread::finished,host,&QObject::deleteLater);
-    connect(host,&Host::keyChanged,this,&Hub::saveKey);
     connect(host,&Host::gameRequested,this,[this](const QString &peer){
         if(peer.isEmpty())return;
         set("ip",peer);
@@ -146,7 +145,7 @@ Hub::Hub(QObject *parent):QObject(parent),host(new Host(&mailbox)){
         if(reload)files();
         if(lost){
             data["switchScreens"]=data["input"]=data["audio"]=false;
-            data["video"]=true;
+            data["video"]=data["source"].toInt()>=0;
             sync();
         }
         capture(status["active"].toBool()&&status["codec"].toInt()!=0&&data["video"].toBool());
@@ -190,6 +189,7 @@ Hub::~Hub(){
     thread.quit();thread.wait();
 }
 void Hub::capture(bool on){
+    if(data["source"].toInt()<0)on=false;
     if(on==sharing)return;
     sharing=on;
     if(!on){
@@ -204,16 +204,8 @@ void Hub::capture(bool on){
     }else resources["captureError"]=true;
     emit changed();
 }
-void Hub::refresh(){
-    capture(false);
-    // Re-enumeration can change the source without a user choice.
-    if(status["active"].toBool())data["video"]=false;
-    data["audio"]=false;
-    data["output"]=0;
-    QStringList drives;
-    for(const auto &drive:QDir::drives())drives<<drive.absoluteFilePath();
-    resources["drives"]=drives;
-    QStringList names,ips,src;
+QString Hub::refreshNetworks(){
+    QStringList names,ips;
     int best=-1,bestScore=-1000;
     const QHostAddress peer(data["ip"].toString());
     const QRegularExpression virtualName("virtual|vmware|vEthernet|vpn|tailscale|wireguard|docker|hyper-v|vbox|loopback|zerotier|wsl|bridge|utun",QRegularExpression::CaseInsensitiveOption);
@@ -230,9 +222,33 @@ void Hub::refresh(){
         }
     }
     ips<<"127.0.0.1";names<<"Loopback   127.0.0.1";
-    if(!ips.contains(data["local"].toString()) || (ips.size()>1&&data["local"]=="127.0.0.1")){
-        data["local"]=ips.value(best,ips.first());
+    if(resources["review"].toBool()){
+        names={"LAN"};
+        ips={"192.0.2.1"};
     }
+    if(resources["names"]!=names || resources["ips"]!=ips){
+        resources["names"]=names;
+        resources["ips"]=ips;
+        emit changed();
+    }
+    const QString local=data["local"].toString();
+    const bool automaticLoopback=local=="127.0.0.1" && prefs.value("local").toString()!=local;
+    if(ips.contains(local) && !automaticLoopback)return local;
+    return ips.value(best,ips.first());
+}
+void Hub::refresh(){
+    capture(false);
+    const int previous=data["source"].toInt();
+    const auto previousScreen=screens.value(previous);
+    const auto previousWindow=windows.value(previous-int(screens.size()));
+    const bool firstScan=!resources.contains("sources");
+    data["audio"]=false;
+    data["output"]=0;
+    QStringList drives;
+    for(const auto &drive:QDir::drives())drives<<drive.absoluteFilePath();
+    resources["drives"]=drives;
+    data["local"]=refreshNetworks();
+    QStringList src;
     screens.clear();
     for(auto s:QGuiApplication::screens()){
         screens<<s;src<<QString("%1   %2 × %3").arg(s->name()).arg(s->size().width()).arg(s->size().height());
@@ -242,13 +258,21 @@ void Hub::refresh(){
         windows=QWindowCapture::capturableWindows();
         for(auto w:windows)src<<w.description();
     }
-    if(resources["review"].toBool()){
-        names={"LAN"};src={"Display 1"};ips={"192.0.2.1"};data["local"]=ips.first();
+    if(resources["review"].toBool())src={"Display 1"};
+    // Indices change when displays are added or removed. Only a fresh launch
+    // may default to the first screen.
+    int index=-1;
+    if(firstScan && !screens.isEmpty())index=0;
+    else if(previousScreen)index=int(screens.indexOf(previousScreen));
+    else if(previousWindow.isValid()){
+        const auto windowIndex=windows.indexOf(previousWindow);
+        if(windowIndex>=0)index=int(screens.size()+windowIndex);
     }
-    data["source"]=0;
+    if(status["active"].toBool() || index<0)data["video"]=false;
+    data["source"]=index;
     data["switchScreens"]=false;
     resources["screenCount"]=screens.size();
-    resources["sources"]=src;resources["names"]=names;resources["ips"]=ips;
+    resources["sources"]=src;
     resources["outputs"]=Loopback::devices();resources["outputs"]=resources["review"].toBool()?QStringList{"Default"}:resources["outputs"];
     files();sync();
 }
@@ -323,11 +347,13 @@ void Hub::set(QString key,QVariant value){
     }
     if(key=="language")value=qBound(0,value.toInt(),5);
     if(key=="profile"){loadProfile(value.toInt());value=profile;}
+    if(key=="video" && value.toBool() && data["source"].toInt()<0)return;
     if(key=="region"||key=="source"||key=="windows"||(key=="video"&&!value.toBool()))data["switchScreens"]=false;
     if(key=="source"){
         const int index=value.toInt();
         if(index<0 || index>=screens.size()+windows.size())return;
         capture(false);
+        if(data["source"].toInt()<0 && !status["active"].toBool())data["video"]=true;
     }
     if(key=="windows"){data[key]=value;refresh();return;}
     if(key=="local")run("stop");
@@ -359,6 +385,14 @@ void Hub::set(QString key,QVariant value){
 }
 void Hub::run(QString op,QString arg){
     if(op=="forget"){removeDevice();return;}
+    if(op=="retrySave" && !resources.value("saveFailed").toBool())return;
+    if(op=="pair" || op=="listen"){
+        const auto local=refreshNetworks();
+        if(local!=data["local"].toString()){
+            data["local"]=local;
+            sync();
+        }
+    }
     if(op=="licenses"){
         auto root=QCoreApplication::applicationDirPath();
         for(auto path:{root+"/licenses",root+"/../licenses",root+"/../../../licenses"}){

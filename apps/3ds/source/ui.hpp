@@ -4,6 +4,7 @@
 #include "storage.hpp"
 #include "strings.hpp"
 #include "lid.hpp"
+#include "pad_keys.hpp"
 #include "ntr_launch.hpp"
 #include "update.hpp"
 
@@ -34,6 +35,7 @@ class App {
     Discovery discovery;
     Media media;
     LidTracker lid;
+    PadKeys padKeys;
     NtrLaunch ntr;
     Updater updater;
     bool updatePage{}, confirmUpdate{}, exitAfterUpdate{}, installPending{};
@@ -60,6 +62,7 @@ class App {
     void save();
     void pair(std::string address, bool reconnect);
     void drop(Words why);
+    void scanKeys();
     void resetInput();
     void reportShell(LidSample event);
     void padInput();

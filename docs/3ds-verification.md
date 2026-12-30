@@ -25,7 +25,7 @@ The Linux payload test compiles `source/ntr/payload_patch.cpp` against the bundl
 
 ## Reproduction
 
-Run from `apps/3ds` using the [listed tools](../apps/3ds/README.md).
+Run from `apps/3ds` using the [listed tools](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/README.md).
 
 ```sh
 make -j2 verify
@@ -42,4 +42,4 @@ Locally, the official SDK layers were checked against their SHA-256 digests and 
 3. On Old, confirm no MVD or extra controls. On New, check extra controls, test the 400×240 probe, hardware colors, screen orientation and fallback after a decode failure. Verify NDSP initialization with and without the user's own DSP component. Measure audio gaps and drift.
 4. Repeat through HOME, lid, network loss, cancellation and SD free-space failure. Verify responsive input and release during transfers. Do not infer one-way latency from ping times.
 5. With desktop lid sync enabled, check the initial state, closure, wake and reconnect on a hinged model. Confirm the flat 2DS reports only sleep/wake. Check HOME and Wi-Fi loss separately. Compare physical observations to the desktop state and record any missed packets.
-6. Confirm the opening screen offers Control PC and Play on PC. Open Play on PC both offline and from Settings during a session on a console with Luma3DS v13+ and the 3GX loader. Confirm progress is shown, seven files appear under `sdmc:/3ds/Dualink/ntr/` with the sizes in [source/ntr/README.md](../apps/3ds/source/ntr/README.md), and the viewer switches only for an active connection. Confirm Dualink exits to HOME, then start a game and check the stream and audio. Repeat with NTR-HR already running and with the game closed and reopened. On Old models, confirm the regular 3.6 HR mode starts and streams. Check the error paths for a missing 3GX loader, unsupported firmware, SD write failure and insufficient memory. Force a failure after service patching to verify the restart prompt and that the console restarts cleanly. Record whether the 3DSX host can load NTR-HR.
+6. Confirm the opening screen offers Control PC and Play on PC. Open Play on PC both offline and from Settings during a session on a console with Luma3DS v13+ and the 3GX loader. Confirm progress is shown, seven files appear under `sdmc:/3ds/Dualink/ntr/` with the sizes in [source/ntr/README.md](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/source/ntr/README.md), and the viewer switches only for an active connection. Confirm Dualink exits to HOME, then start a game and check the stream and audio. Repeat with NTR-HR already running and with the game closed and reopened. On Old models, confirm the regular 3.6 HR mode starts and streams. Check the error paths for a missing 3GX loader, unsupported firmware, SD write failure and insufficient memory. Force a failure after service patching to verify the restart prompt and that the console restarts cleanly. Record whether the 3DSX host can load NTR-HR.

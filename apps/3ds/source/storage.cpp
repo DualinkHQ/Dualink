@@ -17,6 +17,7 @@ constexpr char folder[] = "sdmc:/3ds/Dualink/";
 constexpr char share[] = "sdmc:/3ds/Dualink/Files/";
 constexpr char config[] = "sdmc:/3ds/Dualink/settings.bin";
 constexpr char staging[] = "sdmc:/3ds/Dualink/settings.new";
+constexpr char backup[] = "sdmc:/3ds/Dualink/settings.bak";
 void initDirs() {
     mkdir("sdmc:/3ds", 0700);
     mkdir(folder, 0700);
@@ -42,13 +43,36 @@ Bytes metadata(const FileEntry &entry) {
 }
 bool Preferences::load() {
     initDirs();
-    FILE *f = fopen(config,"rb");
+    if (exists(config)) {
+        if (!readFile(config)) return false;
+        // A completed save can be interrupted before the old pairing is removed.
+        remove(backup);
+        remove(staging);
+        return true;
+    }
+    // Between renames the staged settings may already contain a completed
+    // unpair. Prefer that record over a backup with obsolete credentials.
+    for (const char *path : {staging,backup}) {
+        if (!readFile(path)) continue;
+        if (!rename(path,config)) {
+            remove(staging);
+            remove(backup);
+        }
+        return true;
+    }
+    return false;
+}
+bool Preferences::readFile(const char *path) {
+    FILE *f = fopen(path,"rb");
     if (!f) return false;
     Byte bytes[56]{};
-    bool valid = fread(bytes, 1, sizeof bytes, f) == sizeof bytes && fgetc(f) == EOF
+    bool valid = fread(bytes, 1, sizeof bytes, f) == sizeof bytes && fgetc(f) == EOF && !ferror(f)
               && !memcmp(bytes,"DL1",3) && bytes[3] <= 15 && bytes[4] <= 2 && bytes[5] <= 15;
     fclose(f);
     if (valid) {
+        if (!key.empty()) mbedtls_platform_zeroize(key.data(),key.size());
+        address.clear();
+        key.clear();
         std::string ip(reinterpret_cast<const char *>(bytes+6), bytes[5]);
         if (!ip.empty() && usableIP(ip)) {
             address = ip;
@@ -83,14 +107,26 @@ bool Preferences::save() const {
     mbedtls_platform_zeroize(bytes, sizeof bytes);
     ok = fclose(f) == 0 && ok;
     if (!ok) { remove(staging); return false; }
-    if (exists(config) && remove(config)) { remove(staging); return false; }
-    return rename(staging,config) == 0;
+    const bool hadSettings = exists(config);
+    if (hadSettings && ((exists(backup) && remove(backup)) || rename(config,backup))) {
+        remove(staging);
+        return false;
+    }
+    if (rename(staging,config)) {
+        if (hadSettings) rename(backup,config);
+        remove(staging);
+        return false;
+    }
+    return !exists(backup) || remove(backup)==0;
 }
 bool Preferences::forget() {
     if (!key.empty()) mbedtls_platform_zeroize(key.data(),key.size());
     key.clear();
     address.clear();
-    return save();
+    if (save()) return true;
+    // Keep the saved entry available for another attempt when removal fails.
+    load();
+    return false;
 }
 
 Storage::Storage(Link &connection) : link(connection) {
@@ -110,13 +146,16 @@ void Storage::reset() {
     end(FileStatus::Idle);
     announced.clear();
     pcFiles.clear();
-    listing = loading = false;
+    listing = loading = requestedList = refreshPending = false;
+    cancelledReplies.clear();
 }
 void Storage::reject(FileStatus result) {
     end(result);
     link.send(Type::Cancel);
 }
 void Storage::cancel() {
+    if (phase == Phase::WaitReady) cancelledReplies.push_back(Type::Ready);
+    if (phase == Phase::WaitBegin) cancelledReplies.push_back(Type::Begin);
     if (busy()) reject(FileStatus::Cancelled);
 }
 void Storage::scan() {
@@ -136,11 +175,13 @@ void Storage::refresh() {
     if (busy() || loading) return;
     scan();
     pcFiles.clear();
+    requestedList = true;
+    refreshPending = false;
     loading = link.send(Type::List);
     activeAt = osGetTime();
 }
 void Storage::request(const FileEntry &entry) {
-    if (busy() || !safeName(entry.name)) return;
+    if (busy() || loading || refreshPending || !safeName(entry.name)) return;
     if (exists(share + entry.name)) { status = FileStatus::Conflict; return; }
     current = entry;
     progress = 0;
@@ -216,8 +257,19 @@ void Storage::finish(const Bytes &expected) {
 }
 bool Storage::consume(Type type, const Bytes &payload) {
     activeAt = osGetTime();
+    // A retry can already be waiting when the previous ordered reply arrives.
+    if (!cancelledReplies.empty() && (type==cancelledReplies.front() || type==Type::Cancel)) {
+        cancelledReplies.pop_front();
+        return true;
+    }
     switch (type) {
     case Type::List:
+        // A new SD inventory request can follow a change of the PC share.
+        // Drain any old PC listing before fetching its replacement.
+        if (requestedList) {
+            pcFiles.clear();
+            refreshPending = true;
+        }
         scan();
         announced = sdFiles;
         listing = true;
@@ -228,7 +280,7 @@ bool Storage::consume(Type type, const Bytes &payload) {
         if (entry.size > dl::MaxFile || !safeName(entry.name)) {
             if (type == Type::Begin) reject(FileStatus::Refused);
         } else if (type == Type::Begin) receive(entry);
-        else if (loading && pcFiles.size() < 100) pcFiles.push_back(entry);
+        else if (loading && !refreshPending && pcFiles.size() < 100) pcFiles.push_back(entry);
         return true;
     }
     case Type::EndList: loading = false; return true;
@@ -239,6 +291,7 @@ bool Storage::consume(Type type, const Bytes &payload) {
         return true;
     }
     case Type::Ready:
+        if (phase == Phase::Idle) return true;
         if (phase != Phase::WaitReady) return false;
         phase = Phase::Upload;
         status = FileStatus::Transfer;
@@ -262,24 +315,38 @@ bool Storage::consume(Type type, const Bytes &payload) {
     }
 }
 void Storage::tick(u64 now) {
-    if (listing) {
-        for (int i = 0; i < 3 && cursor < announced.size(); ++i)
-            link.send(Type::Entry, metadata(announced[cursor++]));
-        if (cursor == announced.size()) { listing = false; link.send(Type::EndList); }
-    }
-    if (phase == Phase::Upload) {
-        // One 8 KiB part per rendered tick keeps control packets responsive.
+    if (refreshPending && !loading && !busy() && link.canQueueFilePacket()) {
+        loading = link.send(Type::List);
+        refreshPending = !loading;
         activeAt = now;
+    }
+    if (listing) {
+        for (int i = 0; i < 3 && cursor < announced.size() && link.canQueueFilePacket(); ++i) {
+            if (!link.send(Type::Entry, metadata(announced[cursor]))) break;
+            ++cursor;
+        }
+        if (cursor == announced.size() && link.canQueueFilePacket())
+            listing = !link.send(Type::EndList);
+    }
+    if (phase == Phase::Upload && link.canQueueFilePacket()) {
+        // One 8 KiB part per rendered tick keeps control packets responsive.
         if (progress < current.size) {
             Bytes data(std::min<u32>(dl::Chunk,current.size-progress));
             if (fread(data.data(),1,data.size(),file) != data.size() || mbedtls_sha256_update(&hash,data.data(),data.size()))
                 reject(FileStatus::ReadError);
-            else { progress += data.size(); link.send(Type::Data,data); }
+            else if (!link.send(Type::Data,data)) reject(FileStatus::Failed);
+            else {
+                progress += data.size();
+                activeAt = now;
+            }
         } else {
             Bytes digest(32);
-            if (mbedtls_sha256_finish(&hash,digest.data())) { reject(FileStatus::Failed); return; }
-            link.send(Type::Digest,digest);
+            if (mbedtls_sha256_finish(&hash,digest.data()) || !link.send(Type::Digest,digest)) {
+                reject(FileStatus::Failed);
+                return;
+            }
             phase = Phase::WaitDone;
+            activeAt = now;
         }
     }
     if ((busy() || loading) && now > activeAt && now - activeAt > 15000) {

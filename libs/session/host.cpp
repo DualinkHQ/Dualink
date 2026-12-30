@@ -24,7 +24,7 @@ void Host::configure(QVariantMap options){
     if(changed("local")&&server&&server->isListening())stop();
     if(changed("share")){
         if(active&&transfer.busy())transfer.command(*tls,"cancel","");
-        transfer.setRoot(options["share"].toString());
+        transfer.setRoot(options["share"].toString(),active);
         if(active&&transfer.available())transfer.command(*tls,"list","");
     }
     bool restart=changed("video")||changed("audio")||changed("avc")||changed("output");
@@ -46,6 +46,11 @@ void Host::command(const QString &op,const QString &arg){
     if(op=="stop"){stop();return;}
     if(op=="forget"){stop();keys={};emit keyChanged({});return;}
     if(op=="restore"){keys.saved=QByteArray::fromBase64(arg.toLatin1());return;}
+    if(op=="retrySave"){
+        if(keys.saved.size()==32)emit keyChanged(keys.saved);
+        return;
+    }
+    if(op=="watchViewer"){watchViewer=arg=="on";return;}
     if(op=="pair"||op=="listen"){
         stop();now=clock.elapsed();failures=0;
         const QHostAddress local(cfg.value("local").toString());
@@ -278,7 +283,11 @@ void Host::streamAudio(){
 }
 void Host::tick(){
     now=clock.elapsed();
-    if(server->isListening()&&Native::emergency()){stop();emit emergency();}
+    if((server->isListening() || watchViewer) && stopPressed()){
+        watchViewer=false;
+        stop();
+        emit emergency();
+    }
     if(expires&&now>=expires){keys.temporary.clear();expires=0;if(!active){stop();detail="Expired";}}
     if(server->isListening()&&!active&&now-lastDiscovery>=2000){
         lastDiscovery=now;

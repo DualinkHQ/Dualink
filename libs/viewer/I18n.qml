@@ -12,6 +12,10 @@ QtObject {
 
     // Source text → Korean, Simplified Chinese, Traditional Chinese.
     readonly property var extra: ({
+        "Choose a screen or window to resume sharing.": ["공유를 재개할 화면이나 창을 선택하세요.","请选择要继续共享的屏幕或窗口。","請選擇要繼續分享的螢幕或視窗。"],
+        "Could not save pairing. Try again before switching devices or quitting Dualink.": ["페어링 정보를 저장하지 못했습니다. 기기를 전환하거나 Dualink를 종료하기 전에 다시 시도하세요.","无法保存配对信息。请在切换设备或退出 Dualink 前重试。","無法儲存配對資訊。請在切換裝置或結束 Dualink 前再試一次。"],
+        "Input disconnected": ["오디오 입력 연결 끊김","音频输入已断开","音訊輸入已中斷"],
+        "Current source": ["현재 음원","当前音源","目前的音源"],
         "Sharing screen": ["화면 공유 중","正在共享屏幕","正在分享螢幕"],
         "Open Dualink": ["Dualink 열기","打开 Dualink","開啟 Dualink"],
         "Quit": ["종료","退出","結束"],
@@ -51,7 +55,6 @@ QtObject {
         " profile executable": [" 프로필 실행 파일"," 配置的可执行文件"," 設定檔的執行檔"],
         " s left": [" 초 남음"," 秒后过期"," 秒後到期"],
         " will lose its saved pairing on this PC. Other devices stay registered.": [" 기기의 페어링 정보가 이 PC에서 삭제됩니다. 다른 기기는 유지됩니다."," 在本机的配对信息将被删除。其他设备不受影响。"," 在本機的配對資訊將被刪除。其他裝置不受影響。"],
-        ". Pair the handheld or choose a model for NTR.": [". 기기를 페어링하거나 NTR용 모델을 선택하세요.","。请配对主机或选择 NTR 机型。","。請配對主機或選擇 NTR 機型。"],
         "3D device": ["3D 본체","3D 主机","3D 主機"],
         "3D setup": ["3D 설정","3D 设置","3D 設定"],
         "3DS IP": ["3DS IP","主机 IP","主機 IP"],
@@ -175,7 +178,7 @@ QtObject {
         "Downloads": ["다운로드","下载","下載"],
         "Drag to rotate · Double-click to reset": ["드래그하여 회전 · 두 번 클릭하여 초기화","拖动旋转 · 双击重置","拖曳旋轉 · 按兩下重設"],
         "Drives": ["드라이브","驱动器","磁碟機"],
-        "Dualink loads the bundled NTR-HR 3.6 HR and returns to HOME. Luma3DS v13+ with the 3GX loader is required.": ["Dualink가 NTR-HR 3.6 HR을 불러온 후 HOME으로 돌아갑니다. Luma3DS v13 이상의 3GX 로더가 필요합니다.","Dualink 加载 NTR-HR 3.6 HR 后会返回 HOME。需要 Luma3DS v13 或更高版本的 3GX 加载器。","Dualink 載入 NTR-HR 3.6 HR 後會返回 HOME。需要 Luma3DS v13 以上版本的 3GX 載入器。"],
+        "Requires Luma3DS v13 or later with the 3GX loader.": ["Luma3DS v13 이상과 3GX 로더가 필요합니다.","需要 Luma3DS v13 或更高版本和 3GX 加载器。","需要 Luma3DS v13 或更新版本及 3GX 載入器。"],
         "While connected to Dualink, the model follows the lid switch. Set the opening angle here.": ["Dualink에 연결하면 모델이 본체의 열림과 닫힘을 따라갑니다. 열리는 각도는 여기서 설정하세요.","连接 Dualink 后，模型会跟随主机开合。在这里设置打开角度。","連上 Dualink 後，模型會跟隨主機開闔。在這裡設定開啟角度。"],
         "To control the game from your PC, turn on InputRedirection in the 3DS Rosalina menu. Press F8 to start or stop control.": ["PC로 게임을 조작하려면 3DS의 Rosalina 메뉴에서 InputRedirection을 켜세요. F8로 조작을 켜거나 끕니다.","要用电脑操作游戏，请在 3DS 的 Rosalina 菜单开启 InputRedirection。按 F8 开始或停止操作。","要用電腦操作遊戲，請在 3DS 的 Rosalina 選單開啟 InputRedirection。按 F8 開始或停止操作。"],
         "Enable input": ["입력 켜기","启用输入","啟用輸入"],
@@ -366,7 +369,7 @@ QtObject {
         "Reset view": ["시점 초기화","重置视角","重設視角"],
         "Restore": ["이전 크기로","还原","還原"],
         "Restore original color": ["원래 색상으로 복원","恢复原色","還原原色"],
-        "Retrying. Check that NTR is running and the 3DS IP is correct.": ["다시 시도 중입니다. NTR 실행 여부와 3DS IP를 확인하세요.","正在重试。请确认 NTR 正在运行且 3DS IP 正确。","正在重試。請確認 NTR 正在執行且 3DS IP 正確。"],
+        "Reconnecting… Check the 3DS IP address and make sure you chose “Play on PC” on the console.": ["다시 연결하는 중입니다. 3DS에서 ‘PC로 게임 보기’를 선택했는지, IP 주소가 맞는지 확인하세요.","正在重新连接。请确认已在 3DS 上选择“投屏到电脑”，并检查 IP 地址。","正在重新連線。請確認已在 3DS 上選擇「投放到電腦」，並檢查 IP 位址。"],
         "Return   Esc": ["돌아가기   Esc","返回   Esc","返回   Esc"],
         "Back to mirroring": ["미러링으로 돌아가기","返回投屏","返回畫面鏡像"],
         "Return to 3DS Mirroring without reconnecting.": ["다시 연결하지 않고 3DS 화면으로 돌아갑니다.","无需重新连接即可返回 3DS 画面。","無須重新連線即可返回 3DS 畫面。"],

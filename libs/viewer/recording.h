@@ -15,7 +15,11 @@ QImage combine(const Images &images);
 // from the movi FOURCC. Limits keep all offsets representable.
 class Movie {
 public:
-    static constexpr int audioBytes = 48000 * 4 / 30;
+    static constexpr quint32 sampleRate = 48000, fps = 30;
+    static constexpr int audioBytes = sampleRate * 4 / fps;
+    static constexpr quint32 audioSamples(quint32 frames) {
+        return quint32(quint64(frames) * sampleRate / fps);
+    }
     bool open(const QString &path);
     bool append(const QImage &image, QByteArray pcm);
     bool finish();

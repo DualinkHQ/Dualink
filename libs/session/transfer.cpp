@@ -25,13 +25,15 @@ static bool regular(const QFileInfo &f){
 #endif
     return !f.isSymbolicLink()&&!f.isJunction()&&f.isFile()&&f.size()<=MaxFile;
 }
-void Transfer::setRoot(QString directory){
+void Transfer::setRoot(QString directory, bool connected){
     reset();
+    needsFreshList=connected;
     path=directory.isEmpty()?QString():QDir(directory).canonicalPath();
     root=QDir(path);
 }
 void Transfer::reset(){
     clear();
+    needsFreshList=false;
     status.clear();filename.clear();remote.clear();remoteSizes.clear();
     listWait.invalidate();
 }
@@ -113,7 +115,8 @@ void Transfer::receive(Transport &peer,const Message &m){
     switch(m.type){
     case Type::List:
         for(auto &name:inventory()) peer.send(Type::Entry,number(quint32(QFileInfo(root.filePath(name)).size()))+name.toUtf8());
-        peer.send(Type::EndList);return;
+        if(peer.send(Type::EndList))needsFreshList=false;
+        return;
     case Type::Entry:
         if(listing()&&remote.size()<100&&safeName(b.mid(4))&&unpack(b)<=MaxFile){
             auto name=QString::fromUtf8(b.mid(4));
@@ -123,6 +126,8 @@ void Transfer::receive(Transport &peer,const Message &m){
         return;
     case Type::EndList:listWait.invalidate();remote.sort(Qt::CaseInsensitive);return;
     case Type::Get:
+        // Get carries only a basename. A selection from the old folder must expire.
+        if(needsFreshList){peer.send(Type::Cancel,"Refresh file list");return;}
         if(safeName(b)) {command(peer,"push",QString::fromUtf8(b));return;}
         break;
     case Type::Begin:

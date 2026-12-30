@@ -224,6 +224,11 @@ void Link::connectTo(const std::string &ip, const Bytes &key, const Bytes &greet
                           192 * 1024, priority, -2, false);
     if (!worker) state = LinkState::Busy;
 }
+bool Link::canQueueFilePacket() {
+    Guard g(mutex);
+    // Pace bulk traffic to one worker batch and leave space for input and cancellation.
+    return state == LinkState::Online && outgoing.size() < 4;
+}
 bool Link::send(Type type, const Bytes &body) {
     if (state != LinkState::Online || !dl::valid(dl::header(type, 0, body.size()), 0)) return false;
     if (type==Type::Lid && (body.size()!=1 || body[0]>3)) return false;

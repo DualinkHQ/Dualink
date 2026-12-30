@@ -2,6 +2,7 @@
 #include "network.h"
 #include <QQmlEngine>
 #include <QQuickItem>
+#include <QMediaDevices>
 #include <QPointer>
 #include <QTimer>
 
@@ -23,6 +24,7 @@ class GameMonitor : public QObject {
     Q_PROPERTY(bool mappingSaved READ mappingSaved NOTIFY bindingsChanged FINAL)
     Q_PROPERTY(QVariantMap metrics READ metrics NOTIFY stateChanged FINAL)
     Q_PROPERTY(QStringList sources READ sources NOTIFY sourcesChanged FINAL)
+    Q_PROPERTY(QStringList sourceIds READ sourceIds NOTIFY sourcesChanged FINAL)
     Q_PROPERTY(QString filename READ filename NOTIFY stateChanged FINAL)
     Q_PROPERTY(QUrl defaultFolder READ defaultFolder CONSTANT FINAL)
 
@@ -44,12 +46,14 @@ public:
     QString filename() const { return lastName; }
     QVariantMap metrics() const;
     QStringList sources() const;
+    QStringList sourceIds() const;
     QUrl defaultFolder() const;
     QImage image(int panel) const;
     void timed(qint64 duration);
     Q_INVOKABLE bool validAddress(const QString &address) const;
     Q_INVOKABLE bool availableNetwork(const QString &local, const QString &peer) const;
     Q_INVOKABLE void setQuality(int quality, int mbps, bool automatic);
+    Q_INVOKABLE void setModern(bool modern);
     Q_INVOKABLE void watchWindow(QObject *window);
     Q_INVOKABLE void sizeDevice(QObject *object, QPointF cursor, qreal steps);
     Q_INVOKABLE void moveDevice(QObject *window, QPointF position);
@@ -84,6 +88,7 @@ private:
     int previousButtons = 0;
     bool saved = true;
     void applyBindings();
+    QMediaDevices mediaDevices;
     QList<QAudioDevice> devices;
     QString lastName;
     QTimer poll;

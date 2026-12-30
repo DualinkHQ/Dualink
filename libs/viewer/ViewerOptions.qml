@@ -21,7 +21,8 @@ Popup {
     signal editNetwork()
     signal reconnectSound()
     property bool liveSession: false
-    property int activeSource: 1
+    property string activeSource: "wireless"
+    readonly property string currentSource: liveSession ? activeSource : audio.selection
     readonly property bool muted: !playback.checked || level.value === 0
     readonly property string audioStatus: [box.label("Audio off","音声オフ"), box.label("Waiting for audio","音声を待っています"), box.label("Silence","無音"), box.label("Receiving audio","音声受信中"), box.label("Reconnecting audio output…","音声出力を再接続中…"), box.label("Input error","入力エラー"), box.label("Unsupported input","音源非対応")][monitor.audio]
     function soundTab(): void {
@@ -51,7 +52,8 @@ Popup {
             peer: box.peer, local: box.localIp, modern: box.modern, port: port.value,
             request: request.checked, mode: codec.currentIndex, quality: Math.round(quality.value),
             mbps: bandwidth.value, priority: box.screenPriority, wide: wide.checked, automatic: autoTune.checked,
-            source: activeSource, monitor: activeSource > 0
+            source: activeSource === "off" ? 0 : activeSource === "wireless" ? 1 : 2,
+            sourceId: activeSource, monitor: activeSource !== "off"
         }
     }
     function label(en: string, ja: string): string { return I18n.text(language,en,ja) }
@@ -387,17 +389,30 @@ Popup {
                     objectName: "viewerAudioSource"
                     Layout.fillWidth: true
                     model: [box.label("Off", "なし"), box.label("Wireless · NTR-HR (PCM)", "ワイヤレス · NTR-HR（PCM）")].concat(box.monitor.sources)
-                    // ComboBox selects row zero whenever its model is rebuilt,
-                    // including on translation or audio device discovery.
-                    property int selection: 1
-                    function syncSelection(): void { currentIndex = selection }
+                    // Preserve the physical input across device additions, removal and reordering.
+                    readonly property var ids: ["off", "wireless"].concat(box.monitor.sourceIds)
+                    property string selection: "wireless"
+                    readonly property string disconnected: box.label("Input disconnected", "音声入力が切断されました")
+                    displayText: model[ids.indexOf(selection)] ?? disconnected
+                    function syncSelection(): void { currentIndex = ids.indexOf(selection) }
                     Component.onCompleted: syncSelection()
                     onModelChanged: Qt.callLater(syncSelection)
-                    onActivated: index => selection = index
+                    onIdsChanged: Qt.callLater(syncSelection)
+                    onActivated: index => selection = ids[index]
+                }
+                Label {
+                    objectName: "viewerCurrentSource"
+                    visible: box.liveSession && audio.selection !== box.activeSource
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    textFormat: Text.PlainText
+                    text: box.label("Current source", "現在の音源") + " · "
+                          + (audio.model[audio.ids.indexOf(box.activeSource)] ?? audio.disconnected)
                 }
                 VButton {
                     objectName: "applyAudioSource"
-                    visible: box.liveSession && audio.selection !== box.activeSource
+                    visible: box.liveSession && audio.currentIndex >= 0 &&
+                             (audio.selection !== box.activeSource || box.monitor.audio >= 5)
                     enabled: box.monitor.movie !== 1
                     primary: true
                     dark: box.dark
@@ -406,7 +421,7 @@ Popup {
                     onClicked: box.reconnectSound()
                 }
                 RowLayout {
-                    enabled: box.liveSession ? box.activeSource > 0 : audio.selection > 0
+                    enabled: box.currentSource !== "off"
                     ChoiceCheck {
                         id: playback
                         objectName: "viewerPlayback"
@@ -425,15 +440,16 @@ Popup {
                     Label { text: (playback.checked ? Math.round(level.value) : 0) + "%" }
                 }
                 Label {
+                    objectName: "viewerSoundHint"
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                     color: box.dark ? "#b1bfd4" : "#51647c"
-                    text: audio.selection === 0 ? box.label("No sound in playback or recordings.", "再生と録画の両方で音声を使いません。")
+                    text: box.currentSource === "off" ? box.label("No sound in playback or recordings.", "再生と録画の両方で音声を使いません。")
                         : box.muted ? box.label("Playback is muted. Recording still includes audio.", "再生は消音中です。録画には音声が入ります。")
-                        : audio.selection === 1 && box.liveSession && box.monitor.audio === 1
+                        : box.currentSource === "wireless" && box.liveSession && box.monitor.audio === 1
                             ? box.label("On the 3DS, press X + Y and turn on Audio Capture. Some games require a line-in cable.",
                                 "3DSでX＋Yを押し、Audio Captureをオンにしてください。ゲームによっては音声ケーブルが必要です。")
-                        : audio.selection === 1 ? box.label("For wired audio, connect the 3DS headphone jack to your PC and select the line input.",
+                        : box.currentSource === "wireless" ? box.label("For wired audio, connect the 3DS headphone jack to your PC and select the line input.",
                             "有線で音を聴くには、3DSのイヤホン端子とPCをつなぎ、音源にライン入力を選びます。")
                         : box.label("Use a 48 kHz stereo input. Keep the PC speaker volume low to avoid feedback.",
                             "48 kHzのステレオ入力を使用します。ハウリングを防ぐためPCの音量は小さめにしてください。")

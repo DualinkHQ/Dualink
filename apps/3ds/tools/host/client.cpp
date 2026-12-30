@@ -4,11 +4,17 @@
 #include <iostream>
 #include <sys/stat.h>
 
+void storageChecks();
+
 int main(int argc, char **argv) {
     using namespace pad;
     assert(argc==2);
     std::string purpose=argv[1];
     mkdir("sdmc:",0700);
+    if (purpose=="storage") {
+        storageChecks();
+        return 0;
+    }
     if (purpose=="cancel-connect") {
         Link link;
         for (int i=0;i<5;++i) {

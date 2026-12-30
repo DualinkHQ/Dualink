@@ -10,7 +10,7 @@ Dualink is **free and open source**. Watch both 3DS screens on your PC or use th
 
 ## First connection
 
-1. Open [Dualink on Windows](docs/install.md) and [Dualink on your console](apps/3ds/README.md). Keep both on the same trusted LAN.
+1. Open [Dualink on Windows](docs/install.md) and [Dualink on your console](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/README.md). Keep both on the same trusted LAN.
 2. Choose **Play on PC** on the 3DS. Open your game from the HOME Menu, then choose **3DS Mirroring** on the computer. Dualink fills in the IP address for a paired console. You can also enter it manually without a PIN. Streaming requires Luma3DS v13 or later with the 3GX loader. To control the game from the PC, enable InputRedirection in Rosalina and press F8 in the viewer.
 3. **Control PC** starts pairing or waits for a previously paired device. Choose Control PC on the console too. Enter the four-digit PIN on first use and approve the console on the PC. The selected display is shared automatically after approval. Audio and input remain separate permissions. Ctrl+Shift+F12 stops all sessions.
 4. Leave full screen with Esc, F11 or the Return button shown on mouse movement. In Device only mode, right-drag to move and use the wheel to resize.
@@ -36,7 +36,7 @@ Update both apps. Choose the display before connecting. Sharing starts on an aut
 
 Choose **Settings → Language** on the PC, or **Language** on the 3DS home screen or Settings tab. Each device remembers its own choice of English, 日本語, 한국어, 简体中文 or 繁體中文. The handheld uses its system language on first launch and falls back to English.
 
-On the PC, use the arrow keys and Enter to navigate the HOME Menu. Turn off **Settings → Animations** to stop the moving sky and transitions. A small [fallback font](licenses/Noto.txt) is bundled for systems without CJK fonts. To refresh the subset after editing translations, use `python scripts/ui-font.py path/to/NotoSansCJKjp-Regular.otf` with fonttools 4.65.0 and the [same pinned font as the handheld](apps/3ds/README.md#display-language).
+On the PC, use the arrow keys and Enter to navigate the HOME Menu. Turn off **Settings → Animations** to stop the moving sky and transitions. A small [fallback font](licenses/Noto.txt) is bundled for systems without CJK fonts. To refresh the subset after editing translations, use `python scripts/ui-font.py path/to/NotoSansCJKjp-Regular.otf` with fonttools 4.65.0 and the [same pinned font as the handheld](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/README.md#display-language).
 
 ## Multiple devices
 
@@ -66,8 +66,8 @@ Windows x64, PowerShell 7, Visual Studio Desktop C++, Windows SDK, Python 3.10+,
 ./scripts/package.ps1
 ```
 
-For other desktop systems set `CMAKE_PREFIX_PATH` to the Qt prefix and run `cmake --preset desktop`, `cmake --build --preset desktop`, `ctest --preset desktop`, `cmake --install out/pc`. Linux needs X11, Xtst, PulseAudio development packages. [CI](.github/workflows/desktop.yml) lists exact dependencies. The shared protocol uses C++17 and desktop targets use C++20. DevkitARM is a separate build in [apps/3ds](apps/3ds). Build from there with `make` in the documented devkitPro environment.
+For other desktop systems set `CMAKE_PREFIX_PATH` to the Qt prefix and run `cmake --preset desktop`, `cmake --build --preset desktop`, `ctest --preset desktop`, `cmake --install out/pc`. Linux needs X11, Xtst, PulseAudio development packages. [CI](https://github.com/DualinkHQ/Dualink/blob/main/.github/workflows/desktop.yml) lists exact dependencies. The shared protocol uses C++17 and desktop targets use C++20. DevkitARM is a separate build in [apps/3ds](https://github.com/DualinkHQ/Dualink/tree/main/apps/3ds). Build from there with `make` in the documented devkitPro environment.
 
-More details: [Test results](docs/verification.md), [wire protocol](docs/wire.md), [Viewer](docs/viewer.md), [handheld](apps/3ds/README.md), [handheld validation](docs/3ds-verification.md). Use `./apps/3ds/build.ps1` for the WSL build or follow the pinned container instructions.
+More details: [Test results](docs/verification.md), [wire protocol](docs/wire.md), [Viewer](docs/viewer.md), [handheld](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/README.md), [handheld validation](docs/3ds-verification.md). Use `./apps/3ds/build.ps1` for the WSL build or follow the pinned container instructions.
 
-The desktop application and shared protocol are [MIT](LICENSE). The handheld application is [GPL-2.0-only](apps/3ds/LICENSING.md). Third-party terms are in [licenses](licenses) and the [handheld notices](apps/3ds/third_party/NOTICE.md).
+The desktop application and shared protocol are [MIT](LICENSE). The handheld application is [GPL-2.0-only](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/LICENSING.md). Third-party terms are in [licenses](licenses) and the [handheld notices](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/third_party/NOTICE.md).

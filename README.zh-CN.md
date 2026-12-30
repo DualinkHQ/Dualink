@@ -12,7 +12,7 @@ Dualink 是一款**免费开源**的应用。你可以在 PC 上看到 3DS 的�
 
 ## 开始使用
 
-1. 将两台设备连到同一个可信局域网，启动 [Windows 版 Dualink](docs/install.md)和 [3DS 版 Dualink](apps/3ds/README.md)。
+1. 将两台设备连到同一个可信局域网，启动 [Windows 版 Dualink](docs/install.md)和 [3DS 版 Dualink](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/README.md)。
 2. 在 3DS 上选择**投屏到电脑**，从 HOME 菜单启动游戏，再在 PC 上打开3DS 投屏。已配对主机的 IP 地址会自动填入，也可以手动输入 IP 地址，无需 PIN。投屏需要 Luma3DS v13 或更高版本和 3GX 加载器。要用 PC 操作游戏，请在 3DS 的 Rosalina 菜单中启用 InputRedirection，然后在查看器中按 F8。
 3. **用 3DS 操作 PC**。在两台设备上选择**控制电脑**。首次连接时，在 3DS 输入 PC 显示的四位 PIN，再到 PC 上批准连接。获准后会自动共享所选屏幕。PC 操作和音频可分别授权。按 Ctrl+Shift+F12 停止所有会话。
 4. NTR 和 Luma 的通信未经加密。请在可信局域网中使用，避免将端口暴露到互联网。
@@ -33,7 +33,7 @@ Windows 初始设置可选择语言、自动更新、登录时启动、桌面快
 
 在 3DS 主菜单中选择**检查更新**后，可以安装通过验证的 CIA 或替换正在使用的 3DSX。更新检查所用的时间可和已连接的 PC 同步，也可手动校准。参阅[更新和恢复说明](docs/updates.md)。
 
-PC 的设置页面以及 3DS 主菜单或设置页面中，都可以选择 English、日本語、한국어、简体中文或繁體中文。每台设备会分别保存所选语言。PC 主界面支持方向键和 Enter。可以在设置中关闭移动背景和过渡动画。另请参阅 [CJK 字体许可](licenses/Noto.txt)和[字体更新说明](apps/3ds/README.md#display-language)。
+PC 的设置页面以及 3DS 主菜单或设置页面中，都可以选择 English、日本語、한국어、简体中文或繁體中文。每台设备会分别保存所选语言。PC 主界面支持方向键和 Enter。可以在设置中关闭移动背景和过渡动画。另请参阅 [CJK 字体许可](licenses/Noto.txt)和[字体更新说明](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/README.md#display-language)。
 
 ## 兼容性
 
@@ -59,8 +59,8 @@ Windows x64 需要 PowerShell 7、Visual Studio 桌面 C++、Windows SDK、Pytho
 ./scripts/package.ps1
 ```
 
-其他 PC 系统需将 `CMAKE_PREFIX_PATH` 指向 Qt，再依次执行 `cmake --preset desktop`、`cmake --build --preset desktop`、`ctest --preset desktop`、`cmake --install out/pc`。Linux 需要 X11、Xtst 和 PulseAudio 开发包。具体依赖见 [CI 配置](.github/workflows/desktop.yml)。3DS 版需在[独立的 devkitARM 环境](apps/3ds/README.md)中构建。Windows 下可用 `./apps/3ds/build.ps1` 通过 WSL 构建。
+其他 PC 系统需将 `CMAKE_PREFIX_PATH` 指向 Qt，再依次执行 `cmake --preset desktop`、`cmake --build --preset desktop`、`ctest --preset desktop`、`cmake --install out/pc`。Linux 需要 X11、Xtst 和 PulseAudio 开发包。具体依赖见 [CI 配置](https://github.com/DualinkHQ/Dualink/blob/main/.github/workflows/desktop.yml)。3DS 版需在[独立的 devkitARM 环境](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/README.md)中构建。Windows 下可用 `./apps/3ds/build.ps1` 通过 WSL 构建。
 
 [3DS 投屏](docs/viewer.md) · [3DS 验证](docs/3ds-verification.md) · [第三方许可](licenses)
 
-PC 应用和共用通信代码采用 [MIT](LICENSE)，3DS 应用采用 [GPL-2.0-only](apps/3ds/LICENSING.md)。
+PC 应用和共用通信代码采用 [MIT](LICENSE)，3DS 应用采用 [GPL-2.0-only](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/LICENSING.md)。

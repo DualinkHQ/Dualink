@@ -4,6 +4,7 @@
 #include "../source/update_clock.hpp"
 #include "../source/avc.hpp"
 #include "../source/lid.hpp"
+#include "../source/pad_keys.hpp"
 #include "wire.hpp"
 #include <array>
 #include <cassert>
@@ -14,6 +15,17 @@
 
 int main() {
     using namespace pad;
+    constexpr uint32_t a=1, b=2, direction=1<<5, touch=1<<20;
+    PadKeys padKeys;
+    for (auto used : {b,a|direction,b|touch,a|(1u<<14)|(1u<<15)}) {
+        padKeys.suppressHeld(used);
+        assert(padKeys.filter(used)==0);
+        assert(padKeys.filter(used)==0);
+        const auto fresh=used & b ? a : b;
+        assert(padKeys.filter(used|fresh)==fresh);
+        assert(padKeys.filter(fresh)==fresh);
+        assert(padKeys.filter(used|fresh)==(used|fresh));
+    }
     assert(pad::clock::parse("202501010900",9)==1735689600);
     assert(pad::clock::parse("202602290900",9)<0);
     assert(pad::clock::parse("202802292359",0)>0);

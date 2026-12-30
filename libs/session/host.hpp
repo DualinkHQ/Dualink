@@ -40,7 +40,8 @@ struct VideoWindow {
 class Host : public QObject {
     Q_OBJECT
 public:
-    explicit Host(Mailbox *box):mailbox(box){}
+    explicit Host(Mailbox *box,bool (*stopPressed)()=Native::emergency)
+        :mailbox(box),stopPressed(stopPressed){}
     void init();
     void cursor(QPointF pos){cfg["pos"]=pos;}
     void configure(QVariantMap options);
@@ -77,6 +78,7 @@ private:
     Input input;
     Transfer transfer;
     Mailbox *mailbox;
+    bool (*stopPressed)();
     Loopback loopback;
     Encoder encoder;
     QString state="idle",detail,device,ip,system;
@@ -87,6 +89,7 @@ private:
     bool fast=false,reduceDetail=false;
     double encodeMs=0;
     bool active=false,pending=false,wantsVideo=true,forceJpeg=false,sound=false;
+    bool watchViewer=false;
     int lid=-1;
     qint64 bytes=0,kbps=0,lastTune=0;
     qint64 lastSound=-1;

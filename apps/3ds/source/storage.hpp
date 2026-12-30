@@ -4,6 +4,7 @@
 #include "strings.hpp"
 #include <mbedtls/sha256.h>
 #include <cstdio>
+#include <deque>
 
 namespace pad {
 struct Preferences {
@@ -15,6 +16,8 @@ struct Preferences {
     bool load();
     bool save() const;
     bool forget();
+private:
+    bool readFile(const char *path);
 };
 struct FileEntry {
     std::string name;
@@ -29,7 +32,8 @@ class Storage {
     std::string temp;
     std::vector<FileEntry> announced;
     size_t cursor{};
-    bool listing{};
+    bool listing{}, requestedList{}, refreshPending{};
+    std::deque<Type> cancelledReplies;
     u64 activeAt{};
     void end(FileStatus status);
     void reject(FileStatus status);

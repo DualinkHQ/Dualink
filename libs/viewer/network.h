@@ -32,6 +32,7 @@ public:
     Images frames() const;
     Metrics stats() const;
     void setBindings(const Bindings &replacement);
+    void setModern(bool modern);
     void setQuality(int quality, int mbps, bool automatic);
     bool canRequest() const { return isRunning() && config.sendRequest && !config.demo; }
     void control(int id, bool down);

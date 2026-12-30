@@ -223,6 +223,23 @@ private slots:
         host.configure(cfg);
         QTRY_COMPARE(status["targetFps"].toInt(),20);
     }
+    void stopWhenOnlyMirroring(){
+        Mailbox images;
+        Host background(&images,[]{return true;});
+        background.init();
+        QSignalSpy stop(&background,&Host::emergency);
+        background.tick();
+        QCOMPARE(stop.count(),0);
+        background.command("watchViewer","on");
+        background.tick();
+        QCOMPARE(stop.count(),1);
+        background.tick();
+        QCOMPARE(stop.count(),1);
+        background.command("watchViewer","on");
+        background.command("watchViewer","off");
+        background.tick();
+        QCOMPARE(stop.count(),1);
+    }
     void changeShareWithoutReconnecting(){
         QVERIFY(status["active"].toBool());
         const auto previous=token;
@@ -248,6 +265,8 @@ private slots:
         QVERIFY(wait(Type::List));
         QVERIFY(remote->send(Type::EndList));
         QTRY_VERIFY(status["remote"].toStringList().isEmpty());
+        QVERIFY(remote->send(Type::List));
+        QVERIFY(wait(Type::EndList));
         QCOMPARE(previous,token);
         QVERIFY(status["active"].toBool());
     }
@@ -283,6 +302,52 @@ private slots:
         QCOMPARE(status["revision"].toULongLong(),2ULL);
         QVERIFY(status["toSD"].toBool());
         remote->send(Type::Get,"../file");QVERIFY(wait(Type::Cancel));
+    }
+    void staleFileSelection(){
+        QTemporaryDir first,second;
+        QVERIFY(first.isValid() && second.isValid());
+        auto write=[](const QTemporaryDir &dir,const QByteArray &data){
+            QFile file(dir.filePath("photo.png"));
+            return file.open(QFile::WriteOnly) && file.write(data)==data.size();
+        };
+        QVERIFY(write(first,"old"));
+        QVERIFY(write(second,"new"));
+        auto changeFolder=[&](const QTemporaryDir &dir){
+            cfg["share"]=dir.path();
+            host.configure(cfg);
+            QVERIFY(wait(Type::List));
+            QVERIFY(remote->send(Type::EndList));
+        };
+        auto refresh=[&]{
+            QVERIFY(remote->send(Type::List));
+            auto entry=wait(Type::Entry);
+            QVERIFY(entry);
+            QCOMPARE(entry->body,number(3)+"photo.png");
+            QVERIFY(wait(Type::EndList));
+        };
+        changeFolder(first);
+        refresh();
+        cfg["share"]=second.path();
+        host.configure(cfg);
+        QVERIFY(wait(Type::List));
+        QVERIFY(remote->send(Type::Get,"photo.png"));
+        QVERIFY(wait(Type::Cancel,1000));
+        QVERIFY(remote->send(Type::Entry,number(6)+"sd.txt"));
+        QVERIFY(remote->send(Type::EndList));
+        QTRY_COMPARE(status["remote"].toStringList(),QStringList{"sd.txt"});
+        refresh();
+        QVERIFY(remote->send(Type::Get,"photo.png"));
+        QVERIFY(wait(Type::Begin));
+        QVERIFY(remote->send(Type::Ready));
+        auto chunk=wait(Type::Data);
+        QVERIFY(chunk);
+        QCOMPARE(chunk->body,QByteArray("new"));
+        QVERIFY(wait(Type::Digest));
+        QVERIFY(remote->send(Type::Done));
+        QVERIFY(wait(Type::List));
+        QVERIFY(remote->send(Type::EndList));
+        changeFolder(home);
+        QVERIFY(status["active"].toBool());
     }
     void reconnectAndRevoke(){
         QVERIFY(token.size()==32);

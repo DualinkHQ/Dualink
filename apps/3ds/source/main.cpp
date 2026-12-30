@@ -81,8 +81,9 @@ std::string App::keyboard(Words hint,int count,bool hide,bool numeric) {
     keyboardOpen=true;
     auto ok=swkbdInputText(&kb,value,sizeof value)==SWKBD_BUTTON_CONFIRM;
     keyboardOpen=false;
-    hidScanInput();
-    held=down=0;
+    scanKeys();
+    padKeys.suppressHeld(held);
+    down=0;
     std::string result;
     if (ok) result.assign(value,strnlen(value,sizeof value));
     mbedtls_platform_zeroize(value,sizeof value);
@@ -134,8 +135,18 @@ void App::drop(Words why) {
     searching=!home && !ntr.active() && canNetwork && discovery.open();
     say(why);
 }
+void App::scanKeys() {
+    hidScanInput();
+    held=hidKeysHeld();
+    down=hidKeysDown();
+    if (extra) {
+        irrstScanInput();
+        held|=irrstKeysHeld()&(KEY_ZL|KEY_ZR);
+    }
+}
 void App::resetInput() {
     if (online) link.send(Type::Release);
+    padKeys.suppressHeld(held);
     scrollTravel=dx=dy=wheel=mouse=drag=travel=0;
     pointing=scrolling=touching=gyroHeld=false;
     active=-1;
@@ -196,6 +207,10 @@ bool App::read(Message &msg) {
         if (ntr.active() && msg.type>=Type::List) {
             if (msg.type==Type::Get || msg.type==Type::Begin || msg.type==Type::List) link.send(Type::Cancel);
             return true;
+        }
+        if (msg.type==Type::List && tab==Tab::Files && !fromSD) {
+            fileIndex=0;
+            active=-1;
         }
         return storage.consume(msg.type,b);
     }
@@ -435,7 +450,7 @@ void App::processTouch() {
     touchPosition touch{};
     hidTouchRead(&touch);
     const int x=touch.px, y=touch.py;
-    const bool pressed=held&KEY_TOUCH;
+    const bool pressed=padKeys.filter(held)&KEY_TOUCH;
     if (pressed && !touching) {
         heldAt=now;
         travel=scrollTravel=0;
@@ -478,8 +493,7 @@ void App::processTouch() {
 }
 void App::padInput() {
     if (!online || ntr.active() || paused || tab!=Tab::Pad) return;
-    u32 mask=held&(extra?0xcfff:0x0fff);
-    if (extra) mask|=irrstKeysHeld()&(KEY_ZL|KEY_ZR);
+    u32 mask=padKeys.filter(held)&(extra?0xcfff:0x0fff);
     if ((mask & (KEY_START|KEY_SELECT)) == (KEY_START|KEY_SELECT)) return;
     const bool gyroActive=gyro && pref.gyro && (mask&KEY_R);
     if (gyroActive) mask&=~KEY_R;
@@ -598,10 +612,7 @@ bool App::run() {
         if (event==APTHOOK_ONWAKEUP) app.reportShell(LidSample::Wake);
     },this);
     while (aptMainLoop()) {
-        hidScanInput();
-        if (extra) irrstScanInput();
-        held=hidKeysHeld();
-        down=hidKeysDown();
+        scanKeys();
         if (observed==LinkState::Idle && !ntr.active() && down&KEY_START) {
             // Only the explicit in-app exit still owns the display.
             C3D_FrameSync();
