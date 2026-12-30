@@ -1,2 +1,2 @@
 #pragma once
-#define DUALINK_VERSION "0.0.6"
+#define DUALINK_VERSION "0.0.7"

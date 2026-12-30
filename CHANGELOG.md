@@ -1,5 +1,13 @@
 # Changes
 
+## 0.0.7
+
+- Changing the 3D model keeps mirroring and recording active. Long AVI recordings report the correct audio duration.
+- Sound settings show the active recording source while you choose a different input. You can connect a USB input while Dualink is open.
+- PC remote keeps your selected display or window when monitors change. If the source disappears, sharing pauses until you choose another one.
+- File transfers handle slow connections and cancellations. Changing a shared folder refreshes the file list on the 3DS.
+- The 3DS can recover pairing settings after an interrupted save. Returning to the pad with B no longer sends Esc to the PC.
+
 ## 0.0.6
 
 - Device only keeps the whole 3DS in view while you rotate it. Drag the window across monitors with the right mouse button.
