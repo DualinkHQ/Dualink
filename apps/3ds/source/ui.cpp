@@ -265,7 +265,7 @@ void App::drawGameView() {
     const S state=ntr.state();
     const int at=int(state);
     const bool warning=state==S::WriteFailed || state==S::BootFailed || state==S::NeedsReboot;
-    label(tr(word::gameTitle),200,82,364,.60f,ink,true);
+    label(tr(word::playPC),200,82,364,.60f,ink,true);
     label(tr(word::gameState[at]),200,116,364,.48f,warning?aqua:soft,true);
     if (ntr.busy()) {
         rect(46,148,308,6,tile);
@@ -273,17 +273,19 @@ void App::drawGameView() {
     } else if (warning) {
         label(ntr.error(),200,150,360,.43f,aqua,true);
     }
-    label(tr(warning || state==S::Ready ? word::gameHelp[at] : word::gameFooter),
-          200,207,371,.42f,soft,true);
+    if (ntr.busy())
+        label(tr(word::keepOpenWhileStarting),200,207,371,.42f,soft,true);
     C2D_TargetClear(bottom,night);
     C2D_SceneBegin(bottom);
     roundBox(10,11,300,151,11,screen);
-    label("NTR-HR 3.6 HR",160,38,270,.60f,ink,true);
-    label(tr(word::cardSubtitle),160,65,272,.45f,mint,true);
-    rect(27,83,266,1,edge);
-    label(tr(word::cardRequirement),160,107,273,.43f,ink,true);
-    label(state==S::NeedsReboot?tr(word::reboot):"sdmc:/3ds/Dualink/ntr/",
-          160,137,273,.42f,state==S::NeedsReboot?aqua:soft,true);
+    handheld(66,37,.72f,aqua);
+    chevron(160,66,1,warning?soft:mint);
+    monitor(189,40,.72f,warning?soft:mint);
+    const auto &hint = state==S::WriteFailed ? word::checkCard
+                     : state==S::BootFailed ? word::checkLoader
+                     : state==S::NeedsReboot ? word::afterRestart
+                     : word::startFromHome;
+    label(tr(hint),160,128,276,.44f,ink,true);
 }
 void App::drawButtons() {
     for (int i=0;i<int(buttons.size());++i) {

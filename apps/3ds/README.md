@@ -2,13 +2,13 @@
 
 [日本語](../../docs/3ds.ja.md) · [Protocol](../../docs/wire.md) · [GPL-2.0-only](LICENSE) · [Licensing](LICENSING.md) · [Third-party notices](third_party/NOTICE.md)
 
-Choose **Control PC** to use your 3DS as a touchpad or controller, run shortcuts and transfer files. To see a game on your PC, choose **Play on PC**. Dualink starts the included NTR-HR runtime and returns to HOME. Start your game there. Game streaming requires Luma3DS v13 or later with the 3GX loader.
+Choose **Control PC** to use your 3DS as a touchpad or controller, run shortcuts and transfer files. To see a game on your PC, choose **Play on PC**. Start your game from the HOME Menu. Game streaming requires Luma3DS v13 or later with the 3GX loader.
 
-The NTR-HR loader has not been tested on hardware. The 3DSX and CIA are unsigned homebrew builds. Use only in an existing compatible environment. If loading fails after system services were patched, Dualink asks to restart the console.
+The 3DSX and CIA are unsigned homebrew builds. Use only in an existing compatible environment. If Dualink asks you to restart the console, do so before trying again.
 
 ## Updates
 
-On launch, Dualink checks GitHub Releases after a short idle period. **Updates** lets you disable automatic checks or check manually. Downloads are verified against a signed manifest. Confirm **Install update** before any replacement. CIA uses the SD application service for the current title only. 3DSX requires a launch path on the SD card and keeps the previous file as a .bak. Exit and reopen after installation. The in-app installer needs testing on hardware.
+On launch, Dualink checks GitHub Releases after a short idle period. **Updates** lets you disable automatic checks or check manually. Downloads are verified against a signed manifest. Confirm **Install update** before any replacement. CIA uses the SD application service for the current title only. 3DSX requires a launch path on the SD card and keeps the previous file as a .bak. Exit and reopen after installation.
 
 ## Remote view
 
@@ -23,7 +23,7 @@ The app embeds a [Noto Sans CJK subset](third_party/NOTICE.md) in both formats. 
 ## Installation
 
 - **HOME Menu** — use `Dualink.cia` in an existing homebrew setup that accepts it. Check your installed titles before using the provisional ID **000400000FD41B00**. If it belongs to any other app, stop and use the 3DSX. No central registry guarantees that this ID is free. The product code and ID are in [app.rsf](assets/app.rsf).
-- **Homebrew Launcher** — copy `Dualink.3dsx` to `sdmc:/3ds/Dualink/Dualink.3dsx`. The icon and title are embedded. NTR-HR loading depends on the 3DSX host's syscall permissions; if it fails, install the CIA.
+- **Homebrew Launcher** — copy `Dualink.3dsx` to `sdmc:/3ds/Dualink/Dualink.3dsx`. If your launcher does not support game streaming, use the CIA version.
 - **Audio** — libctru's NDSP initialization must be able to use your own DSP component. No system content is distributed. If initialization fails, the client continues without requesting audio.
 
 ## Pairing and controls
@@ -42,13 +42,13 @@ After a failed connection, discovery restarts. If the list is empty, use Retry t
 
 ## Play on PC
 
-NTR-HR captures game video on the console. Dualink on the PC receives and displays the stream. Dualink embeds the NTR-HR 3.6 HR payloads from the regular BootNTR Selector v0.3.9.0 package and loads them with a BootNTR-derived loader. The controller, PC remote and file transfers do not need NTR-HR.
+Streaming requires Luma3DS v13 or later with the 3GX loader. Frame rates are lower on the original 3DS, 3DS XL and 2DS.
 
-1. For the automatic PC viewer handoff, first pair and connect with **Control PC**, then tap **Settings → Play on PC**. To launch without connecting, open the desktop viewer manually and choose **Play on PC** on the console's opening screen.
-2. Keep the console open and the SD card inserted while Dualink writes the patched payloads to `sdmc:/3ds/Dualink/ntr/` and starts NTR-HR. When connected, it first releases input, sends an authenticated viewer request and ends the session. This grants no new PC permissions. A failed connection cannot trigger the desktop switch. Use the desktop viewer directly if necessary.
-3. On success Dualink exits to HOME. Start your game from HOME. If NTR-HR is already running, Dualink exits to HOME without loading it again.
-4. Loading requires Luma3DS v13 or newer with the 3GX loader. Old 3DS models run 3.6 HR in regular mode with limited streaming performance; Mode3 and other NTR versions are not included. If loading fails before patching, Dualink shows the error and can retry. If it fails after system services were patched, restart the console when prompted.
-5. Dualink rewrites the seven payloads on each launch. NTR-HR keeps its own `ntr_settings.ini` in the same folder. The unmodified payload bytes, hashes, upstream sources and license texts are recorded in [source/ntr/README.md](source/ntr/README.md) and [third_party/NOTICE.md](third_party/NOTICE.md).
+1. On the 3DS, choose **Play on PC**. If you’re controlling the PC, choose **Settings → Play on PC** to end the remote session and open the viewer on your computer.
+2. Keep the console open and the SD card inserted until the HOME Menu appears. Start your game there.
+3. If the viewer hasn’t opened, choose **3DS Mirroring** on the computer. Enter the console’s IP address if prompted.
+
+To control your PC again, reopen Dualink on the 3DS and choose **Control PC**.
 
 ## Shared folder and pairing data
 
@@ -83,17 +83,3 @@ With devkitPro already available and `DEVKITPRO` set, `make -j2 verify` builds a
 | [xzn/ntr-hr](https://github.com/xzn/ntr-hr/releases/tag/v0.3.9.0) | NTR-HR 3.6 HR payloads from the regular BootNTR Selector v0.3.9.0 package, GPL-2.0. See [source/ntr/README.md](source/ntr/README.md) |
 
 The build downloads pinned archives and verifies SHA-256 before use. The icon and banner are original. The banner contains only silence. The included AVC trial is a single synthetic white rectangle on blue, generated offline with FFmpeg. No encoder is bundled on the console. Build dependencies may embed varying ticket metadata, so calculate checksums on the actual packages being distributed.
-
-## Hardware checks still needed
-
-| Path | Implementation | Test on each model |
-| --- | --- | --- |
-| Old 3DS, 3DS XL, 2DS | 400×240 JPEG, 320×240 single-touch UI, physical controls, optional gyro and NDSP | Measure sustained frame rate, CPU, memory, audio underruns and battery. Check that MVD is never requested. |
-| New 3DS, New 3DS XL, New 2DS XL | Same features plus conditional C-stick, ZL/ZR, and a hardware AVC trial | Confirm MVD service access, RGB565 colors, orientation and fallback. Repeat under both launch formats. |
-| Keyboard and UI | Embedded UI font with system fallback for custom text and regional system keyboard | Check all five selections, wake, HOME and reconnection. |
-| Lid | Binary PTM data on folding models, separate APT sleep / wake reports | Check real contact, sleep switch on original 2DS, and notification delivery before Wi-Fi stops. |
-| Audio | PCM16LE mono at 24 kHz, two packets to prime, bounded NDSP ring | Test silence, gaps, mute, latency and device changes. |
-| Files | SHA-256, one active transfer, 8 KiB chunks | Check free-space reporting, low space, same-name rejection, cancellation and retry on SD. |
-| NTR-HR launch | Bundled 3.6 HR payloads, BootNTR-derived loader, extra system calls | On New and Old with Luma3DS v13+: write all seven payloads, load from HOME/CIA and 3DSX, start a game, switch games, check the PC stream and audio. Check already-running NTR-HR, missing 3GX loader, unsupported firmware, SD write failure, insufficient heap and the restart prompt after a forced load failure. |
-
-For AVC the client uses linear memory and normalizes Annex B start codes for libctru. Pairing reports model capability without opening the decoder. Only a negotiated H.264 stream starts the local 400×240 trial and checks two sample pixels. The stream requires independent baseline IDRs. A failed picture requests a fresh JPEG negotiation. JPEG remains available on Old devices. The hardware paths and end-to-end latency remain unmeasured.

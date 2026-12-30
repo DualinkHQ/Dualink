@@ -11,14 +11,14 @@ Dualinkは**無料で使えるオープンソースのアプリ**です。3DSの
 ## 使い始める
 
 1. PC 版を起動し、本体の HOME メニューから Dualink を開きます。初回の導入は [3DS 版の説明](docs/3ds.ja.md)と[Windows 版の説明](docs/install.md)を確認してください。
-2. **ゲームを映す** — 本体の「ゲームを映す」を押すと、Dualink が同梱の NTR-HR 3.6 HR を読み込んで HOME に戻ります（Luma3DS v13 以降の 3GX ローダーが必要）。HOME でゲームを起動します。NTR-HR がすでに動作中なら読み込み直しません。PC のホームで「ゲームを映す」を選びます。登録済みの本体 IP を自動入力します。変更はホーム、ビューア、ビューア設定で行えます。PIN は不要です。実機を PC から操作するには Luma InputRedirection を有効にします。
+2. 3DSで **「ゲームを映す」** を選び、HOMEメニューからゲームを起動します。PCでは **「3DSミラーリング」** を選びます。登録済みの本体はIPアドレスが自動で入ります。未登録の場合も、IPアドレスを入力すればPINなしで視聴できます。配信にはLuma3DS v13以降と3GXローダーが必要です。PCから操作するには、3DSのRosalinaでInputRedirectionを有効にし、ビューアでF8を押します。
 3. **PC を操作する** — 両端で「PC を操作する」を選び、初回は PC に表示される 4 桁の PIN を 3DS に入力して PC で許可します。画面共有は接続時に開始されます。入力と音声は個別に許可します。Ctrl+Shift+F12 で全停止します。
 4. 全画面ではマウスを動かして「元に戻す」をクリックするか Esc / F11 を押します。「本体のみ」の移動は右ドラッグ、窓ごとの拡大縮小はホイールです。
 5. NTR / Luma の通信は暗号化されません。信頼できる LAN で使い、ポートを外部に開放しないでください。
 
 ## 画面と操作
 
-「ゲームビューア」→「3D 本体」で6機種の[本体ビュー](docs/console.md)を使えます。内外の色、開き角度、背景透過の「本体のみ」表示を選べます。PC用の割り当ては「コントローラー」のボタンを直接クリックして編集します。開閉状態を送るには PC 版と 3DS 版を同時に更新してください。
+「3DSミラーリング」→「3D 本体」で6機種の[本体ビュー](docs/console.md)を使えます。内外の色、開き角度、背景透過の「本体のみ」表示を選べます。PC用の割り当ては「コントローラー」のボタンを直接クリックして編集します。開閉状態を送るには PC 版と 3DS 版を同時に更新してください。
 
 「コントローラー」は左の本体図から右の割り当てを編集できます。「操作パネル」は 2 ページ分のボタンをまとめて編集し、実行は本体から行います。「ファイル」では PC と SD の一覧間でドラッグするか、選択して送受信します。共有先の変更で再接続は不要です。共有する対象はフォルダ直下のファイルだけです。
 
@@ -46,7 +46,7 @@ PC 版のホームでは、左右キーで機能を選び Enter キーで開け�
 
 ## 対応環境
 
-[検証記録](docs/verification.md)で機種別の確認状況を参照できます。New 系は MVD 試行と JPEG、Old 系は JPEG を使用します。ゲーム配信は機種、タイトル、外部環境に依存します。DS / DSiWare / GBA 互換モードは対象外です。Windows 11 x64 では通常権限で利用します。追加ドライバーの自動導入はありません。macOS 13 以降では画面収録とアクセシビリティの許可が必要です。Linux は X11 と PulseAudio を使用し、Wayland の画面取得はポータル依存で XTest 入力は無効です。
+NewシリーズではJPEGと試験的なH.264、旧シリーズではJPEGを使えます。ゲーム配信は機種、タイトル、外部環境に依存します。DS / DSiWare / GBA 互換モードは対象外です。Windows 11 x64 では通常権限で利用します。追加ドライバーの自動導入はありません。macOS 13 以降では画面収録とアクセシビリティの許可が必要です。Linux は X11 と PulseAudio を使用し、Wayland の画面取得はポータル依存で XTest 入力は無効です。
 
 ## 開発
 
@@ -60,4 +60,4 @@ Windows の Visual Studio C++、Windows SDK、PowerShell 7、CMake 3.28 以降�
 ./scripts/package.ps1
 ```
 
-セットアップは Inno Setup 6.5 以降で `./scripts/installer.ps1` を実行します。3DS は [専用の devkitARM 環境](docs/3ds.ja.md) で `./apps/3ds/build.ps1` を実行します。ほかの OS の依存は [CI 定義](.github/workflows/desktop.yml) を参照してください。[ゲームビューア](docs/viewer.ja.md)、[通信仕様](docs/wire.md)と[ライセンス](licenses)を同梱します。PC版と共通通信コードは[MIT](LICENSE)、3DS版は[GPLv2のみ](apps/3ds/LICENSING.md)です。
+セットアップは Inno Setup 6.5 以降で `./scripts/installer.ps1` を実行します。3DS は [専用の devkitARM 環境](docs/3ds.ja.md) で `./apps/3ds/build.ps1` を実行します。ほかの OS の依存は [CI 定義](.github/workflows/desktop.yml) を参照してください。[検証記録](docs/verification.md)、[3DSミラーリング](docs/viewer.ja.md)、[通信仕様](docs/wire.md)と[ライセンス](licenses)を同梱します。PC版と共通通信コードは[MIT](LICENSE)、3DS版は[GPLv2のみ](apps/3ds/LICENSING.md)です。

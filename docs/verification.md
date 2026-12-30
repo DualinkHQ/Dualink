@@ -37,3 +37,19 @@ Windows tests used two simulated consoles with the same model, IP and name. Veri
 2. Start with JPEG. Check scaling, touch drag, scroll, keyboard, physical keys, panel, motion and sound. On New test the H.264 probe and forced JPEG fallback. Close the lid, use HOME and reconnect.
 3. Transfer a temporary file each way, compare hashes and cancel a transfer. Confirm existing files are retained.
 4. Exit the client. Use a compatible native title with NTR-HR and test each offered format separately. Check both screens, missing packets, audio source, touch in every layout, hotplug, losing focus and Luma release. Save and play a short recording. Record FPS for each screen separately.
+
+## 3DS hardware test plan
+
+| Path | Implementation | Test on each model |
+| --- | --- | --- |
+| Old 3DS, 3DS XL, 2DS | 400×240 JPEG, 320×240 single-touch UI, physical controls, optional gyro and NDSP | Measure sustained frame rate, CPU, memory, audio underruns and battery. Check that MVD is never requested. |
+| New 3DS, New 3DS XL, New 2DS XL | Same features plus conditional C-stick, ZL/ZR, and a hardware AVC trial | Confirm MVD service access, RGB565 colors, orientation and fallback. Repeat under both launch formats. |
+| Keyboard and UI | Embedded UI font with system fallback for custom text and regional system keyboard | Check all five selections, wake, HOME and reconnection. |
+| Lid | Binary PTM data on folding models, separate APT sleep / wake reports | Check real contact, sleep switch on original 2DS, and notification delivery before Wi-Fi stops. |
+| Audio | PCM16LE mono at 24 kHz, two packets to prime, bounded NDSP ring | Test silence, gaps, mute, latency and device changes. |
+| Files | SHA-256, one active transfer, 8 KiB chunks | Check free-space reporting, low space, same-name rejection, cancellation and retry on SD. |
+| NTR-HR launch | Bundled 3.6 HR payloads, BootNTR-derived loader, extra system calls | On New and Old with Luma3DS v13+: write all seven payloads, load from HOME/CIA and 3DSX, start a game, switch games, check the PC stream and audio. Check already-running NTR-HR, missing 3GX loader, unsupported firmware, SD write failure, insufficient heap and the restart prompt after a forced load failure. |
+
+For AVC the client uses linear memory and normalizes Annex B start codes for libctru. Pairing reports model capability without opening the decoder. Only a negotiated H.264 stream starts the local 400×240 trial and checks two sample pixels. The stream requires independent baseline IDRs. A failed picture requests a fresh JPEG negotiation. JPEG remains available on Old devices. The hardware paths and end-to-end latency remain unmeasured.
+
+CIA版と3DSX版で、接続・登録解除、タッチ、入力解除、スリープ、各言語の表示、音声、SDカード容量不足時の転送を確認します。「ゲームを映す」では、HOMEメニューからのゲーム起動と切り替え、映像・音声の受信と録画、起動失敗時の案内を確認します。

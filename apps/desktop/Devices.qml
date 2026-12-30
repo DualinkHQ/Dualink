@@ -90,7 +90,7 @@ Popup {
                 Layout.fillWidth: true
                 spacing: 4
                 RadioButton { text: Theme.t("Pair with a 4-digit PIN","4桁の PIN でペアリング"); checked: !sheet.viewerOnly; onClicked: sheet.viewerOnly=false }
-                RadioButton { text: Theme.t("Game viewing only · Use an IP address","ゲームを映すだけ（IP で登録）"); checked: sheet.viewerOnly; onClicked: sheet.viewerOnly=true }
+                RadioButton { text: Theme.t("Mirroring only · Use an IP address","ミラーリングのみ（IPで登録）"); checked: sheet.viewerOnly; onClicked: sheet.viewerOnly=true }
                 RoundedField { dark: Theme.dark;
                     id: address; Layout.fillWidth: true
                     visible: sheet.viewerOnly; selectByMouse: true

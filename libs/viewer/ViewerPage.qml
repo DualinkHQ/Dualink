@@ -471,7 +471,7 @@ Item {
                 Layout.preferredHeight: Layout.preferredWidth
             }
             Label {
-                text: page.label("Game viewer", "ゲームビューア")
+                text: page.label("3DS Mirroring", "3DSミラーリング")
                 color: page.ink
                 font.pixelSize: page.large ? 25 : 21
                 font.weight: Font.DemiBold

@@ -8,18 +8,18 @@ Dualink 是一款**免费开源**的应用。你可以在 PC 上看到 3DS 的�
 
 从[下载页](https://dualink.riyo.me/zh-cn/download/)获取 Windows x64 安装程序和 3DS 版。在 HOME 菜单启动请选择 CIA，使用 Homebrew Launcher 请选择 3DSX。Windows 首次设置时默认显示英语，在 **Language** 中选择 **简体中文** 即可切换。
 
-内置的 NTR-HR 加载器和 CIA 应用内更新仍需真机验证。[验证记录](docs/verification.md) · [通信协议](docs/wire.md)
+[验证记录](docs/verification.md) · [通信协议](docs/wire.md)
 
 ## 开始使用
 
 1. 将两台设备连到同一个可信局域网，启动 [Windows 版 Dualink](docs/install.md)和 [3DS 版 Dualink](apps/3ds/README.md)。
-2. **在 PC 上观看 3DS 游戏**。在 3DS 上选择**投屏到电脑**。Dualink 会加载内置的 NTR-HR 3.6 HR 并返回 HOME 菜单，需要 Luma3DS v13 或更新版本及 3GX 加载器。从 HOME 菜单启动游戏后，在 PC 上打开游戏查看器。已配对主机的 IP 地址会自动填写。只观看游戏时无需 PIN。如需从 PC 向 3DS 发送游戏输入，请启用 Luma InputRedirection。
+2. 在 3DS 上选择**投屏到电脑**，从 HOME 菜单启动游戏，再在 PC 上打开3DS 投屏。已配对主机的 IP 地址会自动填入，也可以手动输入 IP 地址，无需 PIN。投屏需要 Luma3DS v13 或更高版本和 3GX 加载器。要用 PC 操作游戏，请在 3DS 的 Rosalina 菜单中启用 InputRedirection，然后在查看器中按 F8。
 3. **用 3DS 操作 PC**。在两台设备上选择**控制电脑**。首次连接时，在 3DS 输入 PC 显示的四位 PIN，再到 PC 上批准连接。获准后会自动共享所选屏幕。PC 操作和音频可分别授权。按 Ctrl+Shift+F12 停止所有会话。
 4. NTR 和 Luma 的通信未经加密。请在可信局域网中使用，避免将端口暴露到互联网。
 
-## 游戏查看器与 PC 远程控制
+## 3DS 投屏与 PC 远程控制
 
-在游戏查看器的 [3D 主机视图](docs/console.md)中，可以选择六种机型之一，并调整外壳、内侧的颜色及上盖角度。按 Esc 或 F11 退出全屏。仅显示主机的窗口可以用鼠标右键拖动，用滚轮调整大小。
+在3DS 投屏的 [3D 主机视图](docs/console.md)中，可以选择六种机型之一，并调整外壳、内侧的颜色及上盖角度。按 Esc 或 F11 退出全屏。仅显示主机的窗口可以用鼠标右键拖动，用滚轮调整大小。
 
 连接前可选择要共享的屏幕。3DS 上可设置完整显示、填满屏幕、缩放、跟随指针或手动移动画面。在 PC 端允许切换显示器后，可以用 3DS 切换当前共享的整块显示器。共享窗口或选定区域时无法使用此切换功能。
 
@@ -45,7 +45,7 @@ PC 的设置页面以及 3DS 主菜单或设置页面中，都可以选择 Engli
 | macOS 13 或更新版本 | 需要屏幕录制和辅助功能权限。构建未签名。 |
 | Linux | X11/XTest 输入、PulseAudio 监听源，可选 uinput。Wayland 捕获依赖门户，XTest 输入不可用。 |
 
-应用不会安装驱动。Windows 的虚拟手柄功能可选用已安装的 ViGEm。游戏查看器的支持范围不包含 DS、DSiWare 和 GBA 兼容模式。
+应用不会安装驱动。Windows 的虚拟手柄功能可选用已安装的 ViGEm。3DS 投屏的支持范围不包含 DS、DSiWare 和 GBA 兼容模式。
 
 ## 构建
 
@@ -61,6 +61,6 @@ Windows x64 需要 PowerShell 7、Visual Studio 桌面 C++、Windows SDK、Pytho
 
 其他 PC 系统需将 `CMAKE_PREFIX_PATH` 指向 Qt，再依次执行 `cmake --preset desktop`、`cmake --build --preset desktop`、`ctest --preset desktop`、`cmake --install out/pc`。Linux 需要 X11、Xtst 和 PulseAudio 开发包。具体依赖见 [CI 配置](.github/workflows/desktop.yml)。3DS 版需在[独立的 devkitARM 环境](apps/3ds/README.md)中构建。Windows 下可用 `./apps/3ds/build.ps1` 通过 WSL 构建。
 
-[游戏查看器](docs/viewer.md) · [3DS 验证](docs/3ds-verification.md) · [第三方许可](licenses)
+[3DS 投屏](docs/viewer.md) · [3DS 验证](docs/3ds-verification.md) · [第三方许可](licenses)
 
 PC 应用和共用通信代码采用 [MIT](LICENSE)，3DS 应用采用 [GPL-2.0-only](apps/3ds/LICENSING.md)。
