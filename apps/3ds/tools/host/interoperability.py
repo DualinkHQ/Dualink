@@ -63,7 +63,7 @@ def packet(mode,sock):
     send(4,b"SYNC")
     expect(5,b"SYNC")
     if mode=="seed":
-        body=os.urandom(16401)
+        body=os.urandom(320*1024+17)
         name="テスト.dat".encode()
         info=len(body).to_bytes(4)+name
         send(34,b"\0\0\0\0../bad")
@@ -108,6 +108,10 @@ def packet(mode,sock):
     if mode=="game":
         expect(17,b"")
     expect(3,b"")
+
+with tempfile.TemporaryDirectory() as tmp:
+    subprocess.run([client, "storage"], cwd=tmp, check=True, timeout=8)
+    print("SD settings recovery, delayed acknowledgements and upload backpressure passed")
 
 with tempfile.TemporaryDirectory() as tmp, socket.socket() as server:
     server.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)

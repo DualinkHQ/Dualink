@@ -60,6 +60,7 @@ public:
     void handoff();
     void requestStop() { stop=true; }
     void suspendInput();
+    bool canQueueFilePacket();
     bool send(Type type, const Bytes &body = {});
     bool pop(Message &message);
 };

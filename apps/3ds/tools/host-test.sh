@@ -12,7 +12,7 @@ make -j4 -C "$sdk/library" CC=gcc AR=ar CFLAGS="-O1 -g -fsanitize=address,undefi
 flags=(-std=c++17 -I../../libs/protocol -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie)
 g++ "${flags[@]}" tools/check.cpp -o build/host-check
 g++ "${flags[@]}" -DDUALINK_LOOPBACK_TEST -Itools/host -Isource -I"$sdk/include" \
-     tools/host/client.cpp source/link.cpp source/storage.cpp -pthread \
+     tools/host/client.cpp tools/host/storage_checks.cpp source/link.cpp source/storage.cpp -pthread -Wl,--wrap=rename \
      -L"$sdk/library" -lmbedtls -lmbedx509 -lmbedcrypto -o build/client-test
 g++ "${flags[@]}" -Isource/ntr tools/host/ntr-payload-test.cpp source/ntr/payload_patch.cpp \
      -o build/ntr-payload-test
