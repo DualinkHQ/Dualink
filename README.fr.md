@@ -10,7 +10,7 @@ Dualink est **gratuit et open source**. Regardez les deux écrans de votre 3DS s
 
 ## Première connexion
 
-1. Ouvrez [Dualink sur Windows](docs/install.md) et [Dualink sur votre console](apps/3ds/README.md). Veillez à ce que les deux appareils soient sur le même réseau local (LAN) de confiance.
+1. Ouvrez [Dualink sur Windows](docs/install.md) et [Dualink sur votre console](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/README.md). Veillez à ce que les deux appareils soient sur le même réseau local (LAN) de confiance.
 2. Sur la 3DS, choisissez **Play on PC**. Lancez votre jeu depuis le menu HOME, puis choisissez **3DS Mirroring** sur le PC. Dualink remplit automatiquement l'adresse IP d'une console déjà associée. Vous pouvez aussi saisir l'adresse IP sans code PIN. La diffusion nécessite Luma3DS v13 ou une version ultérieure avec le chargeur 3GX. Pour contrôler le jeu depuis le PC, activez **InputRedirection** dans le menu Rosalina de la 3DS. Quand l'image apparaît, appuyez sur **F8** dans Dualink sur le PC.
 3. **Control PC** lance l'association ou attend un appareil déjà associé. Choisissez aussi **Control PC** sur la console. Saisissez le code PIN à quatre chiffres lors de la première utilisation et autorisez la console sur le PC. L'écran sélectionné est partagé automatiquement après validation. L'audio et le contrôle restent des autorisations distinctes. Ctrl+Shift+F12 arrête toutes les sessions.
 4. Quittez le plein écran avec Échap, F11 ou le bouton **Return** qui apparaît au mouvement de la souris. En mode **Device only**, faites glisser avec le clic droit pour déplacer la fenêtre et utilisez la molette pour la redimensionner.
@@ -40,7 +40,7 @@ Mettez à jour les deux applications. Choisissez l'écran avant de vous connecte
 
 Choisissez **Settings → Language** sur le PC, ou **Language** sur l'écran d'accueil de la 3DS ou dans l'onglet **Settings**. Chaque appareil garde en mémoire son propre choix parmi English, 日本語, 한국어, 简体中文 ou 繁體中文. La console portable utilise la langue du système au premier démarrage, ou l'anglais si elle n'est pas prise en charge.
 
-Sur le PC, utilisez les flèches directionnelles et Entrée pour naviguer dans le menu HOME. Désactivez **Settings → Animations** pour arrêter le mouvement du ciel et les transitions. Une petite [police de secours](licenses/Noto.txt) est incluse pour les systèmes sans police CJK. Pour actualiser le sous-ensemble de caractères après avoir modifié les traductions, utilisez `python scripts/ui-font.py path/to/NotoSansCJKjp-Regular.otf` avec fonttools 4.65.0 et la [même version figée de la police que sur la console portable](apps/3ds/README.md#display-language).
+Sur le PC, utilisez les flèches directionnelles et Entrée pour naviguer dans le menu HOME. Désactivez **Settings → Animations** pour arrêter le mouvement du ciel et les transitions. Une petite [police de secours](licenses/Noto.txt) est incluse pour les systèmes sans police CJK. Pour actualiser le sous-ensemble de caractères après avoir modifié les traductions, utilisez `python scripts/ui-font.py path/to/NotoSansCJKjp-Regular.otf` avec fonttools 4.65.0 et la [même version figée de la police que sur la console portable](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/README.md#display-language).
 
 ## Plusieurs appareils
 
@@ -70,10 +70,10 @@ Windows x64, PowerShell 7, Visual Studio Desktop C++, Windows SDK, Python 3.10+,
 ./scripts/package.ps1
 ```
 
-Sur les autres systèmes de bureau, définissez `CMAKE_PREFIX_PATH` sur le préfixe Qt et lancez `cmake --preset desktop`, `cmake --build --preset desktop`, `ctest --preset desktop`, `cmake --install out/pc`. Linux a besoin des paquets de développement X11, Xtst et PulseAudio. La [CI](.github/workflows/desktop.yml) liste les dépendances exactes. Le protocole partagé utilise C++17 et les cibles de bureau utilisent C++20. DevkitARM utilise un build séparé dans [apps/3ds](apps/3ds). Compilez depuis ce dossier avec `make` dans l'environnement devkitPro documenté.
+Sur les autres systèmes de bureau, définissez `CMAKE_PREFIX_PATH` sur le préfixe Qt et lancez `cmake --preset desktop`, `cmake --build --preset desktop`, `ctest --preset desktop`, `cmake --install out/pc`. Linux a besoin des paquets de développement X11, Xtst et PulseAudio. La [CI](https://github.com/DualinkHQ/Dualink/blob/main/.github/workflows/desktop.yml) liste les dépendances exactes. Le protocole partagé utilise C++17 et les cibles de bureau utilisent C++20. DevkitARM utilise un build séparé dans [apps/3ds](https://github.com/DualinkHQ/Dualink/tree/main/apps/3ds). Compilez depuis ce dossier avec `make` dans l'environnement devkitPro documenté.
 
-Pour compiler sous WSL, exécutez `./apps/3ds/build.ps1`. Vous pouvez aussi suivre les instructions relatives au conteneur dans le [guide de la console](apps/3ds/README.md).
+Pour compiler sous WSL, exécutez `./apps/3ds/build.ps1`. Vous pouvez aussi suivre les instructions relatives au conteneur dans le [guide de la console](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/README.md).
 
 [3DS Mirroring](docs/viewer.md) · [Résultats des tests](docs/verification.md) · [Protocole réseau](docs/wire.md) · [Tests sur console](docs/3ds-verification.md)
 
-L'application de bureau et le protocole partagé sont sous licence [MIT](LICENSE). L'application pour la console portable est sous licence [GPL-2.0-only](apps/3ds/LICENSING.md). Les conditions de licence des composants tiers figurent dans le dossier [licenses](licenses) et dans les [mentions légales de la console portable](apps/3ds/third_party/NOTICE.md).
+L'application de bureau et le protocole partagé sont sous licence [MIT](LICENSE). L'application pour la console portable est sous licence [GPL-2.0-only](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/LICENSING.md). Les conditions de licence des composants tiers figurent dans le dossier [licenses](licenses) et dans les [mentions légales de la console portable](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/third_party/NOTICE.md).

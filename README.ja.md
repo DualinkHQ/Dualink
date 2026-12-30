@@ -60,4 +60,4 @@ Windows の Visual Studio C++、Windows SDK、PowerShell 7、CMake 3.28 以降�
 ./scripts/package.ps1
 ```
 
-セットアップは Inno Setup 6.5 以降で `./scripts/installer.ps1` を実行します。3DS は [専用の devkitARM 環境](docs/3ds.ja.md) で `./apps/3ds/build.ps1` を実行します。ほかの OS の依存は [CI 定義](.github/workflows/desktop.yml) を参照してください。[検証記録](docs/verification.md)、[3DSミラーリング](docs/viewer.ja.md)、[通信仕様](docs/wire.md)と[ライセンス](licenses)を同梱します。PC版と共通通信コードは[MIT](LICENSE)、3DS版は[GPLv2のみ](apps/3ds/LICENSING.md)です。
+セットアップは Inno Setup 6.5 以降で `./scripts/installer.ps1` を実行します。3DS は [専用の devkitARM 環境](docs/3ds.ja.md) で `./apps/3ds/build.ps1` を実行します。ほかの OS の依存は [CI 定義](https://github.com/DualinkHQ/Dualink/blob/main/.github/workflows/desktop.yml) を参照してください。[検証記録](docs/verification.md)、[3DSミラーリング](docs/viewer.ja.md)、[通信仕様](docs/wire.md)と[ライセンス](licenses)を同梱します。PC版と共通通信コードは[MIT](LICENSE)、3DS版は[GPLv2のみ](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/LICENSING.md)です。

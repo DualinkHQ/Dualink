@@ -12,7 +12,7 @@ Dualink는 **무료 오픈 소스 앱**입니다. 같은 네트워크에서 3DS�
 
 ## 시작하기
 
-1. 같은 로컬 네트워크에서 [Windows용 Dualink](docs/install.md)와 [3DS용 Dualink](apps/3ds/README.md)를 실행합니다.
+1. 같은 로컬 네트워크에서 [Windows용 Dualink](docs/install.md)와 [3DS용 Dualink](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/README.md)를 실행합니다.
 2. 3DS에서 **PC로 게임 보기**를 선택하고 HOME 메뉴에서 게임을 실행하세요. PC에서 3DS 미러링를 열면 페어링한 기기의 IP 주소가 자동으로 입력됩니다. 처음 연결할 때도 IP 주소만 입력하면 PIN 없이 시청할 수 있습니다. 게임 화면을 보려면 Luma3DS v13 이상과 3GX 로더가 필요합니다. PC에서 게임을 조작하려면 3DS의 Rosalina에서 InputRedirection을 켜고 뷰어에서 F8을 누르세요.
 3. **3DS로 PC 조작하기**. 양쪽에서 **PC 조작**을 선택합니다. 처음 연결할 때는 PC에 표시된 네 자리 PIN을 3DS에 입력하고 PC에서 연결을 승인합니다. 승인 후 선택한 화면의 공유가 시작됩니다. PC 입력과 오디오는 각각 허용할 수 있습니다. Ctrl+Shift+F12로 모든 세션을 중지합니다.
 4. NTR 및 Luma 통신은 암호화되지 않습니다. 신뢰할 수 있는 로컬 네트워크에서 사용하고 포트를 인터넷에 노출하지 마세요.
@@ -33,7 +33,7 @@ Windows 초기 설정에는 표시 언어, 자동 업데이트, 로그인 시 �
 
 3DS 홈의 **업데이트**에서 검증된 CIA나 3DSX를 설치할 수 있습니다. 업데이트 확인에 쓰는 시간은 연결된 PC와 동기화하거나 수동으로 조정할 수 있습니다. [업데이트 및 복구 안내](docs/updates.md)를 참고하세요.
 
-PC 설정 또는 3DS의 홈 화면과 설정에서 English, 日本語, 한국어, 简体中文, 繁體中文을 선택할 수 있습니다. 각 기기에 언어가 따로 저장됩니다. PC 홈에서는 방향 키와 Enter를 사용할 수 있습니다. 애니메이션 설정에서 움직이는 배경과 화면 전환을 끌 수 있습니다. [CJK 글꼴](licenses/Noto.txt)과 [글꼴 갱신 방법](apps/3ds/README.md#display-language)도 제공됩니다.
+PC 설정 또는 3DS의 홈 화면과 설정에서 English, 日本語, 한국어, 简体中文, 繁體中文을 선택할 수 있습니다. 각 기기에 언어가 따로 저장됩니다. PC 홈에서는 방향 키와 Enter를 사용할 수 있습니다. 애니메이션 설정에서 움직이는 배경과 화면 전환을 끌 수 있습니다. [CJK 글꼴](licenses/Noto.txt)과 [글꼴 갱신 방법](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/README.md#display-language)도 제공됩니다.
 
 ## 호환성
 
@@ -59,8 +59,8 @@ Windows x64에서는 PowerShell 7, Visual Studio Desktop C++, Windows SDK, Pytho
 ./scripts/package.ps1
 ```
 
-다른 데스크톱 OS에서는 `CMAKE_PREFIX_PATH`에 Qt 경로를 지정하고 `cmake --preset desktop`, `cmake --build --preset desktop`, `ctest --preset desktop`, `cmake --install out/pc`를 실행합니다. Linux에는 X11, Xtst, PulseAudio 개발 패키지가 필요합니다. [CI 설정](.github/workflows/desktop.yml)을 참고하세요. 3DS는 [별도의 devkitARM 환경](apps/3ds/README.md)에서 빌드합니다. Windows의 WSL 빌드에는 `./apps/3ds/build.ps1`을 사용합니다.
+다른 데스크톱 OS에서는 `CMAKE_PREFIX_PATH`에 Qt 경로를 지정하고 `cmake --preset desktop`, `cmake --build --preset desktop`, `ctest --preset desktop`, `cmake --install out/pc`를 실행합니다. Linux에는 X11, Xtst, PulseAudio 개발 패키지가 필요합니다. [CI 설정](https://github.com/DualinkHQ/Dualink/blob/main/.github/workflows/desktop.yml)을 참고하세요. 3DS는 [별도의 devkitARM 환경](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/README.md)에서 빌드합니다. Windows의 WSL 빌드에는 `./apps/3ds/build.ps1`을 사용합니다.
 
 [3DS 미러링](docs/viewer.md) · [3DS 검증](docs/3ds-verification.md) · [타사 라이선스](licenses)
 
-PC 앱과 공용 통신 코드는 [MIT](LICENSE), 3DS 앱은 [GPL-2.0-only](apps/3ds/LICENSING.md)입니다.
+PC 앱과 공용 통신 코드는 [MIT](LICENSE), 3DS 앱은 [GPL-2.0-only](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/LICENSING.md)입니다.

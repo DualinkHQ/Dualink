@@ -1,6 +1,6 @@
 # Dualink 3DS版
 
-[English](../apps/3ds/README.md) · [通信仕様](wire.md) · [GPLv2](../apps/3ds/LICENSE) · [適用範囲](../apps/3ds/LICENSING.md) · [第三者のライセンス](../apps/3ds/third_party/NOTICE.md)
+[English](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/README.md) · [通信仕様](wire.md) · [GPLv2](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/LICENSE) · [適用範囲](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/LICENSING.md) · [第三者のライセンス](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/third_party/NOTICE.md)
 
 「PCを操作する」からPCリモート、コントローラー、操作パネル、ファイル転送を利用できます。ゲームの画面をPCに表示するには「ゲームを映す」を選び、HOMEメニューからゲームを起動します。
 
@@ -20,7 +20,7 @@ PC版と3DS版を両方更新します。PC版の「PC リモート」で共有�
 
 ## 導入
 
-- 対応済みの環境で `Dualink.cia` を使うと、HOMEメニューから起動できます。どちらの形式も公式署名はありません。暫定タイトルID **000400000FD41B00** が他のソフトに使われていないか事前に確認してください。競合する場合は導入せず3DSXを使います。設定は [app.rsf](../apps/3ds/assets/app.rsf) にあります。
+- 対応済みの環境で `Dualink.cia` を使うと、HOMEメニューから起動できます。どちらの形式も公式署名はありません。暫定タイトルID **000400000FD41B00** が他のソフトに使われていないか事前に確認してください。競合する場合は導入せず3DSXを使います。設定は [app.rsf](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/assets/app.rsf) にあります。
 - Homebrew Launcherでは `Dualink.3dsx` を `sdmc:/3ds/Dualink/Dualink.3dsx` に置きます。起動環境によっては「ゲームを映す」を使えない場合があります。その場合はCIA版をお使いください。
 - 音声は利用者自身の環境でNDSPが利用できる場合に限ります。DSPコンポーネントなどのシステムデータは配布しません。音声初期化に失敗しても映像と操作は継続できます。
 
@@ -52,7 +52,7 @@ PC版と3DS版を両方更新します。PC版の「PC リモート」で共有�
 
 ## ペアリング情報と共有フォルダ
 
-SDの `sdmc:/3ds/Dualink/settings.bin` は設定と32バイトのペアリングキーを含みます。ハードウェア保護はないため、SDごと管理し、このファイルを公開しないでください。「登録解除」を2回押し、PC側でも許可を取り消してください。破損した場合は設定を退避して再ペアリングできます。
+SDの `sdmc:/3ds/Dualink/settings.bin` は設定と32バイトのペアリングキーを含みます。保存が中断したときは同じフォルダのファイルから復旧します。ハードウェア保護はないため、SDカードを管理し、`settings.bin`、`settings.new`、`settings.bak` は公開しないでください。「登録解除」を2回押し、PC側でも許可を取り消してください。破損した場合は設定を退避して再ペアリングできます。
 
 PCから見えるのは `sdmc:/3ds/Dualink/Files/` の直下です。認証済みPC専用のフォルダとして使います。FATにはシンボリックリンクがありません。予約名、パス区切り、同名上書き、256MiB超を拒否します。受信ファイルは共有範囲外で一時保存し、SHA-256一致後に確定します。電源断時は一時ファイルが残る場合があります。
 
@@ -75,6 +75,6 @@ bash tools/host-test.sh
 cd build && sha256sum -c SHA256SUMS
 ```
 
-Linux x86-64での生成にはPython 3.12以降、GNU make、glibc 2.39以降を使用します。ホスト統合テストにはGNU C++、サニタイザー、Python 3.13以降、PSK対応OpenSSLが必要です。依存バージョンは[英語版の一覧](../apps/3ds/README.md)と[CI](../.github/workflows/handheld.yml)で固定しています。
+Linux x86-64での生成にはPython 3.12以降、GNU make、glibc 2.39以降を使用します。ホスト統合テストにはGNU C++、サニタイザー、Python 3.13以降、PSK対応OpenSSLが必要です。依存バージョンは[英語版の一覧](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/README.md)と[CI](https://github.com/DualinkHQ/Dualink/blob/main/.github/workflows/handheld.yml)で固定しています。
 
 New系のみCスティック・ZL/ZRとMVDを利用状況に応じて有効にします。MVDは認証後にH.264映像が要求された時点で400×240の試験フレームを描画し、失敗時はJPEGへ再交渉します。Old系はJPEGのみです。音声は24kHz・16ビット・モノラルで、短いバッファを使います。実機性能や遅延の測定結果はまだありません。

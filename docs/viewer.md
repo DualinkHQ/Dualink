@@ -89,6 +89,4 @@ Use a Qt 6.8.3 development environment with Quick, Controls, Network, Multimedia
 
 One short Windows 11 x64 release-build sample used self-generated JPEG Q90, 400 × 240 and 320 × 240, loopback UDP, audio disabled, no physical console. A one-second receiver interval during the native demo test reported 30 top and 30 bottom frames/s and 13.30 Mb/s of UDP payload. Mean fragment assembly was 0.28 ms and decode plus rotation 1.42 ms. These measurements are illustrative and can vary between runs. Texture setup measures CPU time submitting a Qt texture and node, not GPU completion. The RS queue counter shows packets waiting for gaps. No network RTT or end-to-end latency is inferred.
 
-## Hardware checklist
-
-Record model, firmware, runtime version, title, LAN conditions and chosen settings for each test. Check both displays, rapid changes, orientation, touch corners and mixed DPI, frame loss, reconnection, input release, speaker output and recorded sync. Repeat with each advertised mode individually. Measure each display separately and record any fallback. A user has confirmed receiving game video from a physical 3DS. This report does not identify the active format, measure frame rate or confirm other combinations. Input, audio and per-model verification remain pending.
+[Hardware test plan](verification.md#recheck-on-hardware)
