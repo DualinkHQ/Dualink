@@ -46,17 +46,26 @@ void Hub::openDevices(){
     }
     if(!devices.isEmpty())
         loadDevice(qBound(0,prefs.value("consoles/selected",0).toInt(),int(devices.size())-1));
-    else storeDevice();
+    else {
+        watchPairing();
+        storeDevice();
+    }
 }
-void Hub::storeDevice(){
+void Hub::watchPairing(){
+    // Retire queued save and retry callbacks with the selected device.
+    pairingContext=std::make_unique<QObject>();
+    connect(host,&Host::keyChanged,pairingContext.get(),[this](const QByteArray &key){saveKey(key);});
+}
+void Hub::storeDevice(QSettings *destination){
     if(selected>=0&&selected<devices.size()){
         QVariantMap item=devices[selected].toMap();
         for(const auto &field:deviceFields)item[field]=data.value(field);
         devices[selected]=item;
     }
-    if(!devices.isEmpty()||prefs.contains("consoles/v1")){
-        prefs.setValue("consoles/v1",devices);
-        prefs.setValue("consoles/selected",selected);
+    auto &store=destination ? *destination : prefs;
+    if(!devices.isEmpty()||store.contains("consoles/v1")){
+        store.setValue("consoles/v1",devices);
+        store.setValue("consoles/selected",selected);
     }
     QVariantList summary;
     QStringList names;
@@ -75,7 +84,7 @@ void Hub::loadDevice(int index){
     auto item=devices.value(index).toMap();
     for(const auto &field:deviceFields)data[field]=item.value(field,initialDevice.value(field));
     data["switchScreens"]=data["input"]=data["audio"]=false;
-    data["video"]=true;
+    data["video"]=data["source"].toInt()>=0;
     capture(false);
     QByteArray key;
     if(index>=0){
@@ -96,6 +105,7 @@ void Hub::loadDevice(int index){
         h->stop();
         h->command("restore",QString::fromLatin1(key.toBase64()));
     },Qt::BlockingQueuedConnection);
+    watchPairing();
     storeDevice();
     files();
     sync();
@@ -141,13 +151,17 @@ void Hub::saveKey(const QByteArray &key){
             {"name",uniqueName(status["device"].toString())}};
         selected=int(devices.size())-1;
     }
+    // QSettings retains the first error. Each retry needs a fresh status.
+    QSettings pairingSettings;
+    storeDevice(&pairingSettings);
+    pairingSettings.sync();
     QSaveFile file(deviceFile());
-    auto blob=Native::protect(key,true,deviceAccount());
     bool saved=false;
-    if(!blob.isEmpty()&&file.open(QFile::WriteOnly)){
+    if(pairingSettings.status()==QSettings::NoError && QDir().mkpath(deviceDir) && file.open(QFile::WriteOnly)){
         file.setPermissions(QFile::ReadOwner|QFile::WriteOwner);
-        saved=file.write(blob)==blob.size()&&file.commit();
+        const auto blob=Native::protect(key,true,deviceAccount());
+        saved=!blob.isEmpty() && file.write(blob)==blob.size() && file.commit();
     }
     resources["saveFailed"]=!saved;
-    storeDevice();emit changed();
+    emit changed();
 }

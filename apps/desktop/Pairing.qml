@@ -97,6 +97,21 @@ ColumnLayout {
             }
         }
     }
+    ColumnLayout {
+        visible: !!Hub.info.saveFailed
+        Layout.fillWidth: true
+        Label {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            color: Theme.alert
+            text: Theme.t("Could not save pairing. Try again before switching devices or quitting Dualink.",
+                          "ペアリングを保存できませんでした。本体の切り替えや終了の前に、もう一度保存してください。")
+        }
+        CmdButton {
+            text: Theme.t("Try again","再試行")
+            onClicked: Hub.run("retrySave")
+        }
+    }
     Label {
         visible: !!Hub.live.detail
         Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.alert

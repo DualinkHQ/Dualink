@@ -20,7 +20,8 @@ Popup {
     onOpened: {
         net.invalid=false
         peer.text=Hub.cfg.ip
-        adapter.currentIndex=Hub.info.ips.indexOf(Hub.cfg.local)
+        const suggested=Hub.refreshNetworks()
+        adapter.currentIndex=Hub.info.ips.indexOf(suggested)
         modelChoice.currentIndex=Hub.cfg.model
     }
     function previewMenu(): void {

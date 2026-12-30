@@ -38,12 +38,19 @@ PageBody {
             Layout.minimumWidth: 0
             spacing: remotePage.shortPage ? 7 : 12
             Option { key: "source"; kind: "choice"; label: Theme.t("Screen to share","共有する画面"); choices: Hub.info.sources.map(s => Hub.info.review ? s.replace("Display", Theme.t("Display","ディスプレイ")) : s) }
+            Label {
+                visible: Hub.cfg.source < 0
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                color: Theme.alert
+                text: Theme.t("Choose a screen or window to resume sharing.","共有を再開する画面またはウィンドウを選んでください。")
+            }
             Option {
-                visible: Hub.info.screenCount > 1 && Hub.cfg.source < Hub.info.screenCount && !Hub.cfg.region
+                visible: Hub.info.screenCount > 1 && Hub.cfg.source >= 0 && Hub.cfg.source < Hub.info.screenCount && !Hub.cfg.region
                 key: "switchScreens"
                 label: Theme.t("Allow 3DS to switch monitors","3DSからモニター切替を許可")
             }
-            Option { key: "video"; enabled: !!Hub.live.active; label: Theme.t("Share picture","映像を共有") }
+            Option { key: "video"; enabled: !!Hub.live.active && Hub.cfg.source >= 0; label: Theme.t("Share picture","映像を共有") }
             Option { key: "lowLatency"; label: Theme.t("Low latency","低遅延モード"); objectName: "remoteLowLatency" }
             Label {
                 Layout.fillWidth: true

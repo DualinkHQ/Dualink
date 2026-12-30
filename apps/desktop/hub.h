@@ -10,6 +10,7 @@
 #include <QCapturableWindow>
 #include <QPointer>
 #include <QScreen>
+#include <memory>
 
 class Hub : public QObject {
     Q_OBJECT
@@ -30,6 +31,7 @@ public:
     Q_INVOKABLE void swapSlots(int a,int b);
     Q_INVOKABLE void setDefaultLabels(const QStringList &labels);
     Q_INVOKABLE void refresh();
+    Q_INVOKABLE QString refreshNetworks();
     Q_INVOKABLE void adjustView(int command);
     Q_INVOKABLE bool validAddress(const QString &address) const;
     Q_INVOKABLE bool addDevice(QString name,QString address);
@@ -42,11 +44,13 @@ signals:
     void panic();
     void gameRequested();
 private:
+    friend class DevicesTest;
     void sync();
     void capture(bool enable);
     void saveKey(const QByteArray &key);
+    void watchPairing();
     void openDevices();
-    void storeDevice();
+    void storeDevice(QSettings *destination=nullptr);
     void loadDevice(int index);
     QString deviceFile() const;
     QString deviceAccount() const;
@@ -58,6 +62,7 @@ private:
     QThread thread;
     dl::Mailbox mailbox;
     dl::Host *host;
+    std::unique_ptr<QObject> pairingContext;
     QMediaCaptureSession session;
     QScreenCapture screen;
     QWindowCapture window;
