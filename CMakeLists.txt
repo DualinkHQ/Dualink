@@ -22,7 +22,8 @@ if(NOT DUALINK_DEPS_ONLY)
     endif()
     add_subdirectory(libs/viewer)
     add_subdirectory(apps/desktop)
-    install(FILES LICENSE README.md README.ja.md DESTINATION .)
+    install(FILES LICENSE README.md README.ja.md README.ko.md README.zh-CN.md
+                  README.zh-TW.md README.fr.md DESTINATION .)
     install(DIRECTORY docs licenses DESTINATION .)
 endif()
 
