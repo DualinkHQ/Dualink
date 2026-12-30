@@ -79,7 +79,7 @@ Popup {
                         wrapMode: Text.Wrap
                         text: Hub.cfg.deviceMode > 0 ? Theme.t("Manual model for the viewer and controls.","ビューアと操作設定に選択した機種を表示します。")
                             : Theme.detected >= 0 ? Theme.t("Paired model · ","登録機種 · ")+Theme.models[Theme.model]
-                            : Theme.t("Preview · ","プレビュー · ")+Theme.models[Theme.model]+Theme.t(". Pair the handheld or choose a model for NTR.","。本体をペアリングするか、NTR用の機種を選びます。")
+                            : Theme.t("Preview · ","プレビュー · ")+Theme.models[Theme.model]
                         color: Theme.dim; font.pixelSize: 12
                     }
                     RowLayout {

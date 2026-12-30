@@ -341,6 +341,9 @@ private slots:
         QCOMPARE(pcm.state, Audible);
     }
     void movie() {
+        QCOMPARE(Movie::audioSamples(89'478), 143'164'800u);
+        QCOMPARE(Movie::audioSamples(89'479), 143'166'400u);
+        QCOMPARE(Movie::audioSamples(108'000), 172'800'000u);
         Movie recording;
         const auto filename = artifact("signal.avi");
         QVERIFY(recording.open(filename));
@@ -353,6 +356,12 @@ private slots:
             QVERIFY(recording.append(combine({pattern(0,i),pattern(1,i)}),signal));
         }
         QVERIFY(recording.finish());
+        QFile avi(filename);
+        QVERIFY(avi.open(QFile::ReadOnly));
+        const auto header = avi.read(512);
+        const auto audio = header.indexOf("auds");
+        QVERIFY(audio >= 0 && audio + 36 <= header.size());
+        QCOMPARE(qFromLittleEndian<quint32>(header.constData() + audio + 32), 48000u);
         Movie other;
         QVERIFY(!other.open(filename));
         QVERIFY(!other.open(artifact("missing/file.avi")));
@@ -427,8 +436,14 @@ private slots:
         QCOMPARE(active.size(), 12);
         QCOMPARE(active.at(0) & 1, 0);
         QCOMPARE(client.buttons.load() & 1u, 1u);
-        client.disconnectFromPeer();
+        client.setModern(true);
+        QVERIFY(!client.armed);
         QTRY_COMPARE_WITH_TIMEOUT(take(), released, 1200);
+        client.setArmed(true);
+        client.press(Qt::Key_Z, true);
+        QTRY_VERIFY(take().size() == 20 && !(lastReport[0] & 1));
+        client.disconnectFromPeer();
+        QTRY_COMPARE_WITH_TIMEOUT(take(), controls({}, true), 1200);
         QCOMPARE(client.buttons.load(), 0u);
     }
     void startScreen() {
@@ -522,7 +537,10 @@ ApplicationWindow {
             || !reservation.bind(QHostAddress::LocalHost, 8001, QAbstractSocket::DontShareAddress))
             QSKIP("The test ports are in use");
         reservation.close();
-        click(start);
+        mainField->setProperty("text", "192.168.4.11");
+        QVERIFY(QMetaObject::invokeMethod(page, "launchFromHome"));
+        QCOMPARE(mainField->property("text").toString(), "127.0.0.1");
+        QCOMPARE(page->property("peer").toString(), "127.0.0.1");
         QTRY_VERIFY(console.hasPendingConnections());
         auto *control = console.nextPendingConnection();
         QTRY_VERIFY(control->bytesAvailable() >= 168);
@@ -550,6 +568,81 @@ ApplicationWindow {
         QTRY_VERIFY(found || (found = updateSeen()));
         QVERIFY(!console.hasPendingConnections());
         QVERIFY(QMetaObject::invokeMethod(page, "stopAll"));
+    }
+    void mirrorSession() {
+        QUdpSocket origin;
+        QVERIFY(origin.bind(QHostAddress::LocalHost, 0));
+        const auto port = origin.localPort();
+        origin.close();
+        QQmlApplicationEngine engine;
+        engine.loadData(R"(
+import QtQuick
+import QtQuick.Controls.Basic
+import Dualink.Viewer
+ApplicationWindow {
+    width: 900; height: 680; visible: true
+    ViewerPage { anchors.fill: parent; objectName: "page" }
+}
+)");
+        QVERIFY(!engine.rootObjects().isEmpty());
+        auto *root = engine.rootObjects().front();
+        auto *page = root->findChild<QQuickItem *>("page");
+        auto *monitor = root->findChild<GameMonitor *>();
+        QVERIFY(page && monitor);
+        monitor->start({{"local","127.0.0.1"}, {"peer","127.0.0.1"}, {"port",port},
+                        {"request",false}, {"source",1}, {"monitor",false}});
+        QTRY_COMPARE(monitor->link(), int(Listening));
+        simulate(origin, port, 0, 0);
+        QTRY_VERIFY(page->property("streaming").toBool());
+        const auto folder = QUrl::fromLocalFile(tmp.path());
+        QVERIFY(monitor->save(folder, true));
+        const QString movie = monitor->filename();
+        QVERIFY(movie.endsWith(".avi"));
+        QVERIFY(page->setProperty("deviceModel", 4));
+        QVERIFY(page->setProperty("newModel", true));
+        QCOMPARE(monitor->movie(), 1);
+        QCOMPARE(monitor->link(), int(Live));
+        QVERIFY(QMetaObject::invokeMethod(page, "openSound"));
+        auto *source = root->findChild<QQuickItem *>("viewerAudioSource");
+        auto *apply = root->findChild<QQuickItem *>("applyAudioSource");
+        auto *hint = root->findChild<QQuickItem *>("viewerSoundHint");
+        auto *activeSource = root->findChild<QQuickItem *>("viewerCurrentSource");
+        QVERIFY(source && apply && hint && activeSource);
+        QTRY_VERIFY(source->isVisible());
+        QTRY_COMPARE(source->property("currentIndex").toInt(), 1);
+        QVERIFY(!activeSource->isVisible());
+        const auto wirelessSource = source->property("displayText").toString();
+        QVERIFY(!wirelessSource.isEmpty());
+        const auto wirelessHint = hint->property("text").toString();
+        QVERIFY(!wirelessHint.isEmpty());
+        source->setProperty("currentIndex", 0);
+        QVERIFY(QMetaObject::invokeMethod(source, "activated", Q_ARG(int, 0)));
+        QVERIFY(apply->isVisible() && !apply->isEnabled());
+        QVERIFY(activeSource->isVisible());
+        const auto currentText = activeSource->property("text").toString();
+        QVERIFY2(currentText.contains(wirelessSource), qPrintable(currentText + " / " + wirelessSource));
+        QCOMPARE(hint->property("text").toString(), wirelessHint);
+        QVERIFY(monitor->save(folder, false));
+        QVERIFY(monitor->filename().endsWith(".png"));
+        QVERIFY(monitor->save(folder, true));
+        QCOMPARE(monitor->filename(), movie);
+        QCOMPARE(monitor->movie(), 2);
+        QVERIFY(apply->isEnabled());
+        QTRY_COMPARE(monitor->link(), int(NoTraffic));
+        QTRY_VERIFY(!page->property("streaming").toBool());
+        QVERIFY(monitor->ready());
+        simulate(origin, port, 0, 1);
+        QTRY_VERIFY(page->property("streaming").toBool());
+        monitor->stop();
+        QVERIFY(hint->property("text").toString() != wirelessHint);
+        // A disconnected physical input cannot reuse another device's row.
+        QVERIFY(source->setProperty("selection", "00ffdead"));
+        monitor->refreshDevices();
+        QTRY_COMPARE(source->property("currentIndex").toInt(), -1);
+        QSignalSpy refreshed(monitor, &GameMonitor::sourcesChanged);
+        QVERIFY(QMetaObject::invokeMethod(page, "openSettings"));
+        QCOMPARE(refreshed.count(), 1);
+        QTRY_COMPARE(source->property("currentIndex").toInt(), -1);
     }
     void demo() {
         QQmlApplicationEngine engine;

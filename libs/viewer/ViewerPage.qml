@@ -39,7 +39,7 @@ Item {
     property bool hostActive: false
     property bool networkError: false
     property string targetAddress: ""
-    readonly property bool streaming: session.ready
+    readonly property bool streaming: session.link === 3
     property int selectedLayout: 0
     readonly property bool deviceSelected: layout.currentIndex === 5
     readonly property bool deviceReady: floating.visible ? standalone.deviceReady : stage.deviceReady
@@ -60,8 +60,8 @@ Item {
         if (session.link === 8)
             return label("Try JPEG Compat in Settings, then reconnect.", "設定の詳細で JPEG Compat を選び、再接続してください。")
         if (session.link === 4 || session.link === 5)
-            return label("Retrying. Check that NTR is running and the 3DS IP is correct.",
-                         "再接続中です。NTR の起動と 3DS の IP アドレスを確認してください。")
+            return label("Reconnecting… Check the 3DS IP address and make sure you chose “Play on PC” on the console.",
+                         "再接続中です。3DSで「ゲームを映す」を選んだか、IPアドレスが合っているか確認してください。")
         if (session.link === 3)
             return label("Live", "受信中")
         if (session.link === 1 || session.link === 2)
@@ -95,6 +95,10 @@ Item {
         if (peer !== value)
             addressEdited(value)
     }
+    function launchFromHome(): void {
+        startPanel.reset()
+        launch()
+    }
     function launch(): void {
         if (hostActive) {
             requestSwitch()
@@ -116,8 +120,7 @@ Item {
     }
     function openSettings(): void {
         session.arm(false)
-        if (!session.sources.length)
-            session.refreshDevices()
+        session.refreshDevices()
         options.open()
     }
     function openSound(): void {
@@ -238,7 +241,7 @@ Item {
             stopPlayback()
         networkError = false
     }
-    onNewModelChanged: if (running && !demo) stopPlayback()
+    onNewModelChanged: if (running && !demo) session.setModern(newModel)
     Component.onCompleted: targetAddress = peer
     onDeviceModelChanged: if (session.armed) session.arm(false)
     onVisibleChanged: if (!visible && session.armed) session.arm(false)

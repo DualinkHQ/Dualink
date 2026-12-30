@@ -36,12 +36,12 @@ QImage combine(const Images &images) {
 }
 
 QByteArray Movie::header() const {
-    constexpr quint32 w = 400, h = 480, fps = 30, rate = 48000, bytes = w * h * 3;
+    constexpr quint32 w = 400, h = 480, rate = sampleRate, bytes = w * h * 3;
     const auto main = words({1000000 / fps, bytes * fps + rate * 4, 0, 0x110, frames,
                              0, 2, bytes, w, h, 0, 0, 0, 0});
     const auto video = "vidsMJPG" + words({0, 0, 0, 1, fps, 0, frames, bytes, 0xffffffffu, 0, 0, w | (h << 16)});
     const auto bitmap = words({40, w, h, 1 | (24 << 16)}) + "MJPG" + words({bytes, 0, 0, 0, 0});
-    const auto audio = "auds" + words({0, 0, 0, 0, 4, 4 * rate, 0, frames * rate / fps,
+    const auto audio = "auds" + words({0, 0, 0, 0, 4, 4 * rate, 0, audioSamples(frames),
                                       audioBytes, 0xffffffffu, 4, 0, 0});
     const auto format = words({1 | (2 << 16), rate, rate * 4, 4 | (16 << 16)});
     const auto hdrl = block("LIST", "hdrl" + block("avih", main)

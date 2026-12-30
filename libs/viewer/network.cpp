@@ -81,6 +81,12 @@ void Receiver::setBindings(const Bindings &replacement) {
     mapping = replacement;
 }
 
+void Receiver::setModern(bool modern) {
+    disarm();
+    QMutexLocker lock(&guard);
+    config.modern = modern;
+}
+
 void Receiver::control(int id, bool down) {
     if (!validControl(id)) return;
     QMutexLocker lock(&guard);
@@ -201,10 +207,12 @@ void Receiver::run() {
         issue();
     });
     QObject::connect(&control, &QTcpSocket::readyRead, &control, [&] { control.readAll(); });
+    // Release held controls using the same report format that pressed them.
+    bool lastModern = false;
     auto neutral = [&] {
         if (lumaReady)
             for (int i = 0; i < 3; ++i)
-                luma.writeDatagram(controls({}, config.modern), config.peer, 4950);
+                luma.writeDatagram(controls({}, lastModern), config.peer, 4950);
     };
     auto sendInput = [&] {
         if (releaseCount != releases) {
@@ -236,8 +244,9 @@ void Receiver::run() {
         pendingKeys.clear();
         pendingButtons = 0;
         pendingTouch.reset();
-        buttons = activeButtons(in, config.modern);
-        const auto data = controls(in, config.modern);
+        lastModern = config.modern;
+        buttons = activeButtons(in, lastModern);
+        const auto data = controls(in, lastModern);
         if (luma.writeDatagram(data, config.peer, 4950) != data.size()) {
             inputFailed = true;
             lock.unlock();

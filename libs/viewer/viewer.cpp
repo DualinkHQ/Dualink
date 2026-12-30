@@ -7,7 +7,6 @@
 #include <QKeySequence>
 #include <QKeyEvent>
 #include <QMouseEvent>
-#include <QMediaDevices>
 #include <QNetworkInterface>
 #include <QQuickWindow>
 #include <QSGImageNode>
@@ -47,6 +46,7 @@ GameMonitor::GameMonitor(QObject *parent) : QObject(parent) {
         if (ok && padCodes.contains(pad)) bindings.pad[id] = pad;
     }
     receiver.setBindings(bindings);
+    connect(&mediaDevices, &QMediaDevices::audioInputsChanged, this, &GameMonitor::refreshDevices);
     connect(&poll, &QTimer::timeout, this, [this] {
         if (buttons() != previousButtons) {
             previousButtons = buttons();
@@ -152,6 +152,12 @@ void GameMonitor::setQuality(int quality, int mbps, bool automatic) {
     receiver.setQuality(quality, mbps, automatic);
 }
 
+void GameMonitor::setModern(bool modern) {
+    receiver.setModern(modern);
+    emit buttonsChanged();
+    emit stateChanged();
+}
+
 void GameMonitor::watchWindow(QObject *window) {
     if (qobject_cast<QQuickWindow *>(window)) window->installEventFilter(this);
 }
@@ -236,6 +242,12 @@ QStringList GameMonitor::sources() const {
     return result;
 }
 
+QStringList GameMonitor::sourceIds() const {
+    QStringList result;
+    for (const auto &d : devices) result << QString::fromLatin1(d.id().toHex());
+    return result;
+}
+
 QUrl GameMonitor::defaultFolder() const {
     return QUrl::fromLocalFile(QStandardPaths::writableLocation(QStandardPaths::MoviesLocation));
 }
@@ -259,9 +271,10 @@ void GameMonitor::start(const QVariantMap &p) {
     cfg.monitor = p.value("monitor").toBool();
     if (source >= 2) {
         cfg.line = true;
-        const auto requested = devices.value(source - 2);
+        const auto id = p.contains("sourceId") ? QByteArray::fromHex(p.value("sourceId").toByteArray())
+                                               : devices.value(source - 2).id();
         for (const auto &d : QMediaDevices::audioInputs())
-            if (!requested.isNull() && requested.id() == d.id()) cfg.audioDevice = d;
+            if (!id.isEmpty() && id == d.id()) cfg.audioDevice = d;
     }
     receiver.connectTo(cfg);
     renderNs = -1;
@@ -292,6 +305,7 @@ QImage GameMonitor::image(int panel) const { return receiver.frames()[panel == 1
 bool GameMonitor::save(const QUrl &folder, bool movie) {
     if (movie && receiver.movie.status == 1) {
         receiver.movie.end();
+        lastName = QFileInfo(receiver.movie.filename()).fileName();
         emit stateChanged();
         return receiver.movie.status != 3;
     }

@@ -82,6 +82,8 @@ ApplicationWindow {
     palette.mid: Theme.rule
     property int page: 0
     readonly property bool waiting: !!Hub.live.state && Hub.live.state !== "idle" && Hub.live.state !== "error"
+    readonly property bool watchViewer: viewer.running || gameDelay.running || resumeGame
+    onWatchViewerChanged: Hub.run("watchViewer", watchViewer ? "on" : "off")
     property bool resumeGame: false
     property bool startPair: false
     property bool connectingForFiles: false
@@ -117,7 +119,7 @@ ApplicationWindow {
     }
     function play(): void {
         root.go(1)
-        if (!viewer.running) Qt.callLater(viewer.launch)
+        if (!viewer.running) Qt.callLater(viewer.launchFromHome)
     }
     function remote(pair: bool): void {
         root.go(2)
@@ -133,7 +135,8 @@ ApplicationWindow {
     function readyToLaunch(): void {
         if (!root.resumeGame || root.waiting) return
         root.resumeGame=false
-        root.play()
+        root.go(1)
+        if (!viewer.running) Qt.callLater(viewer.launch)
     }
     function stop(): void {
         root.resumeGame=false
@@ -261,10 +264,7 @@ ApplicationWindow {
     Timer {
         id: gameDelay
         interval: 4000
-        onTriggered: {
-            root.resumeGame=true
-            root.readyToLaunch()
-        }
+        onTriggered: if (!root.waiting) root.play()
     }
     Shortcut { sequence: "Ctrl+Shift+F12"; context: Qt.ApplicationShortcut; onActivated: root.stop() }
     Connections {
@@ -275,7 +275,7 @@ ApplicationWindow {
                 if (!root.visible) DesktopService.restore()
                 root.go(2)
             }
-            if (root.connectingForFiles && Hub.live.active) root.go(5)
+            if (root.connectingForFiles && Hub.live.active && !Hub.info.saveFailed) root.go(5)
             if (Hub.live.state === "idle" && root.page === 2 && !change.visible)
                 root.connectingForFiles=false
             root.readyToLaunch()
@@ -335,7 +335,7 @@ ApplicationWindow {
                 onAddressEdited: address => Hub.set("ip",address)
                 onEditNetwork: network.open()
                 localIp: Hub.cfg.local
-                newModel: Theme.model >= 3 && (Hub.cfg.model === 1 || (Hub.cfg.model === 0 && (Theme.detected >= 3 || Hub.cfg.deviceMode > 0)))
+                newModel: Hub.cfg.model === 1 || (Hub.cfg.model === 0 && Theme.detected >= 3)
                 deviceModel: Theme.model
                 shellColor: Theme.shell
                 innerColor: Theme.inside
