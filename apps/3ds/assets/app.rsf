@@ -103,7 +103,7 @@ AccessControlInfo:
 SystemControlInfo:
   StackSize: 0x40000
   SaveDataSize: 0K
-  RemasterVersion: 6
+  RemasterVersion: 7
   Dependency:
     applicationmanager: 0x0004013000001502
     configuration: 0x0004013000001702
