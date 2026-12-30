@@ -93,7 +93,7 @@ Rectangle {
         Item { Layout.fillWidth: true }
         Label {
             visible: !bar.canStop || bar.width >= 860
-            text: Qt.formatDate(bar.now, Theme.language === 1 ? "MMM d" : "M/d")
+            text: Qt.formatDate(bar.now, Theme.language === 6 ? "dd/MM" : Theme.language === 1 ? "MMM d" : "M/d")
             color: Theme.dim
             font.pixelSize: 14
         }

@@ -6,7 +6,7 @@
 
 Dualink is **free and open source**. Watch both 3DS screens on your PC or use the handheld as a wireless touchpad and controller. Connect both devices to the same trusted network.
 
-[Download Dualink](https://dualink.riyo.me/download/) for Windows x64 and your homebrew-ready 3DS. Choose the CIA for the HOME Menu or the 3DSX for Homebrew Launcher. Windows setup opens in English on first use. Pick another language in **Language**, or select **System** to follow Windows.
+[Download Dualink](https://dualink.riyo.me/download/) for Windows x64 and your homebrew-ready 3DS. Choose the CIA for the HOME Menu or the 3DSX for Homebrew Launcher. The Windows installer defaults to English. Dualink opens in the language you choose during installation. Select **System** under **Language** to follow Windows.
 
 ## First connection
 
@@ -34,7 +34,7 @@ Update both apps. Choose the display before connecting. Sharing starts on an aut
 
 ## Language and motion
 
-Choose **Settings → Language** on the PC, or **Language** on the 3DS home screen or Settings tab. Each device remembers its own choice of English, 日本語, 한국어, 简体中文 or 繁體中文. The handheld uses its system language on first launch and falls back to English.
+Choose **Settings → Language** on the PC, or **Language** on the 3DS home screen or Settings tab. Each device remembers its own choice of English, 日本語, 한국어, 简体中文, 繁體中文 or Français. The handheld uses its system language on first launch and falls back to English.
 
 On the PC, use the arrow keys and Enter to navigate the HOME Menu. Turn off **Settings → Animations** to stop the moving sky and transitions. A small [fallback font](licenses/Noto.txt) is bundled for systems without CJK fonts. To refresh the subset after editing translations, use `python scripts/ui-font.py path/to/NotoSansCJKjp-Regular.otf` with fonttools 4.65.0 and the [same pinned font as the handheld](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/README.md#display-language).
 

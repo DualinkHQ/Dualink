@@ -72,7 +72,7 @@ int main(int argc,char **argv){
         return 0;
     }
     if(index<0 && args.contains("--setup")){
-        const QStringList languages={"en","ja","ko","zh","tw"};
+        const QStringList languages={"en","ja","ko","zh","tw","fr"};
         for(const auto &arg:args)if(arg.startsWith("--lang=")){
             int lang=languages.indexOf(arg.mid(7));
             if(lang>=0 && !QSettings().contains("language"))QSettings().setValue("language",lang+1);

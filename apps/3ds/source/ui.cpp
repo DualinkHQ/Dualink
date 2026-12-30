@@ -64,12 +64,14 @@ void handheld(float x,float y,float scale,u32 tone) {
     }
 }
 std::string number(int n) { return std::to_string(n); }
-std::string sizeText(u32 bytes) {
+std::string sizeText(u32 bytes,bool french) {
+    if (bytes<1024) return std::to_string(bytes)+(french?" o":" B");
+    if (bytes<1048576) return std::to_string(bytes/1024)+(french?" Kio":" KiB");
     char tmp[48];
-    if (bytes<1024) snprintf(tmp,sizeof tmp,"%lu B",(unsigned long)bytes);
-    else if (bytes<1048576) snprintf(tmp,sizeof tmp,"%lu KiB",(unsigned long)(bytes/1024));
-    else snprintf(tmp,sizeof tmp,"%.1f MiB",bytes/1048576.);
-    return tmp;
+    snprintf(tmp,sizeof tmp,"%.1f %s",bytes/1048576.,french?"Mio":"MiB");
+    std::string result=tmp;
+    if (french) std::replace(result.begin(),result.end(),'.',',');
+    return result;
 }
 }
 void App::button(int x,int y,int w,int h,Action action,std::string caption,int value,bool high) {
@@ -97,8 +99,8 @@ void App::compose() {
     }
     if (choosingLanguage) {
         for (int i=0;i<languageCount;++i)
-            button(16,6+i*38,288,33,Action::SetLanguage,languageNames[i],i,i==int(pref.language));
-        button(16,199,288,35,Action::Back,tr(word::back));
+            button(16,6+i*33,288,29,Action::SetLanguage,languageNames[i],i,i==int(pref.language));
+        button(16,6+languageCount*33,288,30,Action::Back,tr(word::back));
         return;
     }
     if (ntr.active()) {
@@ -230,7 +232,8 @@ void App::label(const std::string &s,float x,float y,float maxWidth,float scale,
             font=nullptr;
             break;
         }
-        wide=true;
+        // Enlarge CJK text without changing the size of accented Latin labels.
+        if (code>=0x2e80) wide=true;
         i+=length;
     }
     if (font && wide) scale*=1.22f;
@@ -326,6 +329,8 @@ void App::render() {
     C2D_TextBufClear(text);
     C2D_TargetClear(top,night);
     C2D_SceneBegin(top);
+    const bool french=pref.language==Language::French;
+    const char *percent=french?" %":"%";
     const bool playing=!choosingLanguage && !ntr.active() && online && pref.video && media.draw(now);
     if (!playing) {
         rect(0,43,400,1,tile);
@@ -355,7 +360,7 @@ void App::render() {
             if(state==U::Downloading) {
                 rect(41,151,318,7,tile);
                 rect(41,151,3.18f*updater.percent(),7,aqua);
-                label(number(updater.percent())+"%",200,182,120,.46f,ink,true);
+                label(number(updater.percent())+percent,200,182,120,.46f,ink,true);
             } else if(state==U::Ready || state==U::Installed) {
                 label("v"+updater.version(),200,154,340,.61f,ink,true);
             } else if(state==U::InstallFailed && updater.error()) {
@@ -445,10 +450,10 @@ void App::render() {
             label(tr(!viewReady?word::upgrade:word::shareVideo),160,152,294,.5f,ink,true);
         } else {
             const std::string name=view[0] ? "PC   "+number(view[0])+" / "+number(view[1]) : tr(word::window);
-            label(name+"     "+number(view[2]/10)+"."+number(view[2]%10)+"×",160,62,176,.55f,mint,true);
+            label(name+"     "+number(view[2]/10)+(french?",":".")+number(view[2]%10)+"×",160,62,176,.55f,mint,true);
             label(tr(word::moveView),55,188,94,.4f,soft,true);
             if (view[1]>1 && !(view[3]&4)) label(tr(word::allowSwitch),160,223,302,.39f,aqua,true);
-            else label("X  "+number(view[4])+"%      Y  "+number(view[5])+"%",160,223,296,.44f,soft,true);
+            else label("X  "+number(view[4])+percent+"      Y  "+number(view[5])+percent,160,223,296,.44f,soft,true);
         }
     } else if (online && tab==Tab::Pad) {
         roundBox(6,44,254,141,10,pointing?tile:screen);
@@ -464,13 +469,13 @@ void App::render() {
         const auto &list=fromSD?storage.sdFiles:storage.pcFiles;
         if (storage.busy()) {
             label(storage.current.name,160,75,306,.49f,ink,true);
-            label(sizeText(storage.progress)+"  /  "+sizeText(storage.current.size),160,108,306,.47f,aqua,true);
+            label(sizeText(storage.progress,french)+"  /  "+sizeText(storage.current.size,french),160,108,306,.47f,aqua,true);
             rect(10,133,300,6,tile);
             if (storage.current.size) rect(10,133,300.f*storage.progress/storage.current.size,6,mint);
         } else if (!list.empty()) {
             const auto &item=list[fileIndex];
             label(item.name,160,105,209,.44f,ink,true);
-            label(sizeText(item.size)+"      "+number(fileIndex+1)+" / "+number(list.size()),160,131,209,.4f,soft,true);
+            label(sizeText(item.size,french)+"      "+number(fileIndex+1)+" / "+number(list.size()),160,131,209,.4f,soft,true);
         } else label(tr(storage.loading?word::files[1]:word::empty),160,115,300,.45f,soft,true);
         label(tr(word::files[int(storage.status)]),160,163,305,.44f,aqua,true);
     }

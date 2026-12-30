@@ -2,49 +2,49 @@
 
 [English](README.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · **Français**
 
-[Site web](https://dualink.riyo.me/) · [Builds](https://github.com/DualinkHQ/Dualink/actions) · [Versions](https://github.com/DualinkHQ/Dualink/releases)
+[Site web](https://dualink.riyo.me/fr/) · [Builds](https://github.com/DualinkHQ/Dualink/actions) · [Versions](https://github.com/DualinkHQ/Dualink/releases)
 
 Dualink est **gratuit et open source**. Regardez les deux écrans de votre 3DS sur votre PC ou utilisez la console portable comme pavé tactile et manette sans fil. Connectez les deux appareils au même réseau de confiance.
 
-[Téléchargez Dualink](https://dualink.riyo.me/download/) pour Windows x64 et votre 3DS compatible avec les applications homebrew. Choisissez le fichier CIA pour le menu HOME ou le fichier 3DSX pour Homebrew Launcher. La configuration sous Windows s'ouvre en anglais lors de la première utilisation. Choisissez une autre langue dans **Language**, ou sélectionnez **System** pour suivre la langue de Windows.
+[Téléchargez Dualink](https://dualink.riyo.me/fr/download/) pour Windows x64 et votre 3DS compatible avec les applications homebrew. Choisissez le fichier CIA pour le menu HOME ou le fichier 3DSX pour Homebrew Launcher. Sous Windows, choisissez **Français** pendant l’installation. Dualink s’ouvrira en français. Pour utiliser la langue de Windows, choisissez **Système** sous **Langue**.
 
 ## Première connexion
 
 1. Ouvrez [Dualink sur Windows](docs/install.md) et [Dualink sur votre console](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/README.md). Veillez à ce que les deux appareils soient sur le même réseau local (LAN) de confiance.
-2. Sur la 3DS, choisissez **Play on PC**. Lancez votre jeu depuis le menu HOME, puis choisissez **3DS Mirroring** sur le PC. Dualink remplit automatiquement l'adresse IP d'une console déjà associée. Vous pouvez aussi saisir l'adresse IP sans code PIN. La diffusion nécessite Luma3DS v13 ou une version ultérieure avec le chargeur 3GX. Pour contrôler le jeu depuis le PC, activez **InputRedirection** dans le menu Rosalina de la 3DS. Quand l'image apparaît, appuyez sur **F8** dans Dualink sur le PC.
-3. **Control PC** lance l'association ou attend un appareil déjà associé. Choisissez aussi **Control PC** sur la console. Saisissez le code PIN à quatre chiffres lors de la première utilisation et autorisez la console sur le PC. L'écran sélectionné est partagé automatiquement après validation. L'audio et le contrôle restent des autorisations distinctes. Ctrl+Shift+F12 arrête toutes les sessions.
-4. Quittez le plein écran avec Échap, F11 ou le bouton **Return** qui apparaît au mouvement de la souris. En mode **Device only**, faites glisser avec le clic droit pour déplacer la fenêtre et utilisez la molette pour la redimensionner.
+2. Sur la 3DS, choisissez **Afficher sur PC**. Lancez votre jeu depuis le menu HOME, puis choisissez **Diffusion 3DS** sur le PC. Dualink remplit automatiquement l'adresse IP d'une console déjà associée. Vous pouvez aussi saisir l'adresse IP sans code PIN. La diffusion nécessite Luma3DS v13 ou une version ultérieure avec le chargeur 3GX. Pour contrôler le jeu depuis le PC, activez **InputRedirection** dans le menu Rosalina de la 3DS. Quand l'image apparaît, appuyez sur **F8** dans Dualink sur le PC.
+3. **Contrôler le PC** lance l'association ou attend un appareil déjà associé. Choisissez aussi **Contrôler le PC** sur la console. Saisissez le code PIN à quatre chiffres lors de la première utilisation et autorisez la console sur le PC. L'écran sélectionné est partagé automatiquement après validation. L'audio et le contrôle restent des autorisations distinctes. Ctrl+Shift+F12 arrête toutes les sessions.
+4. Quittez le plein écran avec Échap, F11 ou le bouton **Retour** qui apparaît au mouvement de la souris. En mode **Console seule**, faites glisser avec le clic droit pour déplacer la fenêtre et utilisez la molette pour la redimensionner.
 5. Le trafic NTR et Luma n'est pas chiffré. N'exposez pas ces services sur Internet.
 
 ## Affichage des écrans de la 3DS et commandes
 
-Dans **3DS Mirroring**, choisissez **3D device**. La [vue console](docs/console.md) affiche les deux écrans en direct sur l'un des six modèles orientables. Réglez les couleurs de la coque et l'angle d'ouverture. Avec **Device only**, seule la console apparaît sur un fond transparent. Dans **Controller**, cliquez sur un bouton de la console pour lui attribuer une commande sur le PC. Installez la même version de Dualink sur les deux appareils pour détecter l'ouverture et la fermeture du clapet.
+Dans **Diffusion 3DS**, choisissez **Console 3D**. La [vue console](docs/console.md) affiche les deux écrans en direct sur l'un des six modèles orientables. Réglez les couleurs de la coque et l'angle d'ouverture. Avec **Console seule**, seule la console apparaît sur un fond transparent. Dans **Manette**, cliquez sur un bouton de la console pour lui attribuer une commande sur le PC. Installez la même version de Dualink sur les deux appareils pour détecter l'ouverture et la fermeture du clapet.
 
-**PC remote → Low latency** est activé par défaut. Ce mode vise jusqu'à 60 fps en adaptant la compression et le niveau de détail sur le PC. Pendant le partage, comparez les cadences d'envoi et de décodage. Le temps d'aller-retour d'une image inclut l'encodage, le transport, le décodage et la réponse, sans le rafraîchissement de l'écran. Désactivez **Low latency** pour régler les limites manuellement. Les débits réels dépendent de la capture, du Wi-Fi et des performances de la console.
+**PC à distance → Faible latence** est activé par défaut. Ce mode vise jusqu'à 60 fps en adaptant la compression et le niveau de détail sur le PC. Pendant le partage, comparez les cadences d'envoi et de décodage. Le temps d'aller-retour d'une image inclut l'encodage, le transport, le décodage et la réponse, sans le rafraîchissement de l'écran. Désactivez **Faible latence** pour régler les limites manuellement. Les débits réels dépendent de la capture, du Wi-Fi et des performances de la console.
 
-Modifiez les deux pages de raccourcis dans **Action panel**. Dans **Files**, choisissez un dossier sur le PC, connectez une console et faites glisser des fichiers entre les deux listes ou utilisez le bouton de transfert directionnel. Le dossier PC peut être changé sans reconnexion. Seuls les éléments situés directement dans ce dossier sont partagés.
+Modifiez les deux pages de raccourcis dans **Raccourcis**. Dans **Fichiers**, choisissez un dossier sur le PC, connectez une console et faites glisser des fichiers entre les deux listes ou utilisez le bouton de transfert directionnel. Le dossier PC peut être changé sans reconnexion. Seuls les éléments situés directement dans ce dossier sont partagés.
 
 ## Mises à jour et configuration Windows
 
 Après l'installation, choisissez la langue, les mises à jour automatiques, le lancement à l'ouverture de session, le raccourci sur le bureau et la réduction dans la zone de notification.
 
-Si vous activez **Close to system tray**, la session reste active quand vous fermez la fenêtre. Les mises à jour automatiques se téléchargent en arrière-plan et s'installent lorsque vous quittez Dualink. Pour quitter l'application, faites un clic droit sur son icône dans la zone de notification et choisissez **Quit**.
+Si vous activez **Réduire dans la zone de notification à la fermeture**, la session reste active quand vous fermez la fenêtre. Les mises à jour automatiques se téléchargent en arrière-plan et s'installent lorsque vous quittez Dualink. Pour quitter l'application, faites un clic droit sur son icône dans la zone de notification et choisissez **Quitter**.
 
-La 3DS recherche les mises à jour depuis l'écran d'accueil de Dualink. Choisissez **Updates → Install update** pour mettre à jour la version CIA ou remplacer le fichier 3DSX. Consultez les [instructions de mise à jour](docs/updates.md).
+La 3DS recherche les mises à jour depuis l'écran d'accueil de Dualink. Choisissez **Mises à jour → Installer la mise à jour** pour mettre à jour la version CIA ou remplacer le fichier 3DSX. Consultez les [instructions de mise à jour](docs/updates.md).
 
 ## Affichage à distance du PC
 
-Mettez à jour les deux applications. Choisissez l'écran avant de vous connecter. Le partage démarre dès qu'une connexion à distance au PC est autorisée. Désactivez **Share picture** pour mettre l'image en pause pendant la session. Sur la 3DS, utilisez **View** pour ajuster, remplir, zoomer, suivre le curseur ou déplacer la vue. Pour utiliser les boutons d'écran précédent et suivant, activez **Allow 3DS to switch monitors** sur le PC. Le changement est limité aux écrans entiers pour la session en cours. Si le contrôle du PC est autorisé sans restriction d'application, le curseur se déplace au centre du nouvel écran.
+Mettez à jour les deux applications. Choisissez l'écran avant de vous connecter. Le partage démarre dès qu'une connexion à distance au PC est autorisée. Désactivez **Partager l’image** pour mettre l'image en pause pendant la session. Sur la 3DS, utilisez **Vue** pour ajuster, remplir, zoomer, suivre le curseur ou déplacer la vue. Pour utiliser les boutons d'écran précédent et suivant, activez **Autoriser la 3DS à changer d’écran** sur le PC. Le changement est limité aux écrans entiers pour la session en cours. Si le contrôle du PC est autorisé sans restriction d'application, le curseur se déplace au centre du nouvel écran.
 
 ## Langue et animations
 
-Choisissez **Settings → Language** sur le PC, ou **Language** sur l'écran d'accueil de la 3DS ou dans l'onglet **Settings**. Chaque appareil garde en mémoire son propre choix parmi English, 日本語, 한국어, 简体中文 ou 繁體中文. La console portable utilise la langue du système au premier démarrage, ou l'anglais si elle n'est pas prise en charge.
+Choisissez **Paramètres → Langue** sur le PC, ou **Langue** sur l'écran d'accueil de la 3DS ou dans l'onglet **Paramètres**. Chaque appareil garde en mémoire son propre choix parmi English, 日本語, 한국어, 简体中文, 繁體中文 ou Français. La console portable utilise la langue du système au premier démarrage, ou l'anglais si elle n'est pas prise en charge.
 
-Sur le PC, utilisez les flèches directionnelles et Entrée pour naviguer dans le menu HOME. Désactivez **Settings → Animations** pour arrêter le mouvement du ciel et les transitions. Une petite [police de secours](licenses/Noto.txt) est incluse pour les systèmes sans police CJK. Pour actualiser le sous-ensemble de caractères après avoir modifié les traductions, utilisez `python scripts/ui-font.py path/to/NotoSansCJKjp-Regular.otf` avec fonttools 4.65.0 et la [même version figée de la police que sur la console portable](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/README.md#display-language).
+Sur le PC, utilisez les flèches directionnelles et Entrée pour naviguer dans le menu HOME. Désactivez **Paramètres → Animations** pour arrêter le mouvement du ciel et les transitions. Une petite [police de secours](licenses/Noto.txt) est incluse pour les systèmes sans police CJK. Pour actualiser le sous-ensemble de caractères après avoir modifié les traductions, utilisez `python scripts/ui-font.py path/to/NotoSansCJKjp-Regular.otf` avec fonttools 4.65.0 et la [même version figée de la police que sur la console portable](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/README.md#display-language).
 
 ## Plusieurs appareils
 
-Utilisez **Add device** sur l'écran Home pour chaque console supplémentaire. Associez-la avec un PIN ou enregistrez une IP pour l'affichage uniquement. Sélectionnez l'appareil avant de vous reconnecter. **Manage** permet de renommer ou de supprimer cette console. Changer d'appareil met fin à la session en cours après confirmation et désactive le contrôle et le partage. Les clés d'association, les adresses, les couleurs de coque et les dossiers partagés sont conservés par appareil.
+Utilisez **Ajouter un appareil** sur l’écran d’accueil pour chaque console supplémentaire. Associez-la avec un PIN ou enregistrez une IP pour l'affichage uniquement. Sélectionnez l'appareil avant de vous reconnecter. **Gérer** permet de renommer ou de supprimer cette console. Changer d'appareil met fin à la session en cours après confirmation et désactive le contrôle et le partage. Les clés d'association, les adresses, les couleurs de coque et les dossiers partagés sont conservés par appareil.
 
 ## Compatibilité
 
@@ -74,6 +74,6 @@ Sur les autres systèmes de bureau, définissez `CMAKE_PREFIX_PATH` sur le préf
 
 Pour compiler sous WSL, exécutez `./apps/3ds/build.ps1`. Vous pouvez aussi suivre les instructions relatives au conteneur dans le [guide de la console](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/README.md).
 
-[3DS Mirroring](docs/viewer.md) · [Résultats des tests](docs/verification.md) · [Protocole réseau](docs/wire.md) · [Tests sur console](docs/3ds-verification.md)
+[Diffusion 3DS](docs/viewer.md) · [Résultats des tests](docs/verification.md) · [Protocole réseau](docs/wire.md) · [Tests sur console](docs/3ds-verification.md)
 
 L'application de bureau et le protocole partagé sont sous licence [MIT](LICENSE). L'application pour la console portable est sous licence [GPL-2.0-only](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/LICENSING.md). Les conditions de licence des composants tiers figurent dans le dossier [licenses](licenses) et dans les [mentions légales de la console portable](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/third_party/NOTICE.md).

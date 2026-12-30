@@ -98,7 +98,7 @@ with tempfile.TemporaryDirectory(dir=root) as temporary:
     font = ui_font.font.read_bytes()
     ui_font.verify(font)
     check(font in code and font in binary, "Missing embedded UI font")
-    for name in ("日本語", "한국어", "简体中文", "繁體中文"):
+    for name in ("日本語", "한국어", "简体中文", "繁體中文", "Français"):
         check(name.encode("utf-8") in code and name.encode("utf-8") in binary, "Language missing: " + name)
     payloads = sorted(Path("assets/ntr").glob("ntr.hr.*.bin"))
     check(len(payloads) == 7, "Expected seven NTR-HR payloads")

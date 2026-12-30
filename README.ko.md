@@ -6,7 +6,7 @@
 
 Dualink는 **무료 오픈 소스 앱**입니다. 같은 네트워크에서 3DS의 두 화면을 PC로 보거나 3DS를 무선 터치패드와 컨트롤러로 사용할 수 있습니다. Nintendo와는 독립적인 프로젝트입니다.
 
-[다운로드 페이지](https://dualink.riyo.me/ko/download/)에서 Windows x64용 설치 파일과 3DS용 파일을 받으세요. HOME 메뉴에서 실행하려면 CIA를, Homebrew Launcher를 사용한다면 3DSX를 선택하세요. Windows에서 처음 실행하면 영어로 설정 화면이 열립니다. **Language → 한국어**를 선택하세요.
+[다운로드 페이지](https://dualink.riyo.me/ko/download/)에서 Windows x64용 설치 파일과 3DS용 파일을 받으세요. HOME 메뉴에서 실행하려면 CIA를, Homebrew Launcher를 사용한다면 3DSX를 선택하세요. Windows 설치 프로그램에서 **한국어**를 선택하면 초기 설정 화면도 한국어로 열립니다.
 
 [검증 기록](docs/verification.md) · [통신 규격](docs/wire.md)
 
@@ -33,7 +33,7 @@ Windows 초기 설정에는 표시 언어, 자동 업데이트, 로그인 시 �
 
 3DS 홈의 **업데이트**에서 검증된 CIA나 3DSX를 설치할 수 있습니다. 업데이트 확인에 쓰는 시간은 연결된 PC와 동기화하거나 수동으로 조정할 수 있습니다. [업데이트 및 복구 안내](docs/updates.md)를 참고하세요.
 
-PC 설정 또는 3DS의 홈 화면과 설정에서 English, 日本語, 한국어, 简体中文, 繁體中文을 선택할 수 있습니다. 각 기기에 언어가 따로 저장됩니다. PC 홈에서는 방향 키와 Enter를 사용할 수 있습니다. 애니메이션 설정에서 움직이는 배경과 화면 전환을 끌 수 있습니다. [CJK 글꼴](licenses/Noto.txt)과 [글꼴 갱신 방법](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/README.md#display-language)도 제공됩니다.
+PC 설정 또는 3DS의 홈 화면과 설정에서 English, 日本語, 한국어, 简体中文, 繁體中文, Français를 선택할 수 있습니다. 각 기기에 언어가 따로 저장됩니다. PC 홈에서는 방향 키와 Enter를 사용할 수 있습니다. 애니메이션 설정에서 움직이는 배경과 화면 전환을 끌 수 있습니다. [CJK 글꼴](licenses/Noto.txt)과 [글꼴 갱신 방법](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/README.md#display-language)도 제공됩니다.
 
 ## 호환성
 

@@ -38,7 +38,7 @@ Locally, the official SDK layers were checked against their SHA-256 digests and 
 ## Hardware handoff
 
 1. Record the exact console, launch method, homebrew environment, host OS, AP band and signal strength. If the CIA ID is already installed by another app, use 3DSX. A check against published Universal-DB metadata found no matching ID, but many entries omit it.
-2. With PC permissions off, pair over a private LAN, disconnect and reconnect. Confirm a revoked key cannot resume. Test the letter keys, Japanese input if supported, long press, drag, scroll and release against a blank text editor. Check all five language options, switch back with B, and confirm the saved selection after a restart.
+2. With PC permissions off, pair over a private LAN, disconnect and reconnect. Confirm a revoked key cannot resume. Test the letter keys, Japanese input if supported, long press, drag, scroll and release against a blank text editor. Check all six language options, switch back with B, and confirm the saved selection after a restart.
 3. On Old, confirm no MVD or extra controls. On New, check extra controls, test the 400×240 probe, hardware colors, screen orientation and fallback after a decode failure. Verify NDSP initialization with and without the user's own DSP component. Measure audio gaps and drift.
 4. Repeat through HOME, lid, network loss, cancellation and SD free-space failure. Verify responsive input and release during transfers. Do not infer one-way latency from ping times.
 5. With desktop lid sync enabled, check the initial state, closure, wake and reconnect on a hinged model. Confirm the flat 2DS reports only sleep/wake. Check HOME and Wi-Fi loss separately. Compare physical observations to the desktop state and record any missed packets.

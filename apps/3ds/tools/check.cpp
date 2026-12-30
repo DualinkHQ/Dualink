@@ -34,6 +34,12 @@ int main() {
     static_assert(storedLanguage(8,0)==Language::English);
     static_assert(storedLanguage(9,0)==Language::Japanese);
     static_assert(storedLanguage(9,255)==Language::Japanese);
+    static_assert(storedLanguage(8,4)==Language::Traditional);
+    static_assert(storedLanguage(8,5)==Language::French);
+    static_assert(storedLanguage(8,6)==Language::English);
+    assert(std::string(languageNames[5])=="Français");
+    assert(std::string(word::playPC(Language::French))=="Afficher sur PC");
+    assert(std::string(word::tabs[3](Language::French))=="Paramètres");
     for (int i=0;i<languageCount;++i) {
         const auto language=static_cast<Language>(i);
         assert(storedLanguage(14+(i==1),i)==language);

@@ -16,7 +16,7 @@ The **View** tab adjusts the PC image while sharing. Use Fit for the full deskto
 
 ## Display language
 
-On first launch, Dualink uses the system language when supported. Choose **Language** on the home screen or in **Settings** to switch between English, 日本語, 한국어, 简体中文 and 繁體中文. The selection is stored on the SD card independently of the PC. B closes the list without changing the selection. The system keyboard still uses the console's regional input methods.
+On first launch, Dualink uses the system language when supported. Choose **Language** on the home screen or in **Settings** to switch between English, 日本語, 한국어, 简体中文, 繁體中文 and Français. The selection is stored on the SD card independently of the PC. B closes the list without changing the selection. The system keyboard still uses the console's regional input methods.
 
 The app embeds a [Noto Sans CJK subset](third_party/NOTICE.md) in both formats. To rebuild it after editing the translations, download [NotoSansCJKjp-Regular.otf](https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/OTF/Japanese/NotoSansCJKjp-Regular.otf) and run `python3 tools/ui_font.py path/to/NotoSansCJKjp-Regular.otf` with mkbcfnt 2.3.0 on PATH. The script checks the pinned source digest. Run it without arguments to check the bundled font offline.
 

@@ -54,8 +54,8 @@ private slots:
             QCOMPARE(QSettings().value("language").toInt(), 1);
 #endif
             const int system=h.info()["systemLanguage"].toInt();
-            QVERIFY(system>=1 && system<=5);
-            for(int i=0;i<=5;++i){
+            QVERIFY(system>=1 && system<=6);
+            for(int i=0;i<=6;++i){
                 h.set("language",i);
                 QCOMPARE(h.config()["language"].toInt(),i);
             }
@@ -66,7 +66,7 @@ private slots:
             QCOMPARE(h.config()["label1"].toString(),QStringLiteral("My custom key"));
         }
         Hub saved;
-        QCOMPARE(saved.config()["language"].toInt(),5);
+        QCOMPARE(saved.config()["language"].toInt(),6);
         QCOMPARE(saved.config()["label1"].toString(),QStringLiteral("My custom key"));
         saved.set("language",0);
     }

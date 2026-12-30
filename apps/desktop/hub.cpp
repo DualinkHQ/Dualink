@@ -38,6 +38,7 @@ Hub::Hub(QObject *parent):QObject(parent),host(new Host(&mailbox)){
         case QLocale::Japanese: language=2; break;
         case QLocale::Korean: language=3; break;
         case QLocale::Chinese: language=locale.script()==QLocale::TraditionalHanScript ? 5 : 4; break;
+        case QLocale::French: language=6; break;
         default: break;
     }
     resources={{"systemLanguage",language},{"platform",Native::capability()},{"keys",outputs()},
@@ -88,7 +89,7 @@ Hub::Hub(QObject *parent):QObject(parent),host(new Host(&mailbox)){
         }
     }
     data["source"]=0;data["output"]=0;data["switchScreens"]=false;
-    for(auto bounds:QList<std::tuple<QString,int,int>>{{"language",0,5},{"theme",0,2},{"model",0,2},
+    for(auto bounds:QList<std::tuple<QString,int,int>>{{"language",0,6},{"theme",0,2},{"model",0,2},
         {"quality",20,90},{"fps",1,60},{"volume",0,100},{"scale",85,145},{"dead",0,100},
         {"deviceMode",0,6},{"lastDevice",-1,5},{"openAngle",0,180}})
         data[std::get<0>(bounds)]=qBound(std::get<1>(bounds),data[std::get<0>(bounds)].toInt(),std::get<2>(bounds));
@@ -345,7 +346,7 @@ void Hub::set(QString key,QVariant value){
         if(!c.isValid())return;
         value=c.name();
     }
-    if(key=="language")value=qBound(0,value.toInt(),5);
+    if(key=="language")value=qBound(0,value.toInt(),6);
     if(key=="profile"){loadProfile(value.toInt());value=profile;}
     if(key=="video" && value.toBool() && data["source"].toInt()<0)return;
     if(key=="region"||key=="source"||key=="windows"||(key=="video"&&!value.toBool()))data["switchScreens"]=false;
