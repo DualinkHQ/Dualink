@@ -1,5 +1,11 @@
 # Changes
 
+## 0.0.8
+
+- Choose **Français** in the Windows installer, the desktop app or the 3DS app.
+- On first launch, Dualink uses the language you chose during Windows setup. Updating keeps your saved language.
+- Fixed a crash that could occur when the 3DS checked for button presses.
+
 ## 0.0.7
 
 - Changing the 3D model keeps mirroring and recording active. Long AVI recordings report the correct audio duration.
