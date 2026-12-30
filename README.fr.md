@@ -11,24 +11,26 @@ Dualink est **gratuit et open source**. Regardez les deux écrans de votre 3DS s
 ## Première connexion
 
 1. Ouvrez [Dualink sur Windows](docs/install.md) et [Dualink sur votre console](apps/3ds/README.md). Veillez à ce que les deux appareils soient sur le même réseau local (LAN) de confiance.
-2. **Play on PC** sur la console charge le module NTR-HR 3.6 HR inclus puis revient au menu HOME. Luma3DS v13 ou plus récent avec le chargeur 3GX est requis. Lancez votre jeu depuis le menu HOME. Si NTR-HR tourne déjà, Dualink ne le recharge pas. Sur le PC, choisissez **Play on PC**. L'adresse associée est remplie automatiquement. Vous pouvez la modifier directement sur l'écran Home, dans le visualiseur ou dans ses paramètres. Aucun code PIN n'est requis. Pour envoyer des commandes au jeu depuis le PC, activez séparément Luma InputRedirection.
+2. Sur la 3DS, choisissez **Play on PC**. Lancez votre jeu depuis le menu HOME, puis choisissez **3DS Mirroring** sur le PC. Dualink remplit automatiquement l'adresse IP d'une console déjà associée. Vous pouvez aussi saisir l'adresse IP sans code PIN. La diffusion nécessite Luma3DS v13 ou une version ultérieure avec le chargeur 3GX. Pour contrôler le jeu depuis le PC, activez **InputRedirection** dans le menu Rosalina de la 3DS. Quand l'image apparaît, appuyez sur **F8** dans Dualink sur le PC.
 3. **Control PC** lance l'association ou attend un appareil déjà associé. Choisissez aussi **Control PC** sur la console. Saisissez le code PIN à quatre chiffres lors de la première utilisation et autorisez la console sur le PC. L'écran sélectionné est partagé automatiquement après validation. L'audio et le contrôle restent des autorisations distinctes. Ctrl+Shift+F12 arrête toutes les sessions.
 4. Quittez le plein écran avec Échap, F11 ou le bouton **Return** qui apparaît au mouvement de la souris. En mode **Device only**, faites glisser avec le clic droit pour déplacer la fenêtre et utilisez la molette pour la redimensionner.
 5. Le trafic NTR et Luma n'est pas chiffré. N'exposez pas ces services sur Internet.
 
-## Visualiseur de jeu et commandes
+## Affichage des écrans de la 3DS et commandes
 
-Essayez **Game viewer → 3D device**. La [vue console](docs/console.md) affiche les écrans en direct sur l'un des six modèles orientables. Réglez les deux couleurs de coque, choisissez l'angle d'ouverture ou utilisez une fenêtre transparente affichant uniquement la console. Dans **Controller**, cliquez sur un bouton physique pour modifier son attribution sur le PC. Utilisez des versions correspondantes sur PC et console pour la détection de l'ouverture et de la fermeture du clapet.
+Dans **3DS Mirroring**, choisissez **3D device**. La [vue console](docs/console.md) affiche les deux écrans en direct sur l'un des six modèles orientables. Réglez les couleurs de la coque et l'angle d'ouverture. Avec **Device only**, seule la console apparaît sur un fond transparent. Dans **Controller**, cliquez sur un bouton de la console pour lui attribuer une commande sur le PC. Installez la même version de Dualink sur les deux appareils pour détecter l'ouverture et la fermeture du clapet.
 
 **PC remote → Low latency** est activé par défaut. Ce mode vise jusqu'à 60 fps en adaptant la compression et le niveau de détail sur le PC. Pendant le partage, comparez les cadences d'envoi et de décodage. Le temps d'aller-retour d'une image inclut l'encodage, le transport, le décodage et la réponse, sans le rafraîchissement de l'écran. Désactivez **Low latency** pour régler les limites manuellement. Les débits réels dépendent de la capture, du Wi-Fi et des performances de la console.
-
-Consultez les [résultats de test](docs/verification.md) pour les rapports sur matériel réel et le [protocole réseau](docs/wire.md) pour les détails de connexion. Le chargeur NTR-HR intégré doit encore être testé sur console.
 
 Modifiez les deux pages de raccourcis dans **Action panel**. Dans **Files**, choisissez un dossier sur le PC, connectez une console et faites glisser des fichiers entre les deux listes ou utilisez le bouton de transfert directionnel. Le dossier PC peut être changé sans reconnexion. Seuls les éléments situés directement dans ce dossier sont partagés.
 
 ## Mises à jour et configuration Windows
 
-L'installateur ouvre l'écran de configuration de Dualink pour la langue, les mises à jour automatiques, le lancement à l'ouverture de session, le raccourci sur le bureau et la réduction dans la zone de notification. Le menu de l'icône de notification permet de rouvrir la fenêtre, d'arrêter le partage ou de quitter. Fermer vers la zone de notification maintient la session active. Les mises à jour automatiques se téléchargent en arrière-plan et s'appliquent à la fermeture. La console vérifie les mises à jour depuis son écran d'accueil. Choisissez **Updates → Install update** pour installer un fichier CIA vérifié ou remplacer le fichier 3DSX en cours d'exécution. Consultez les [notes de mise à jour et de récupération](docs/updates.md).
+Après l'installation, choisissez la langue, les mises à jour automatiques, le lancement à l'ouverture de session, le raccourci sur le bureau et la réduction dans la zone de notification.
+
+Si vous activez **Close to system tray**, la session reste active quand vous fermez la fenêtre. Les mises à jour automatiques se téléchargent en arrière-plan et s'installent lorsque vous quittez Dualink. Pour quitter l'application, faites un clic droit sur son icône dans la zone de notification et choisissez **Quit**.
+
+La 3DS recherche les mises à jour depuis l'écran d'accueil de Dualink. Choisissez **Updates → Install update** pour mettre à jour la version CIA ou remplacer le fichier 3DSX. Consultez les [instructions de mise à jour](docs/updates.md).
 
 ## Affichage à distance du PC
 
@@ -49,7 +51,7 @@ Utilisez **Add device** sur l'écran Home pour chaque console supplémentaire. A
 | Cible | Conditions |
 | --- | --- |
 | New 3DS / XL, New 2DS XL | Repli JPEG, essai expérimental du H.264 via MVD, commandes supplémentaires si disponibles |
-| Old 3DS / XL, 2DS | JPEG et mode manette. La diffusion de jeux dépend de l'environnement d'exécution externe et du jeu |
+| Old 3DS / XL, 2DS | JPEG et mode manette. Les performances de la diffusion varient selon le jeu |
 | Windows 11 x64 | MSVC, Qt Quick, bouclage WASAPI, SendInput pour les cibles sans élévation de privilèges |
 | macOS 13+ | Autoriser l'enregistrement de l'écran et Accessibilité. Builds non signés |
 | Linux | X11/XTest pour les entrées, source moniteur PulseAudio, uinput facultatif. La capture sous Wayland dépend du portail. L'injection XTest y est désactivée |
@@ -70,6 +72,8 @@ Windows x64, PowerShell 7, Visual Studio Desktop C++, Windows SDK, Python 3.10+,
 
 Sur les autres systèmes de bureau, définissez `CMAKE_PREFIX_PATH` sur le préfixe Qt et lancez `cmake --preset desktop`, `cmake --build --preset desktop`, `ctest --preset desktop`, `cmake --install out/pc`. Linux a besoin des paquets de développement X11, Xtst et PulseAudio. La [CI](.github/workflows/desktop.yml) liste les dépendances exactes. Le protocole partagé utilise C++17 et les cibles de bureau utilisent C++20. DevkitARM utilise un build séparé dans [apps/3ds](apps/3ds). Compilez depuis ce dossier avec `make` dans l'environnement devkitPro documenté.
 
-Plus de détails : [visualiseur](docs/viewer.md), [console portable](apps/3ds/README.md), [validation sur console](docs/3ds-verification.md). Utilisez `./apps/3ds/build.ps1` pour le build sous WSL ou suivez les instructions du conteneur à version figée.
+Pour compiler sous WSL, exécutez `./apps/3ds/build.ps1`. Vous pouvez aussi suivre les instructions relatives au conteneur dans le [guide de la console](apps/3ds/README.md).
+
+[3DS Mirroring](docs/viewer.md) · [Résultats des tests](docs/verification.md) · [Protocole réseau](docs/wire.md) · [Tests sur console](docs/3ds-verification.md)
 
 L'application de bureau et le protocole partagé sont sous licence [MIT](LICENSE). L'application pour la console portable est sous licence [GPL-2.0-only](apps/3ds/LICENSING.md). Les conditions de licence des composants tiers figurent dans le dossier [licenses](licenses) et dans les [mentions légales de la console portable](apps/3ds/third_party/NOTICE.md).
