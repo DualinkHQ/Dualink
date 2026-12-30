@@ -38,6 +38,7 @@ App::App(bool ready,const char *path) : canNetwork(ready) {
     case CFG_LANGUAGE_KO: pref.language=Language::Korean; break;
     case CFG_LANGUAGE_ZH: pref.language=Language::Simplified; break;
     case CFG_LANGUAGE_TW: pref.language=Language::Traditional; break;
+    case CFG_LANGUAGE_FR: pref.language=Language::French; break;
     default: pref.language=Language::English; break;
     }
     pref.load();
@@ -81,7 +82,7 @@ std::string App::keyboard(Words hint,int count,bool hide,bool numeric) {
     keyboardOpen=true;
     auto ok=swkbdInputText(&kb,value,sizeof value)==SWKBD_BUTTON_CONFIRM;
     keyboardOpen=false;
-    scanKeys();
+    readPadKeys();
     padKeys.suppressHeld(held);
     down=0;
     std::string result;
@@ -135,7 +136,7 @@ void App::drop(Words why) {
     searching=!home && !ntr.active() && canNetwork && discovery.open();
     say(why);
 }
-void App::scanKeys() {
+void App::readPadKeys() {
     hidScanInput();
     held=hidKeysHeld();
     down=hidKeysDown();
@@ -612,7 +613,7 @@ bool App::run() {
         if (event==APTHOOK_ONWAKEUP) app.reportShell(LidSample::Wake);
     },this);
     while (aptMainLoop()) {
-        scanKeys();
+        readPadKeys();
         if (observed==LinkState::Idle && !ntr.active() && down&KEY_START) {
             // Only the explicit in-app exit still owns the display.
             C3D_FrameSync();

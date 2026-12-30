@@ -52,6 +52,24 @@ class ViewerTests : public QObject {
     }
 
 private slots:
+    void frenchTranslations(){
+        QQmlApplicationEngine engine;
+        engine.loadData(R"(
+import QtQuick
+import Dualink.Viewer
+QtObject {
+    property string languageName: I18n.names[5]
+    property string settingsLabel: I18n.text(6, "Settings", "")
+    property string missing: Object.keys(I18n.extra).filter(key => !I18n.extra[key][3]?.trim()).join(", ")
+}
+)");
+        QVERIFY(!engine.rootObjects().isEmpty());
+        auto *labels = engine.rootObjects().front();
+        QCOMPARE(labels->property("languageName").toString(), QStringLiteral("Français"));
+        QCOMPARE(labels->property("settingsLabel").toString(), QStringLiteral("Paramètres"));
+        QCOMPARE(labels->property("missing").toString(), QString());
+    }
+
     void entireDeviceFitsWindow() {
         dl::console::Spec s;
         s.fitWindow = true;
@@ -701,7 +719,7 @@ ApplicationWindow {
         QVERIFY(priority);
         QVERIFY(QMetaObject::invokeMethod(layout,"activated",Q_ARG(int,2)));
         QVERIFY(QMetaObject::invokeMethod(priority,"activated",Q_ARG(int,1)));
-        for(int locale:{3,4,5,1,2}){
+        for(int locale:{3,4,5,6,1,2}){
             QVERIFY(page->setProperty("language",locale));
             QTest::qWait(50);
             QCOMPARE(layout->property("currentIndex").toInt(),2);

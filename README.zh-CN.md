@@ -6,7 +6,7 @@
 
 Dualink 是一款**免费开源**的应用。你可以在 PC 上看到 3DS 的上下屏，也可以把 3DS 当作无线触控板或手柄。两台设备需要连接到同一个可信局域网。本项目独立于任天堂。
 
-从[下载页](https://dualink.riyo.me/zh-cn/download/)获取 Windows x64 安装程序和 3DS 版。在 HOME 菜单启动请选择 CIA，使用 Homebrew Launcher 请选择 3DSX。Windows 首次设置时默认显示英语，在 **Language** 中选择 **简体中文** 即可切换。
+从[下载页](https://dualink.riyo.me/zh-cn/download/)获取 Windows x64 安装程序和 3DS 版。在 HOME 菜单启动请选择 CIA，使用 Homebrew Launcher 请选择 3DSX。在 Windows 安装程序中选择**简体中文**，首次设置时也会显示简体中文。
 
 [验证记录](docs/verification.md) · [通信协议](docs/wire.md)
 
@@ -33,7 +33,7 @@ Windows 初始设置可选择语言、自动更新、登录时启动、桌面快
 
 在 3DS 主菜单中选择**检查更新**后，可以安装通过验证的 CIA 或替换正在使用的 3DSX。更新检查所用的时间可和已连接的 PC 同步，也可手动校准。参阅[更新和恢复说明](docs/updates.md)。
 
-PC 的设置页面以及 3DS 主菜单或设置页面中，都可以选择 English、日本語、한국어、简体中文或繁體中文。每台设备会分别保存所选语言。PC 主界面支持方向键和 Enter。可以在设置中关闭移动背景和过渡动画。另请参阅 [CJK 字体许可](licenses/Noto.txt)和[字体更新说明](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/README.md#display-language)。
+PC 的设置页面以及 3DS 主菜单或设置页面中，都可以选择 English、日本語、한국어、简体中文、繁體中文或 Français。每台设备会分别保存所选语言。PC 主界面支持方向键和 Enter。可以在设置中关闭移动背景和过渡动画。另请参阅 [CJK 字体许可](licenses/Noto.txt)和[字体更新说明](https://github.com/DualinkHQ/Dualink/blob/main/apps/3ds/README.md#display-language)。
 
 ## 兼容性
 

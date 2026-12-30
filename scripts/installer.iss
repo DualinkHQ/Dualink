@@ -31,7 +31,8 @@ DisableWelcomePage=no
 DisableDirPage=no
 DisableProgramGroupPage=yes
 DisableFinishedPage=yes
-ShowLanguageDialog=auto
+LanguageDetectionMethod=none
+ShowLanguageDialog=yes
 CloseApplications=no
 RestartApplications=no
 UsePreviousAppDir=no
@@ -46,6 +47,7 @@ Name: "ja"; MessagesFile: "compiler:Languages\Japanese.isl"
 Name: "ko"; MessagesFile: "compiler:Languages\Korean.isl"
 Name: "zh"; MessagesFile: "{#LanguageDir}\ChineseSimplified.isl"
 Name: "tw"; MessagesFile: "{#LanguageDir}\ChineseTraditional.isl"
+Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
 
 [Messages]
 en.WelcomeLabel2=Install Dualink on this PC to view both 3DS screens or control your desktop from your handheld.%n%nWhen setup finishes, choose a language and how Dualink starts, closes and updates.
@@ -53,16 +55,32 @@ ja.WelcomeLabel2=PCと3DSを同じネットワークでつなぎます。%n%nイ
 ko.WelcomeLabel2=같은 네트워크에서 PC와 3DS를 연결하세요.%n%n설치 후 언어, 업데이트, 자동 시작, 바로 가기 및 시스템 트레이 설정을 선택합니다.
 zh.WelcomeLabel2=在同一网络上连接电脑与 3DS。%n%n安装后可设置语言、自动更新、开机启动、桌面快捷方式和系统托盘。
 tw.WelcomeLabel2=在相同網路上連接電腦與 3DS。%n%n安裝後可設定語言、自動更新、開機啟動、桌面捷徑及系統匣。
+fr.WelcomeLabel2=Affichez les deux écrans de votre 3DS sur ce PC ou contrôlez votre ordinateur depuis la console.%n%nAprès l’installation, vous pourrez choisir la langue, les mises à jour automatiques et les options de démarrage de Dualink.
+
+[CustomMessages]
+en.Licenses=Dualink Licenses
+ja.Licenses=Dualink のライセンス
+ko.Licenses=Dualink 라이선스
+zh.Licenses=Dualink 许可证
+tw.Licenses=Dualink 授權條款
+fr.Licenses=Licences de Dualink
+
+en.MissingInstall=Dualink is not installed in this folder.
+ja.MissingInstall=このフォルダーに Dualink はインストールされていません。
+ko.MissingInstall=이 폴더에 Dualink가 설치되어 있지 않습니다.
+zh.MissingInstall=此文件夹中未安装 Dualink。
+tw.MissingInstall=此資料夾中未安裝 Dualink。
+fr.MissingInstall=Dualink n’est pas installé dans ce dossier.
 
 [Files]
 Source: "{#PackageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{group}\Dualink"; Filename: "{app}\bin\Dualink.exe"; WorkingDir: "{app}\bin"; Check: not IsPortable
-Name: "{group}\Dualink Licenses"; Filename: "{app}\licenses"; Check: not IsPortable
+Name: "{group}\{cm:Licenses}"; Filename: "{app}\licenses"; Check: not IsPortable
 
 [Run]
-Filename: "{app}\bin\Dualink.exe"; Parameters: "--setup"; WorkingDir: "{app}\bin"; Flags: nowait skipifsilent; Check: not IsUpdate
+Filename: "{app}\bin\Dualink.exe"; Parameters: "--setup --lang={language}"; WorkingDir: "{app}\bin"; Flags: nowait skipifsilent; Check: not IsUpdate
 Filename: "{app}\bin\Dualink.exe"; WorkingDir: "{app}\bin"; Flags: nowait; Check: Reopen
 
 [UninstallRun]
@@ -104,7 +122,7 @@ begin
   Result := '';
   if IsUpdate and (not FileExists(ExpandConstant('{app}\bin\Dualink.exe')) or
                    not FileExists(ExpandConstant('{app}\bin\Qt6Core.dll'))) then
-    Result := 'Dualink installation missing.';
+    Result := CustomMessage('MissingInstall');
 end;
 
 procedure InitializeWizard;

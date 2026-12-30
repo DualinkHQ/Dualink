@@ -62,7 +62,7 @@ class App {
     void save();
     void pair(std::string address, bool reconnect);
     void drop(Words why);
-    void scanKeys();
+    void readPadKeys();
     void resetInput();
     void reportShell(LidSample event);
     void padInput();
