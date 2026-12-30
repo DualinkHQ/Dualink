@@ -17,6 +17,7 @@ class Transfer {
     quint32 size=0, count=0;
     QElapsedTimer last;
     QElapsedTimer listWait;
+    bool needsFreshList=false;
     bool validRoot() const;
     void cancel(Transport &peer,QString why);
 public:
@@ -29,7 +30,7 @@ public:
     quint64 revision=0;
     bool listing() const {return listWait.isValid();}
     void reset();
-    void setRoot(QString directory);
+    void setRoot(QString directory, bool connected=false);
     void clear();
     QStringList inventory() const;
     QVariantMap sizes(const QStringList &names) const;
