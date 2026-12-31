@@ -346,7 +346,8 @@ void App::render() {
         rect(28,23,5,2,rgba(10,80,228));
         rect(27,21,6,2,ink);
         label("Dualink",48,22,120,.64f,ink);
-        label(model,193,22,112,.46f,soft);
+        label(model,182,14,128,.43f,soft);
+        label(consoleIp.empty()?"IP  —":"IP  "+consoleIp,182,31,128,.48f,consoleIp.empty()?soft:aqua);
         for (unsigned i=0; i<3; ++i) rect(318+i*5,27-i*4,3,4+i*4,i<osGetWifiStrength()?aqua:edge);
         rect(348,16,29,14,edge); rect(377,20,3,6,edge);
         rect(350,18,25,10,night);
