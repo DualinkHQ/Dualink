@@ -2,6 +2,7 @@
 #include "ui.hpp"
 #include "update_clock.hpp"
 #include "safety.hpp"
+#include <arpa/inet.h>
 #include <mbedtls/platform_util.h>
 #include <algorithm>
 #include <cstdio>
@@ -526,6 +527,14 @@ void App::padInput() {
 }
 void App::tick() {
     now=osGetTime();
+    if (canNetwork && (!lastIpCheck || now-lastIpCheck>=1000)) {
+        lastIpCheck=now;
+        in_addr address{};
+        char ip[INET_ADDRSTRLEN];
+        const bool available=SOCU_GetIPInfo(&address,nullptr,nullptr)==0 &&
+            address.s_addr!=INADDR_ANY && inet_ntop(AF_INET,&address,ip,sizeof ip);
+        consoleIp=available ? ip : "";
+    }
     if (installPending && !suspend) {
         installPending=false;
         C3D_FrameSync();

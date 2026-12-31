@@ -42,6 +42,7 @@ class App {
     u64 autoCheckAt{};
     std::vector<Button> buttons;
     std::string labels[12], status, target, notice, model;
+    std::string consoleIp;
     bool isNew{}, gyro{}, extra{}, batteryService{}, online{}, searching{}, waitForget{}, fromSD{}, paused{};
     bool keyboardOpen{}, suspend{}, canNetwork{}, home{true};
     bool choosingLanguage{}, viewReady{};
@@ -52,6 +53,7 @@ class App {
     int dx{}, dy{}, wheel{}, scrollTravel{}, travel{}, mouse{}, drag{};
     int centerX{}, centerY{};
     u64 now{}, last{}, nextPoll{}, noticeUntil{}, heldAt{}, lastBattery{}, lastShell{};
+    u64 lastIpCheck{};
     u8 battery{255}, hardware{255};
     u32 held{}, down{}, lastMask{};
     bool touching{}, scrolling{}, pointing{}, gyroHeld{}, rebootPending{};

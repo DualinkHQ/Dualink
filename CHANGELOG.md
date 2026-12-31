@@ -1,5 +1,9 @@
 # Changes
 
+## 0.0.9
+
+- Dualink shows your 3DS IP address on the upper screen. Use it to connect from the desktop app.
+
 ## 0.0.8
 
 - Choose **Français** in the Windows installer, the desktop app or the 3DS app.
